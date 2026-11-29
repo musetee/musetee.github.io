@@ -72,17 +72,12 @@ h1, h2 { font-family: var(--serif); font-weight: 400; letter-spacing: -.04em; }
 h1 { font-size: clamp(2.55rem, 7.4vw, 4.6rem); line-height: 1.03; margin: .35rem 0 .85rem; }
 .lede { max-width: 39ch; font-size: clamp(1rem, 2.2vw, 1.12rem); }
 .portrait {
-  aspect-ratio: 1;
+  display: block;
   width: 100%;
-  display: grid;
-  place-items: center;
-  object-fit: cover;
+  height: auto;
   border: 1px solid var(--line);
   border-radius: .3rem;
   background: var(--portrait);
-  color: var(--accent);
-  font: 2rem/1 var(--serif);
-  letter-spacing: -.06em;
 }
 .inline-links {
   display: flex;
@@ -109,14 +104,23 @@ h2 { font-size: clamp(1.8rem, 4vw, 2.2rem); line-height: 1.15; margin-bottom: 1.
 .byline { font-size: .875rem; margin-top: .3rem; }
 .summary { margin-top: .45rem; }
 .entry .inline-links { margin-top: .45rem; }
+.notes-photo { max-width: 15rem; margin: 1rem 0 0; }
+.notes-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: .3rem;
+}
+.notes-photo figcaption { margin-top: .35rem; color: var(--muted); font-size: .875rem; }
 .footer { padding-block: 1rem 2rem; border-top: 1px solid var(--line); }
 
 @media (max-width: 36rem) {
   .shell { width: calc(100% - 2.25rem); }
   .masthead { padding-block: 1rem; }
   .nav-links { gap: .85rem; }
-  .intro { grid-template-columns: minmax(0, 1fr) 3.75rem; align-items: start; }
-  .portrait { margin-top: 1.25rem; font-size: 1.25rem; }
+  .intro { grid-template-columns: minmax(0, 1fr) 4.5rem; align-items: start; }
+  .portrait { margin-top: 1.25rem; }
   .entry { grid-template-columns: 1fr; }
   .entry h3 { padding-top: 0; }
 }
