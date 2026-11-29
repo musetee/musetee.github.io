@@ -5,7 +5,7 @@ Zeyu Yang’s personal homepage. The site is plain HTML and CSS with no build or
 ## Edit and preview
 
 - Edit `index.html` for biography, contact, CV, publications, projects, and personal notes. Search for `TODO` for content awaiting approval.
-- Keep the CV and portrait in the repository once ready (for example, `cv.pdf` and `portrait.webp`), and replace the placeholders with a link and an image using the existing styles. Only publish contact details intended for public use.
+- Add the approved CV to the repository (for example, `cv.pdf`) and replace the placeholder with a link. `portrait.webp` is also used for link previews; if you change its dimensions or filename, update `index.html`. Only publish contact details intended for public use.
 - Edit `styles.css` for typography and the light/dark palettes. The site follows the visitor’s system theme.
 - Open `index.html` in your browser or run `python3 -m http.server 8000` and visit <http://localhost:8000>.
 
