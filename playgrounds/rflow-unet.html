@@ -401,8 +401,8 @@ const UI = {
     slides: ["1 Overview", "2 3D UNet X-Ray", "3 RFlow & Probe", "4 Cost & Ownership"],
     deckBtn: "16:9 Deck",
     scrollBtn: "Scroll View",
-    h1Title: "🧠 NVIDIA rflow-mr-brain 3D Diffusion UNet · Inside the Black Box",
-    h1Sub: "Open up the 180.5M frozen MAISI 3D Diffusion UNet: inspect its 4-stage latent pyramid, why 3D Attention only activates at deep stages, how 3 global conditions modulate every ResBlock, and why penultimate 64ch features preserve micro-lesions.",
+    h1Title: "🧠 NVIDIA rflow-mr-brain 3D Diffusion UNet · Independent X-Ray Study Note",
+    h1Sub: "An independent interactive walkthrough of NVIDIA's open-source 180.5M MAISI 3D Diffusion UNet (not my own model): inspect its 4-stage latent pyramid, why 3D Attention only activates at deep stages, how 3 global conditions modulate every ResBlock, and why penultimate 64ch features preserve micro-lesions.",
     h1Badge: "180.5M params · 4-stage latent pyramid · Offline zero-CDN",
     cards: [
       { col: "var(--cyan)", t: "① Operates on 4× Compressed Latents, Not Raw Voxels", p: "Input z_t is only (1, 4, 48, 56, 48) (scaled by 0.9697). One forward pass takes ~0.04 s, so a full 30-step 3D ODE finishes in ~1.22 s.", jump: 1, jlbl: "Inspect Stage 0 →" },
@@ -463,8 +463,8 @@ const UI = {
     slides: ["1 总览与直觉", "2 3D UNet 解剖", "3 RFlow 与探针", "4 归属与开销"],
     deckBtn: "16:9 分页",
     scrollBtn: "全页滚动",
-    h1Title: "🧠 NVIDIA rflow-mr-brain 3D Diffusion UNet · 黑箱彻底拆解沙盒",
-    h1Sub: "不再把 180.5M 冻结基础模型当黑箱！掀开 4 级 3D 潜变量金字塔、看清为何只在深层开 3D Attention、三路全局条件如何注入每一层 ResBlock，以及倒数第二层 64ch 特征保留微病灶的实测证据。",
+    h1Title: "🧠 NVIDIA rflow-mr-brain 3D Diffusion UNet · 独立原理拆解笔记",
+    h1Sub: "对 NVIDIA 开源 180.5M MAISI 3D Diffusion UNet 的独立交互式学习拆解（非本人研发模型）：掀开 4 级 3D 潜变量金字塔、看清为何只在深层开 3D Attention、三路全局条件如何注入每一层 ResBlock，以及倒数第二层 64ch 特征保留微病灶的实测观察。",
     h1Badge: "180.5M 参数 · 4 级 3D 金字塔 · 纯离线零 CDN",
     cards: [
       { col: "var(--cyan)", t: "① 它看的是 4× 潜变量，不是原像素", p: "输入 z_t 只有 (1, 4, 48, 56, 48)（经 scale_factor=0.9697 归一化），单次前向约 0.04 秒，30 步 3D ODE 仅 1.22 秒！", jump: 1, jlbl: "查看 Stage 0 →" },
