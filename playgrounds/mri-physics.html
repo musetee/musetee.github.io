@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MRI Physics Signal Equation Sandbox · T1 / T2 / FLAIR Brain Lab</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0f1629;
+    --panel-2: #151f38;
+    --surface: #0a1020;
+    --border: #243252;
+    --text: #e6edf7;
+    --text-soft: #cbd5e1;
+    --muted: #8ea1c2;
+    --csf: #38bdf8;
+    --gm: #a78bfa;
+    --wm: #34d399;
+    --les: #f59e0b;
+    --danger: #f43f5e;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+  body.light {
+    --bg: #f5f4f0;
+    --panel: #ffffff;
+    --panel-2: #eef2f7;
+    --surface: #f8fafc;
+    --border: #d5dce6;
+    --text: #18202c;
+    --text-soft: #334155;
+    --muted: #5b677a;
+    --csf: #0284c7;
+    --gm: #7c3aed;
+    --wm: #059669;
+    --les: #d97706;
+    --danger: #e11d48;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+    line-height: 1.5;
+  }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 8px 18px; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 10px;
+  }
+  .tb-left, .tb-center, .tb-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .home-link {
+    text-decoration: none; color: var(--muted); font-size: 12.5px; font-weight: 600;
+    padding: 4px 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--panel-2);
+  }
+  .home-link:hover { color: var(--text); border-color: var(--csf); }
+  .tb-brand { font-weight: 800; font-size: 13.5px; }
+  .tbtn {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .tbtn:hover { border-color: var(--csf); }
+  .tbtn.active { background: var(--csf); color: #ffffff; border-color: var(--csf); }
+  .slide-dots { display: flex; gap: 5px; align-items: center; }
+  .dot-btn {
+    background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 999px; font-size: 11.8px; font-weight: 700; cursor: pointer;
+  }
+  .dot-btn.active { background: var(--csf); color: #ffffff; border-color: var(--csf); }
+
+  .stage-shell { max-width: 1460px; margin: 0 auto; padding: 16px 20px 36px; }
+  body.deck-mode .stage-shell {
+    min-height: calc(100vh - 52px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 12px 20px 20px;
+  }
+  .slide {
+    width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
+    padding: 18px 22px; box-shadow: var(--shadow); margin-bottom: 18px;
+  }
+  body.deck-mode .slide {
+    display: none; max-width: 1380px; min-height: min(760px, calc(100vh - 102px));
+    margin-bottom: 0; flex-direction: column; justify-content: space-between;
+  }
+  body.deck-mode .slide.current { display: flex; }
+  @media (max-width: 920px) {
+    body.deck-mode .stage-shell { display: block; min-height: auto; }
+    body.deck-mode .slide { display: flex; min-height: auto; margin-bottom: 16px; }
+  }
+  .slide.flash { animation: pulseBorder 0.9s ease; }
+  @keyframes pulseBorder { 0% { box-shadow: 0 0 0 3px var(--csf); } 100% { box-shadow: var(--shadow); } }
+
+  .slide-head {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+    gap: 10px; margin-bottom: 12px;
+  }
+  h1 { margin: 0 0 6px; font-size: 24px; }
+  h2 { margin: 0; font-size: 17.5px; font-weight: 800; }
+  .subtitle { margin: 0; color: var(--muted); font-size: 13.5px; max-width: 860px; }
+  .pill-tag {
+    font-size: 11.4px; color: var(--muted); background: var(--panel-2);
+    border: 1px solid var(--border); border-radius: 999px; padding: 4px 11px; white-space: nowrap;
+  }
+
+  .hero-banner {
+    background: radial-gradient(960px 280px at 15% -20%, rgba(56,189,248,0.16), transparent 60%),
+                radial-gradient(840px 240px at 88% -10%, rgba(245,158,11,0.14), transparent 55%),
+                var(--surface);
+    border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px;
+  }
+  .icards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 780px) { .icards { grid-template-columns: 1fr; } }
+  .ic {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 13px;
+    padding: 13px 15px; font-size: 12.8px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  }
+  .ic-t { font-weight: 800; font-size: 13.4px; }
+  .ic p { margin: 0; color: var(--text-soft); }
+  .jump-link {
+    align-self: flex-start; background: transparent; border: 1px solid var(--border);
+    color: var(--csf); font-size: 11.6px; font-weight: 700; padding: 4px 9px; border-radius: 7px; cursor: pointer;
+  }
+  .jump-link:hover { border-color: var(--csf); background: rgba(56,189,248,0.1); }
+
+  /* Controls Bar */
+  .bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 9px 13px; margin-bottom: 12px;
+  }
+  .presets { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; font-size: 12px; }
+  .pbtn {
+    background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 9px; font-size: 12.2px; font-weight: 700; cursor: pointer;
+  }
+  .pbtn:hover { color: var(--text); border-color: var(--csf); }
+  .pbtn.active {
+    color: #ffffff; background: linear-gradient(135deg, #0284c7, #d97706); border-color: transparent;
+  }
+  .ir-toggle {
+    display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
+    font-size: 12.2px; font-weight: 700; cursor: pointer; border: 1.5px solid;
+  }
+  .ir-toggle.on { background: rgba(16,185,129,0.14); color: var(--wm); border-color: var(--wm); }
+  .ir-toggle.off { background: rgba(244,63,94,0.14); color: var(--danger); border-color: var(--danger); }
+
+  /* Main Lab Stage */
+  .lab-stage {
+    display: grid; grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.4fr);
+    gap: 15px; align-items: start;
+  }
+  @media (max-width: 1000px) { .lab-stage { grid-template-columns: 1fr; } }
+  .sub-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 13px 15px;
+  }
+  .brain-wrap { position: relative; max-width: 330px; margin: 0 auto; }
+  canvas#cvBrain {
+    width: 100%; aspect-ratio: 1 / 1; border-radius: 13px; border: 1.5px solid #2b3e66;
+    background: #03060d; display: block; cursor: crosshair;
+  }
+  .probe-bar {
+    margin-top: 9px; background: var(--panel); border: 1px solid var(--border); border-radius: 9px;
+    padding: 7px 11px; font-size: 11.8px; display: flex; justify-content: space-between;
+    align-items: center; flex-wrap: wrap; gap: 6px;
+  }
+  .diag-banner {
+    margin-top: 9px; padding: 9px 11px; border-radius: 10px; font-size: 12.2px;
+    border: 1px solid transparent; color: var(--text);
+  }
+  .db-flair { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.45); }
+  .db-warn { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.45); }
+  .db-info { background: rgba(56,189,248,0.11); border-color: rgba(56,189,248,0.42); }
+
+  /* Sliders */
+  .sliders { display: grid; gap: 8px; margin-bottom: 10px; }
+  .srow { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 7px 11px; }
+  .srow.disabled { opacity: 0.45; }
+  .shead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; font-size: 12.2px; gap: 8px; flex-wrap: wrap; }
+  .sval { font-family: ui-monospace, Consolas, monospace; font-weight: 700; color: var(--csf); }
+  .srow input[type="range"] { width: 100%; accent-color: var(--csf); cursor: pointer; }
+  .shint { font-size: 10.8px; color: var(--muted); display: flex; justify-content: space-between; }
+
+  /* Curves (dark canvas backdrop preserved in light mode) */
+  .curves-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 680px) { .curves-grid { grid-template-columns: 1fr; } }
+  .curve-box { background: var(--panel); border: 1px solid var(--border); border-radius: 11px; padding: 8px; }
+  .curve-box h4 { margin: 0 0 5px; font-size: 11.8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+  canvas.curve { width: 100%; height: 165px; display: block; border-radius: 8px; background: #050914; }
+
+  .bars-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  @media (max-width: 680px) { .bars-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .tbar { background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 7px 9px; }
+  .tbar-h { display: flex; justify-content: space-between; font-size: 11.6px; font-weight: 700; margin-bottom: 4px; }
+  .tbar-trk { height: 7px; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
+  .tbar-fill { height: 100%; border-radius: 99px; transition: width 0.1s linear; }
+  .tbar-sub { font-size: 10.3px; color: var(--muted); margin-top: 3px; font-family: ui-monospace, Consolas, monospace; }
+
+  /* Slide 3: Equations & Table */
+  .eq-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; }
+  @media (max-width: 960px) { .eq-grid { grid-template-columns: 1fr; } }
+  .eq-box {
+    background: #090e1c; color: #e2e8f0; border: 1px solid #243252; border-radius: 12px;
+    padding: 13px 15px; font-family: ui-monospace, Consolas, monospace; font-size: 12.6px;
+    margin-bottom: 12px; white-space: pre-wrap; overflow-x: auto;
+  }
+  table.ref { width: 100%; border-collapse: collapse; font-size: 12.6px; }
+  table.ref th, table.ref td { padding: 8px 9px; border-bottom: 1px solid var(--border); text-align: left; }
+  table.ref th { color: var(--muted); font-size: 11px; text-transform: uppercase; background: var(--surface); }
+  .dot-sm { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+
+  .slide-foot {
+    margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    font-size: 11.8px; color: var(--muted);
+  }
+</style>
+</head>
+<body class="deck-mode">
+
+<nav class="topbar">
+  <div class="tb-left">
+    <a class="home-link" href="../index.html">← musetee.org</a>
+    <span class="tb-brand" id="tbBrand">🧲 MRI Physics · T1 / T2 / FLAIR Lab</span>
+  </div>
+  <div class="tb-center">
+    <button class="tbtn" id="btnPrevSlide">←</button>
+    <div class="slide-dots" id="slideDots"></div>
+    <button class="tbtn" id="btnNextSlide">→</button>
+  </div>
+  <div class="tb-right">
+    <button class="tbtn active" id="btnLayout">16:9 Deck</button>
+    <button class="tbtn" id="btnTheme">☀ / 🌙</button>
+    <button class="tbtn" id="btnLang">EN / 中文</button>
+  </div>
+</nav>
+
+<main class="stage-shell">
+
+  <!-- SLIDE 1: OVERVIEW & 4 PHYSICS INTUITION CARDS -->
+  <section class="slide current" id="slide1">
+    <div>
+      <div class="hero-banner">
+        <div class="slide-head" style="margin-bottom:0;">
+          <div>
+            <h1 id="h1Title"></h1>
+            <p class="subtitle" id="h1Sub"></p>
+          </div>
+          <span class="pill-tag" id="h1Badge"></span>
+        </div>
+      </div>
+      <div class="icards" id="intuitionCards"></div>
+    </div>
+    <div class="slide-foot">
+      <span id="foot1"></span>
+      <span id="keyHint1"></span>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: LIVE 3.0T BRAIN MRI + TR/TE/TI KNOBS + BLOCH CURVES -->
+  <section class="slide" id="slide2">
+    <div>
+      <div class="bar">
+        <div class="presets">
+          <span style="color:var(--muted);" id="lblPresets"></span>
+          <button class="pbtn" id="prT1"></button>
+          <button class="pbtn" id="prT2"></button>
+          <button class="pbtn active" id="prFlair"></button>
+          <button class="pbtn" id="prPd"></button>
+        </div>
+        <button class="ir-toggle on" id="btnIR"></button>
+      </div>
+
+      <div class="lab-stage">
+        <div class="sub-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+            <strong id="brainTitle" style="font-size:13.8px;"></strong>
+            <span id="brainSub" style="font-size:11.4px;color:var(--muted);"></span>
+          </div>
+          <div class="brain-wrap">
+            <canvas id="cvBrain" width="320" height="320"></canvas>
+          </div>
+          <div class="probe-bar">
+            <span id="probeLbl"></span>
+            <span id="probeVal" style="font-family:ui-monospace,Consolas,monospace;color:var(--les);">—</span>
+          </div>
+          <div class="diag-banner db-flair" id="physDiag"></div>
+        </div>
+
+        <div class="sub-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+            <strong id="knobsTitle" style="font-size:13.8px;"></strong>
+            <span id="nullHint" style="font-size:11.4px;color:var(--muted);"></span>
+          </div>
+
+          <div class="sliders">
+            <div class="srow">
+              <div class="shead">
+                <span id="lblTR"></span>
+                <span class="sval" id="valTR">9000 ms</span>
+              </div>
+              <input type="range" id="slTR" min="300" max="11000" step="50" value="9000">
+              <div class="shint"><span id="trMin"></span><span id="trMax"></span></div>
+            </div>
+
+            <div class="srow">
+              <div class="shead">
+                <span id="lblTE"></span>
+                <span class="sval" id="valTE">110 ms</span>
+              </div>
+              <input type="range" id="slTE" min="5" max="220" step="1" value="110">
+              <div class="shint"><span id="teMin"></span><span id="teMax"></span></div>
+            </div>
+
+            <div class="srow" id="rowTI">
+              <div class="shead">
+                <span id="lblTI"></span>
+                <span>
+                  <button id="btnSnapNull" class="tbtn" style="padding:2px 8px;font-size:11px;margin-right:7px;"></button>
+                  <span class="sval" id="valTI">2500 ms</span>
+                </span>
+              </div>
+              <input type="range" id="slTI" min="100" max="4200" step="10" value="2500">
+              <div class="shint"><span id="tiMin"></span><span id="tiMid"></span><span>4200 ms</span></div>
+            </div>
+          </div>
+
+          <div class="curves-grid">
+            <div class="curve-box">
+              <h4><span style="color:var(--csf)" id="mzTitle"></span><span id="mzBadge" style="font-size:11px;color:var(--wm);"></span></h4>
+              <canvas id="cvMz" class="curve" width="340" height="165"></canvas>
+            </div>
+            <div class="curve-box">
+              <h4><span style="color:var(--les)" id="teTitle"></span><span id="cnrBadge" style="font-size:11px;color:var(--les);"></span></h4>
+              <canvas id="cvTe" class="curve" width="340" height="165"></canvas>
+            </div>
+          </div>
+
+          <div class="bars-grid" id="signalBars"></div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot">
+      <span id="foot2"></span>
+      <button class="tbtn" id="jumpEq"></button>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: ACTIVE BLOCH EQUATION + 3.0T TISSUE CONSTANTS -->
+  <section class="slide" id="slide3">
+    <div>
+      <div class="slide-head">
+        <div>
+          <h2 id="s3Title"></h2>
+          <p class="subtitle" id="s3Sub"></p>
+        </div>
+      </div>
+
+      <div class="eq-grid">
+        <div class="sub-card">
+          <strong id="eqCardTitle" style="display:block;margin-bottom:9px;font-size:14.2px;"></strong>
+          <div class="eq-box" id="eqBox"></div>
+          <p id="eqBridge" style="margin:0;font-size:12.8px;color:var(--text-soft);"></p>
+        </div>
+
+        <div class="sub-card">
+          <strong id="tblCardTitle" style="display:block;margin-bottom:9px;font-size:14.2px;"></strong>
+          <table class="ref" id="tissueTable"></table>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot">
+      <span id="foot3"></span>
+      <button class="tbtn" id="jumpLab"></button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+const TISSUES = [
+  { key: 'csf', name: { en: 'CSF', zh: '脑脊液 CSF' }, pd: 1.00, t1: 4200, t2: 1800, color: '#38bdf8', flair: { en: 'Nulled dark by TI', zh: '被 TI 精准压黑' } },
+  { key: 'gm',  name: { en: 'Gray Matter', zh: '灰质 GM' }, pd: 0.82, t1: 1330, t2: 85,   color: '#a78bfa', flair: { en: 'Mid-bright gray', zh: '中等偏亮灰' } },
+  { key: 'wm',  name: { en: 'White Matter', zh: '白质 WM' }, pd: 0.70, t1: 830,  t2: 65,   color: '#34d399', flair: { en: 'Darker gray (background)', zh: '偏暗灰（背景）' } },
+  { key: 'les', name: { en: 'MS Lesion', zh: 'MS 病灶' }, pd: 0.88, t1: 1550, t2: 150,  color: '#f59e0b', flair: { en: 'Hyperintense bright', zh: '显著高信号发亮' } }
+];
+
+let lang = 'en';
+let deckMode = true;
+let curSlide = 0;
+let TR = 9000, TE = 110, TI = 2500, irOn = true;
+let activePreset = 'flair';
+
+const UI = {
+  en: {
+    pageTitle: "MRI Physics Signal Equation Sandbox · T1 / T2 / FLAIR Brain Lab",
+    brand: "🧲 MRI Physics · T1 / T2 / FLAIR Lab",
+    slides: ["1 Overview", "2 Live 3T Brain Lab", "3 Bloch Equations"],
+    deckBtn: "16:9 Deck",
+    scrollBtn: "Scroll View",
+    h1Title: "🧲 MRI Physics Signal Equation Sandbox · 3.0T Brain Lab",
+    h1Sub: "Skip rote memorization (\"T1 dark water, T2 bright water, FLAIR dark water\") — drag TR, TE, and inversion time TI across real 3.0T steady-state Bloch equations and see in 30 seconds why periventricular MS lesions need FLAIR.",
+    h1Badge: "3.0T Analytic Bloch Equations · Synthetic Phantom · Zero-CDN",
+    cards: [
+      { col: "var(--csf)", t: "① TR Controls T1 Longitudinal Recovery", p: "At short TR (~500 ms), slow-recovering water and lesions stay dark while fast-recovering white matter shines bright → T1-weighted anatomy.", preset: "t1", jlbl: "Load T1w Preset →" },
+      { col: "var(--gm)", t: "② TE Controls T2 Transverse Decay", p: "At long TE (~105 ms), short-T2 white matter has decayed away, leaving long-T2 CSF and MS lesions glowing bright → T2-weighted contrast.", preset: "t2", jlbl: "Load T2w Preset →" },
+      { col: "var(--les)", t: "③ Why T2w Hides Periventricular MS Lesions", p: "In standard T2w, ventricular CSF glows like a spotlight — bright MS lesions touching the ventricle wall blend right into the fluid!", preset: "t2", jlbl: "Compare T2w vs FLAIR →" },
+      { col: "var(--wm)", t: "④ FLAIR's 180° Inversion-Recovery Nulling", p: "Apply a 180° inversion pulse and sample at TI ≈ 2500 ms right when CSF magnetization crosses zero (Mz = 0) → black CSF, bright MS lesions!", preset: "flair", jlbl: "Load FLAIR Gold Standard →" }
+    ],
+    foot1: "Pure analytic 3.0T Bloch simulation · Synthetic partial-volume phantom (zero patient data)",
+    keyHint1: "Tip: Use ← / → arrow keys to flip slides, or switch to Scroll View.",
+    lblPresets: "Clinical presets:",
+    prT1: "T1w (Anatomy)",
+    prT2: "T2w (CSF Masks Lesion)",
+    prFlair: "★ FLAIR (Null CSF · MS Gold)",
+    prPd: "PDw (Proton Density)",
+    irOnBtn: "🧲 180° Inversion Pulse (IR): ON · Click to Mute (→ T2w)",
+    irOffBtn: "🔇 180° Inversion Pulse (IR): OFF (Spin-Echo) · Click for FLAIR",
+    brainTitle: "🧠 Live 3.0T Axial Brain (Periventricular & Deep WM Lesions)",
+    brainSub: "Hover anywhere to probe T1/T2 & signal",
+    probeLbl: "Probe: hover brain slice for tissue T1/T2 & S",
+    probeAir: "Outside brain (air) · S = 0.000",
+    knobsTitle: "🎛️ Scanner Knobs & Synchronized Bloch Dynamics",
+    lblTR: "<strong>TR</strong> (Repetition Time · T1 recovery)",
+    trMin: "300 ms (strong T1w)", trMax: "11000 ms (full recovery)",
+    lblTE: "<strong>TE</strong> (Echo Time · T2 decay)",
+    teMin: "5 ms (minimal T2w)", teMax: "220 ms (heavy T2w)",
+    lblTI: "<strong>TI</strong> (Inversion Time · wait after 180° pulse)",
+    snapBtn: "🎯 Snap CSF Null",
+    tiMin: "100 ms (STIR zone)", tiMid: "~2500 ms (FLAIR CSF null)",
+    mzTitle: "Longitudinal Mz(t) Recovery",
+    teTitle: "Transverse Decay S(TE)",
+    foot2: "Brain MRI & Bloch curve canvases stay dark-backed for maximum clinical contrast in Light mode.",
+    jumpEq: "Inspect Bloch Equations & 3T Constants →",
+    s3Title: "📐 Active Bloch Signal Equations & 3.0T Tissue Physics Constants",
+    s3Sub: "Live equation values sync automatically with your current TR, TE, TI, and 180° IR pulse settings from Slide 2.",
+    eqCardTitle: "Active Steady-State Signal Equation",
+    eqBridge: "<strong>Connection to physics-guided synthesis (seg2med):</strong> Hyperintense MS lesions on FLAIR are not arbitrary white blobs — they emerge from demyelination-induced T1/T2 prolongation and partial-volume mixing. Grounding generative synthesis in these physical equations anchors realistic cross-scanner contrast.",
+    tblCardTitle: "🧪 3.0T Brain Tissue Reference Constants",
+    tblHead: ["Tissue", "Proton Density (PD)", "T1 (ms)", "T2 (ms)", "FLAIR Appearance"],
+    foot3: "Offline single-file physics playground · Zero external CDN · Pure analytic Bloch model",
+    jumpLab: "← Back to Live 3T Brain Lab"
+  },
+  zh: {
+    pageTitle: "MRI 物理信号方程沙盒 · T1 / T2 / FLAIR 实时脑成像实验室",
+    brand: "🧲 MRI 物理 · T1 / T2 / FLAIR 实验室",
+    slides: ["1 总览与直觉", "2 3T 脑成像实验室", "3 方程与组织参数"],
+    deckBtn: "16:9 分页",
+    scrollBtn: "全页滚动",
+    h1Title: "🧲 MRI 物理信号方程实时沙盒 · 3.0T 脑成像实验室",
+    h1Sub: "不用死背“T1 水黑、T2 水白、FLAIR 压水”的口诀——亲手拖动 TR、TE、反转时间 TI 三个真实 3.0T Bloch 物理旋钮，30 秒看懂为什么 MS 脑室旁病灶必须用 FLAIR 才能现形！",
+    h1Badge: "3.0T Bloch 稳态解析解 · 合成体模 · 零 CDN",
+    cards: [
+      { col: "var(--csf)", t: "① TR 管“回血速度”(T1 权重)", p: "TR 短（如 500 ms）时，恢复慢的水/病灶回血最少显得黑，恢复快的白质显得亮 → T1 加权解剖像。", preset: "t1", jlbl: "加载 T1w 预设 →" },
+      { col: "var(--gm)", t: "② TE 管“衰减耐力”(T2 权重)", p: "TE 长（如 105 ms）时，白质信号早就衰减没了，唯独含水多、T2 极长的脑脊液和 MS 病灶依然发亮 → T2 加权像。", preset: "t2", jlbl: "加载 T2w 预设 →" },
+      { col: "var(--les)", t: "③ 为什么 T2w 容易漏看脑室旁 MS？", p: "T2w 上脑脊液亮得像灯泡，紧贴侧脑室壁的 MS 病灶也是白的，直接融在脑脊液里分不清边界！", preset: "t2", jlbl: "对比 T2w 与 FLAIR →" },
+      { col: "var(--wm)", t: "④ FLAIR 的 180° 反转魔法", p: "先打一记 180° 反转脉冲，掐准时间 TI ≈ 2500 ms 在脑脊液纵向磁化恰好过零（Mz=0）的瞬间拍照 → 脑脊液全黑，MS 病灶炸亮！", preset: "flair", jlbl: "加载 FLAIR 金标准 →" }
+    ],
+    foot1: "纯解析 3.0T Bloch 物理模拟 · 合成部分容积体模（不含任何临床病人数据）",
+    keyHint1: "提示：可用键盘 ← / → 切换 16:9 页面，或点右上角切换全页滚动。",
+    lblPresets: "一键切临床序列：",
+    prT1: "T1w (解剖清晰)",
+    prT2: "T2w (病灶被脑脊液淹没)",
+    prFlair: "★ FLAIR (压黑脑脊液 · MS 金标准)",
+    prPd: "PDw (质子密度)",
+    irOnBtn: "🧲 180° 反转脉冲 (IR): 已开启 · 点击静音对比 T2w",
+    irOffBtn: "🔇 180° 反转脉冲 (IR): 已关闭 (普通 SE) · 点击开启 FLAIR",
+    brainTitle: "🧠 实时 3.0T 大脑横断面（含脑室旁 & 白质 MS 病灶）",
+    brainSub: "鼠标悬停任意组织探针读数",
+    probeLbl: "探针：悬停脑片查看实时 T1/T2 与信号",
+    probeAir: "颅外背景 (空气) · S = 0.000",
+    knobsTitle: "🎛️ 三个真实扫描物理旋钮 + 同步 Bloch 动力学",
+    lblTR: "<strong>TR</strong>（重复时间 · 控制 T1 纵向恢复）",
+    trMin: "300 ms（强 T1 权重）", trMax: "11000 ms（充分恢复）",
+    lblTE: "<strong>TE</strong>（回波时间 · 控制 T2 横向衰减）",
+    teMin: "5 ms（去 T2 权重）", teMax: "220 ms（极强 T2 权重）",
+    lblTI: "<strong>TI</strong>（反转时间 · 180° 脉冲后等待时间）",
+    snapBtn: "🎯 一键对齐 CSF 零点",
+    tiMin: "100 ms（STIR 压脂区）", tiMid: "~2500 ms（FLAIR 零点）",
+    mzTitle: "纵向磁化 Mz(t) 反转恢复曲线",
+    teTitle: "横向信号衰减 S(TE)",
+    foot2: "脑 MRI 与物理曲线画布在浅色主题下保留深底高对比度，清晰读片。",
+    jumpEq: "查看 Bloch 方程与 3T 参数表 →",
+    s3Title: "📐 当前生效的 Bloch 信号方程 & 3.0T 脑组织物理参数",
+    s3Sub: "下方代入数值与第 2 页的 TR / TE / TI 及 180° 反转脉冲实时同步。",
+    eqCardTitle: "当前稳态解析信号方程",
+    eqBridge: "<strong>与物理引导医学影像合成（seg2med）的联系：</strong>真实 MS 病灶在 FLAIR 上的高信号不是随便画的常数白块，而是由脱髓鞘水肿导致的 T1/T2 延长与部分容积效应共同决定的物理对比度——理解并嵌入这条方程，就能构造贴合真实成像物理的合成对比度分布。",
+    tblCardTitle: "🧪 3.0T 脑组织物理参数表（标准文献范围）",
+    tblHead: ["组织", "质子密度 PD", "T1 (ms)", "T2 (ms)", "FLAIR 表现"],
+    foot3: "离线单文件物理沙盒 · 零外部依赖 · 纯解析 3.0T Bloch 模型",
+    jumpLab: "← 返回实时 3T 脑成像实验室"
+  }
+};
+
+function mzAt(t, tr, t1, useIR) {
+  if (!useIR) return 1.0 - Math.exp(-tr / t1);
+  return 1.0 - 2.0 * Math.exp(-t / t1) + Math.exp(-tr / t1);
+}
+function signalOf(tissue, tr, te, ti, useIR) {
+  const mz = useIR ? Math.abs(mzAt(ti, tr, tissue.t1, true)) : mzAt(tr, tr, tissue.t1, false);
+  return tissue.pd * mz * Math.exp(-te / tissue.t2);
+}
+function csfNullTI(tr) {
+  const t1 = TISSUES[0].t1;
+  return Math.round(-t1 * Math.log(0.5 * (1.0 + Math.exp(-tr / t1))));
+}
+
+// Precompute 320x320 partial-volume anatomical brain phantom
+const W = 320;
+const fCSF = new Float32Array(W * W);
+const fGM  = new Float32Array(W * W);
+const fWM  = new Float32Array(W * W);
+const fLES = new Float32Array(W * W);
+const domTissue = new Uint8Array(W * W);
+
+(function buildPhantom() {
+  const cx = W / 2, cy = W / 2;
+  const smoothstep = (e0, e1, x) => {
+    const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+    return t * t * (3 - 2 * t);
+  };
+  for (let y = 0; y < W; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      const nx = (x - cx) / 112;
+      const ny = (y - cy) / 134;
+      const angle = Math.atan2(ny, nx);
+      const contour = 1.0 + 0.035 * Math.cos(2 * angle) - 0.025 * Math.sin(3 * angle);
+      const r = Math.hypot(nx, ny) / contour;
+      const insideBrain = 1.0 - smoothstep(0.96, 1.02, r);
+      if (insideBrain < 0.01) { domTissue[i] = 0; continue; }
+
+      const gyri = 0.055 * Math.sin(x * 0.14 + Math.cos(y * 0.11) * 1.5) * Math.cos(y * 0.13);
+      const rCort = r + gyri;
+      const outerSulci = smoothstep(0.89, 0.96, rCort) * 0.75;
+      const midline = Math.exp(-Math.pow((x - cx) / 2.6, 2)) * (Math.abs(y - cy) < 118 ? 0.85 : 0);
+
+      const dxL = (x - (cx - 21)), dyL = (y - (cy - 4));
+      const dxR = (x - (cx + 21)), dyR = (y - (cy - 4));
+      const rotL = (dxL * 0.94 + dyL * 0.34) / 14.5, rotLy = (-dxL * 0.34 + dyL * 0.94) / 36;
+      const rotR = (dxR * 0.94 - dyR * 0.34) / 14.5, rotRy = (dxR * 0.34 + dyR * 0.94) / 36;
+      const vL = 1.0 - smoothstep(0.82, 1.05, Math.hypot(rotL, rotLy));
+      const vR = 1.0 - smoothstep(0.82, 1.05, Math.hypot(rotR, rotRy));
+      const csf = Math.min(1, Math.max(vL, vR, outerSulci, midline));
+
+      const cortex = smoothstep(0.70, 0.78, rCort) * (1.0 - smoothstep(0.90, 0.96, rCort));
+      const thalL = 1.0 - smoothstep(0.75, 1.05, Math.hypot((x - (cx - 22)) / 14, (y - (cy + 26)) / 18));
+      const thalR = 1.0 - smoothstep(0.75, 1.05, Math.hypot((x - (cx + 22)) / 14, (y - (cy + 26)) / 18));
+      const gmRaw = Math.min(1, Math.max(cortex, 0.85 * thalL, 0.85 * thalR));
+
+      const l1 = Math.exp(-Math.pow(Math.hypot((x - (cx - 38)) / 9.5, (y - (cy - 18)) / 12.5), 2.4));
+      const l2 = Math.exp(-Math.pow(Math.hypot((x - (cx + 39)) / 6.5, (y - (cy + 22)) / 6.5), 2.4));
+      const l3 = Math.exp(-Math.pow(Math.hypot((x - (cx - 64)) / 5.2, (y - (cy + 36)) / 5.2), 2.4));
+      const les = Math.min(1, Math.max(l1, l2, l3)) * (1.0 - csf);
+
+      const remAfterCsf = Math.max(0, 1.0 - csf);
+      const wL = Math.min(remAfterCsf, les);
+      const remAfterLes = Math.max(0, remAfterCsf - wL);
+      const wG = remAfterLes * gmRaw;
+      const wW = Math.max(0, remAfterLes - wG);
+
+      fCSF[i] = insideBrain * csf;
+      fLES[i] = insideBrain * wL;
+      fGM[i]  = insideBrain * wG;
+      fWM[i]  = insideBrain * wW;
+
+      const arr = [fCSF[i], fGM[i], fWM[i], fLES[i]];
+      let best = 0;
+      for (let k = 1; k < 4; k++) if (arr[k] > arr[best]) best = k;
+      domTissue[i] = best + 1;
+    }
+  }
+})();
+
+const SLIDE_IDS = ['slide1', 'slide2', 'slide3'];
+const cvBrain = document.getElementById('cvBrain');
+const ctxBrain = cvBrain.getContext('2d');
+const ctxMz = document.getElementById('cvMz').getContext('2d');
+const ctxTe = document.getElementById('cvTe').getContext('2d');
+
+function showSlide(idx, flash = false) {
+  curSlide = (idx + SLIDE_IDS.length) % SLIDE_IDS.length;
+  SLIDE_IDS.forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.classList.toggle('current', i === curSlide);
+    if (flash && i === curSlide) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+  });
+  if (!deckMode) document.getElementById(SLIDE_IDS[curSlide]).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  renderSlideDots();
+}
+
+function renderSlideDots() {
+  const wrap = document.getElementById('slideDots');
+  wrap.innerHTML = '';
+  UI[lang].slides.forEach((lbl, i) => {
+    const b = document.createElement('button');
+    b.className = 'dot-btn' + (i === curSlide ? ' active' : '');
+    b.textContent = lbl;
+    b.onclick = () => showSlide(i, true);
+    wrap.appendChild(b);
+  });
+}
+
+function renderStaticUI() {
+  const u = UI[lang];
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+  document.title = u.pageTitle;
+  document.getElementById('tbBrand').textContent = u.brand;
+  document.getElementById('btnLayout').textContent = deckMode ? u.deckBtn : u.scrollBtn;
+  document.getElementById('btnLayout').classList.toggle('active', deckMode);
+  document.getElementById('h1Title').textContent = u.h1Title;
+  document.getElementById('h1Sub').textContent = u.h1Sub;
+  document.getElementById('h1Badge').textContent = u.h1Badge;
+  document.getElementById('foot1').textContent = u.foot1;
+  document.getElementById('keyHint1').textContent = u.keyHint1;
+
+  const icWrap = document.getElementById('intuitionCards');
+  icWrap.innerHTML = '';
+  u.cards.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'ic';
+    d.style.borderColor = c.col;
+    d.innerHTML = `<div><div class="ic-t" style="color:${c.col}">${c.t}</div><p style="margin-top:6px;">${c.p}</p></div>`;
+    const jb = document.createElement('button');
+    jb.className = 'jump-link';
+    jb.textContent = c.jlbl;
+    jb.onclick = () => {
+      if (c.preset === 't1') setPreset('t1', 500, 12, 2500, false);
+      else if (c.preset === 't2') setPreset('t2', 4500, 105, 2500, false);
+      else if (c.preset === 'flair') setPreset('flair', 9000, 110, csfNullTI(9000), true);
+      showSlide(1, true);
+    };
+    d.appendChild(jb);
+    icWrap.appendChild(d);
+  });
+
+  document.getElementById('lblPresets').textContent = u.lblPresets;
+  document.getElementById('prT1').textContent = u.prT1;
+  document.getElementById('prT2').textContent = u.prT2;
+  document.getElementById('prFlair').textContent = u.prFlair;
+  document.getElementById('prPd').textContent = u.prPd;
+  document.getElementById('brainTitle').textContent = u.brainTitle;
+  document.getElementById('brainSub').textContent = u.brainSub;
+  document.getElementById('probeLbl').textContent = u.probeLbl;
+  document.getElementById('knobsTitle').textContent = u.knobsTitle;
+  document.getElementById('lblTR').innerHTML = u.lblTR;
+  document.getElementById('trMin').textContent = u.trMin;
+  document.getElementById('trMax').textContent = u.trMax;
+  document.getElementById('lblTE').innerHTML = u.lblTE;
+  document.getElementById('teMin').textContent = u.teMin;
+  document.getElementById('teMax').textContent = u.teMax;
+  document.getElementById('lblTI').innerHTML = u.lblTI;
+  document.getElementById('btnSnapNull').textContent = u.snapBtn;
+  document.getElementById('tiMin').textContent = u.tiMin;
+  document.getElementById('tiMid').textContent = u.tiMid;
+  document.getElementById('mzTitle').textContent = u.mzTitle;
+  document.getElementById('teTitle').textContent = u.teTitle;
+  document.getElementById('foot2').textContent = u.foot2;
+  document.getElementById('jumpEq').textContent = u.jumpEq;
+
+  document.getElementById('s3Title').textContent = u.s3Title;
+  document.getElementById('s3Sub').textContent = u.s3Sub;
+  document.getElementById('eqCardTitle').textContent = u.eqCardTitle;
+  document.getElementById('eqBridge').innerHTML = u.eqBridge;
+  document.getElementById('tblCardTitle').textContent = u.tblCardTitle;
+  document.getElementById('foot3').textContent = u.foot3;
+  document.getElementById('jumpLab').textContent = u.jumpLab;
+
+  const tbl = document.getElementById('tissueTable');
+  tbl.innerHTML = `<thead><tr>${u.tblHead.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${
+    TISSUES.map(t => `<tr><td><i class="dot-sm" style="background:${t.color}"></i>${t.name[lang]}</td><td>${t.pd.toFixed(2)}</td><td>${t.t1}</td><td>${t.t2}</td><td>${t.flair[lang]}</td></tr>`).join('')
+  }</tbody>`;
+
+  renderSlideDots();
+  renderAll();
+}
+
+function renderAll() {
+  const u = UI[lang];
+  document.getElementById('valTR').textContent = `${TR} ms`;
+  document.getElementById('valTE').textContent = `${TE} ms`;
+  document.getElementById('valTI').textContent = `${TI} ms`;
+  document.getElementById('rowTI').classList.toggle('disabled', !irOn);
+  document.getElementById('slTI').disabled = !irOn;
+
+  const btnIR = document.getElementById('btnIR');
+  btnIR.className = 'ir-toggle ' + (irOn ? 'on' : 'off');
+  btnIR.textContent = irOn ? u.irOnBtn : u.irOffBtn;
+
+  const tNull = csfNullTI(TR);
+  document.getElementById('nullHint').textContent = lang === 'en'
+    ? (irOn ? `Exact CSF null at TR=${TR} ms: TI_null ≈ ${tNull} ms` : '180° IR pulse OFF (standard Spin-Echo T1/T2/PD)')
+    : (irOn ? `当前 TR=${TR} ms 下脑脊液精确过零点 TI_null ≈ ${tNull} ms` : '已关闭 180° 反转脉冲（退化为常规 Spin-Echo）');
+
+  const sig = TISSUES.map(t => signalOf(t, TR, TE, TI, irOn));
+  const [sCSF, sGM, sWM, sLES] = sig;
+  const maxS = Math.max(0.28, sCSF, sGM, sWM, sLES);
+
+  // 1) Brain MRI Canvas
+  const img = ctxBrain.createImageData(W, W);
+  for (let i = 0; i < W * W; i++) {
+    const raw = fCSF[i] * sCSF + fGM[i] * sGM + fWM[i] * sWM + fLES[i] * sLES;
+    const norm = Math.max(0, Math.min(1, raw / maxS));
+    const v = Math.round(Math.pow(norm, 0.92) * 248);
+    img.data[i * 4] = v; img.data[i * 4 + 1] = v; img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255;
+  }
+  ctxBrain.putImageData(img, 0, 0);
+
+  ctxBrain.save();
+  ctxBrain.strokeStyle = 'rgba(245, 158, 11, 0.65)';
+  ctxBrain.lineWidth = 1.4;
+  ctxBrain.setLineDash([3, 3]);
+  ctxBrain.beginPath(); ctxBrain.arc(160 - 38, 160 - 18, 16, 0, Math.PI * 2); ctxBrain.stroke();
+  ctxBrain.beginPath(); ctxBrain.arc(160 + 39, 160 + 22, 11, 0, Math.PI * 2); ctxBrain.stroke();
+  ctxBrain.setLineDash([]);
+  ctxBrain.fillStyle = 'rgba(252, 211, 77, 0.9)';
+  ctxBrain.font = '11px system-ui, sans-serif';
+  ctxBrain.fillText(lang === 'en' ? 'Periventricular MS' : '脑室旁 MS 病灶', 20, 126);
+  ctxBrain.restore();
+
+  // 2) Diagnostic banner
+  const diag = document.getElementById('physDiag');
+  const lesVsWm = sLES - sWM;
+  const lesVsCsf = sLES - sCSF;
+  if (irOn && Math.abs(TI - tNull) <= 220 && TE >= 70 && TR >= 5000) {
+    diag.className = 'diag-banner db-flair';
+    diag.innerHTML = lang === 'en'
+      ? `<strong>★ Classic FLAIR Golden Window:</strong> CSF is nulled to <code>${sCSF.toFixed(3)}</code> (dark), making periventricular MS lesions (<code>${sLES.toFixed(3)}</code>) pop cleanly against both ventricle and white matter!`
+      : `<strong>★ 经典 FLAIR 黄金窗口！</strong>脑脊液被压到 <code>${sCSF.toFixed(3)}</code>（全黑），紧贴脑室壁的 MS 病灶（<code>${sLES.toFixed(3)}</code>）与白质/脑脊液反差拉满，一眼看清！`;
+  } else if (!irOn && TE >= 65 && TR >= 2500) {
+    diag.className = 'diag-banner db-warn';
+    diag.innerHTML = lang === 'en'
+      ? `<strong>⚠️ Classic T2w Dilemma:</strong> MS lesions are bright (<code>${sLES.toFixed(3)}</code>), but adjacent ventricular CSF is even brighter (<code>${sCSF.toFixed(3)}</code>), drowning lesion borders! Toggle the 180° IR pulse ON above.`
+      : `<strong>⚠️ 典型 T2w 困局：</strong>虽然 MS 病灶亮了（<code>${sLES.toFixed(3)}</code>），但旁边脑脊液更亮（<code>${sCSF.toFixed(3)}</code>），脑室旁病灶边缘直接被高亮脑脊液淹没！点上方开启 180° 反转脉冲对比。`;
+  } else if (!irOn && TR <= 900 && TE <= 30) {
+    diag.className = 'diag-banner db-info';
+    diag.innerHTML = lang === 'en'
+      ? `<strong>📘 Classic T1w Anatomy:</strong> Short TR makes fast-recovering white matter brightest (<code>${sWM.toFixed(3)}</code>), CSF dark, and MS lesions hypointense \"black holes\" (<code>${sLES.toFixed(3)}</code>).`
+      : `<strong>📘 典型 T1w 解剖像：</strong>短 TR 让恢复快的白质最亮（<code>${sWM.toFixed(3)}</code>），长 T1 的脑脊液全黑，MS 病灶呈低信号“黑洞”（<code>${sLES.toFixed(3)}</code>）。`;
+  } else if (irOn && TI < 450) {
+    diag.className = 'diag-banner db-info';
+    diag.innerHTML = lang === 'en'
+      ? `<strong>🔬 Short-TI Regime:</strong> Entering short-inversion zone where short-T1 tissues cross zero first while CSF keeps high negative |Mz| (<code>${Math.abs(mzAt(TI, TR, 4200, true)).toFixed(2)}</code>).`
+      : `<strong>🔬 超短 TI 区：</strong>进入短反转时间区，白质/脂肪先过零变暗，脑脊液尚未过零仍保留负向磁化幅值（<code>|Mz|=${Math.abs(mzAt(TI, TR, 4200, true)).toFixed(2)}</code>）。`;
+  } else {
+    diag.className = 'diag-banner db-info';
+    diag.innerHTML = lang === 'en'
+      ? `<strong>🎛️ Custom Mixed Contrast:</strong> Lesion−WM = <code>${lesVsWm >= 0 ? '+' : ''}${lesVsWm.toFixed(3)}</code>, Lesion−CSF = <code>${lesVsCsf >= 0 ? '+' : ''}${lesVsCsf.toFixed(3)}</code> (hit Snap CSF Null for FLAIR).`
+      : `<strong>🎛️ 自由混合对比度：</strong>病灶−白质差 = <code>${lesVsWm >= 0 ? '+' : ''}${lesVsWm.toFixed(3)}</code>，病灶−脑脊液差 = <code>${lesVsCsf >= 0 ? '+' : ''}${lesVsCsf.toFixed(3)}</code>（点“一键对齐 CSF 零点”回到 FLAIR）。`;
+  }
+
+  renderMzCurve(tNull);
+  renderTeCurve(sLES, sCSF, sWM);
+  renderBars(sig, maxS);
+
+  document.getElementById('eqBox').textContent = lang === 'en'
+    ? (irOn
+      ? `S(FLAIR / IR) = PD · | 1 - 2·exp(-TI / T1) + exp(-TR / T1) | · exp(-TE / T2)\nCurrent: TR = ${TR} ms,  TE = ${TE} ms,  TI = ${TI} ms   (CSF zero-crossing TI_null = ${tNull} ms)`
+      : `S(Spin-Echo) = PD · ( 1 - exp(-TR / T1) ) · exp(-TE / T2)\nCurrent: TR = ${TR} ms,  TE = ${TE} ms   (180° inversion pulse OFF)`)
+    : (irOn
+      ? `S(FLAIR/IR) = PD · | 1 - 2·exp(-TI / T1) + exp(-TR / T1) | · exp(-TE / T2)\n当前代入: TR = ${TR} ms,  TE = ${TE} ms,  TI = ${TI} ms   (CSF 过零点 TI_null = ${tNull} ms)`
+      : `S(Spin-Echo) = PD · ( 1 - exp(-TR / T1) ) · exp(-TE / T2)\n当前代入: TR = ${TR} ms,  TE = ${TE} ms   (180° 反转脉冲已关闭)`);
+}
+
+function renderMzCurve(tNull) {
+  const cw = 340, ch = 165, padL = 34, padR = 12, padT = 13, padB = 22;
+  const pw = cw - padL - padR, ph = ch - padT - padB;
+  ctxMz.clearRect(0, 0, cw, ch);
+
+  const yOf = mz => padT + ph * (1 - (mz + 1.05) / 2.1);
+  const xOf = t => padL + (t / 4500) * pw;
+
+  ctxMz.strokeStyle = '#1e2c4a'; ctxMz.lineWidth = 1;
+  [-1, 0, 1].forEach(v => {
+    const y = yOf(v);
+    ctxMz.beginPath(); ctxMz.moveTo(padL, y); ctxMz.lineTo(cw - padR, y); ctxMz.stroke();
+    ctxMz.fillStyle = v === 0 ? '#94a3b8' : '#64748b';
+    ctxMz.font = '10px ui-monospace, monospace';
+    ctxMz.fillText(v === 0 ? ' 0' : (v > 0 ? '+1' : '-1'), 8, y + 3);
+  });
+  ctxMz.strokeStyle = 'rgba(248, 250, 252, 0.35)';
+  ctxMz.setLineDash([4, 3]);
+  ctxMz.beginPath(); ctxMz.moveTo(padL, yOf(0)); ctxMz.lineTo(cw - padR, yOf(0)); ctxMz.stroke();
+  ctxMz.setLineDash([]);
+
+  TISSUES.forEach(t => {
+    ctxMz.strokeStyle = t.color;
+    ctxMz.lineWidth = t.key === 'csf' || t.key === 'les' ? 2.3 : 1.5;
+    ctxMz.beginPath();
+    for (let ms = 0; ms <= 4500; ms += 40) {
+      const mz = irOn ? mzAt(ms, TR, t.t1, true) : (1 - Math.exp(-ms / t.t1));
+      const x = xOf(ms), y = yOf(mz);
+      if (ms === 0) ctxMz.moveTo(x, y); else ctxMz.lineTo(x, y);
+    }
+    ctxMz.stroke();
+  });
+
+  const markerT = irOn ? TI : Math.min(4500, TR);
+  const mx = xOf(markerT);
+  ctxMz.strokeStyle = irOn ? '#fcd34d' : '#94a3b8';
+  ctxMz.lineWidth = 1.8;
+  ctxMz.beginPath(); ctxMz.moveTo(mx, padT); ctxMz.lineTo(mx, ch - padB); ctxMz.stroke();
+  ctxMz.fillStyle = irOn ? '#fcd34d' : '#cbd5e1';
+  ctxMz.font = 'bold 10.5px ui-monospace, monospace';
+  ctxMz.fillText(irOn ? `TI=${TI}` : `TR=${TR}`, Math.min(cw - 64, mx + 4), padT + 10);
+
+  ctxMz.fillStyle = '#64748b'; ctxMz.font = '10px system-ui, sans-serif';
+  ctxMz.fillText(lang === 'en' ? 'Time t (ms) → 0 to 4500' : '时间 t (ms) → 0 ~ 4500', padL + 75, ch - 5);
+
+  const csfMz = irOn ? Math.abs(mzAt(TI, TR, TISSUES[0].t1, true)) : mzAt(TR, TR, TISSUES[0].t1, false);
+  const badge = document.getElementById('mzBadge');
+  if (irOn && csfMz < 0.08) {
+    badge.style.color = 'var(--wm)';
+    badge.textContent = lang === 'en' ? `★ CSF Null! |Mz|=${csfMz.toFixed(2)}` : `★ CSF 精准过零! |Mz|=${csfMz.toFixed(2)}`;
+  } else if (irOn) {
+    badge.style.color = 'var(--les)';
+    badge.textContent = lang === 'en' ? `CSF |Mz|=${csfMz.toFixed(2)} (null=${tNull})` : `CSF |Mz|=${csfMz.toFixed(2)} (零点=${tNull})`;
+  } else {
+    badge.style.color = 'var(--muted)';
+    badge.textContent = lang === 'en' ? 'IR OFF (standard recovery)' : 'IR 已关闭 (普通纵向恢复)';
+  }
+}
+
+function renderTeCurve(sLES, sCSF, sWM) {
+  const cw = 340, ch = 165, padL = 34, padR = 12, padT = 13, padB = 22;
+  const pw = cw - padL - padR, ph = ch - padT - padB;
+  ctxTe.clearRect(0, 0, cw, ch);
+
+  const yOf = s => padT + ph * (1 - Math.min(1.05, s) / 1.05);
+  const xOf = te => padL + (te / 220) * pw;
+
+  ctxTe.strokeStyle = '#1e2c4a'; ctxTe.lineWidth = 1;
+  [0, 0.5, 1.0].forEach(v => {
+    const y = yOf(v);
+    ctxTe.beginPath(); ctxTe.moveTo(padL, y); ctxTe.lineTo(cw - padR, y); ctxTe.stroke();
+    ctxTe.fillStyle = '#64748b'; ctxTe.font = '10px ui-monospace, monospace';
+    ctxTe.fillText(v.toFixed(1), 6, y + 3);
+  });
+
+  TISSUES.forEach(t => {
+    ctxTe.strokeStyle = t.color;
+    ctxTe.lineWidth = t.key === 'les' || t.key === 'csf' ? 2.3 : 1.5;
+    ctxTe.beginPath();
+    for (let te = 0; te <= 220; te += 3) {
+      const s = signalOf(t, TR, te, TI, irOn);
+      const x = xOf(te), y = yOf(s);
+      if (te === 0) ctxTe.moveTo(x, y); else ctxTe.lineTo(x, y);
+    }
+    ctxTe.stroke();
+  });
+
+  const mx = xOf(TE);
+  ctxTe.strokeStyle = '#f59e0b'; ctxTe.lineWidth = 1.8;
+  ctxTe.beginPath(); ctxTe.moveTo(mx, padT); ctxTe.lineTo(mx, ch - padB); ctxTe.stroke();
+  ctxTe.fillStyle = '#fcd34d'; ctxTe.font = 'bold 10.5px ui-monospace, monospace';
+  ctxTe.fillText(`TE=${TE}`, Math.min(cw - 56, mx + 4), padT + 10);
+
+  ctxTe.fillStyle = '#64748b'; ctxTe.font = '10px system-ui, sans-serif';
+  ctxTe.fillText(lang === 'en' ? 'Echo Time TE (ms) → 0 to 220' : '回波时间 TE (ms) → 0 ~ 220', padL + 60, ch - 5);
+
+  const badge = document.getElementById('cnrBadge');
+  const ratio = sLES / Math.max(0.01, sWM);
+  badge.textContent = lang === 'en' ? `Lesion/WM = ${ratio.toFixed(2)}×` : `病灶/白质 = ${ratio.toFixed(2)}×`;
+  badge.style.color = sLES > sWM && sLES > sCSF ? 'var(--wm)' : 'var(--les)';
+}
+
+function renderBars(sig, maxS) {
+  const wrap = document.getElementById('signalBars');
+  wrap.innerHTML = '';
+  TISSUES.forEach((t, idx) => {
+    const val = sig[idx];
+    const pct = Math.min(100, (val / maxS) * 100);
+    const el = document.createElement('div');
+    el.className = 'tbar';
+    el.innerHTML = `
+      <div class="tbar-h"><span style="color:${t.color}">${t.name[lang]}</span><span>${val.toFixed(3)}</span></div>
+      <div class="tbar-trk"><div class="tbar-fill" style="width:${pct.toFixed(1)}%;background:${t.color}"></div></div>
+      <div class="tbar-sub">T1=${t.t1} T2=${t.t2}</div>
+    `;
+    wrap.appendChild(el);
+  });
+}
+
+function setPreset(name, tr, te, ti, ir) {
+  activePreset = name;
+  TR = tr; TE = te; TI = ti; irOn = ir;
+  document.getElementById('slTR').value = tr;
+  document.getElementById('slTE').value = te;
+  document.getElementById('slTI').value = ti;
+  ['prT1','prT2','prFlair','prPd'].forEach(id => {
+    document.getElementById(id).classList.toggle('active', id.toLowerCase().endsWith(name));
+  });
+  renderAll();
+}
+
+// Event bindings
+document.getElementById('btnPrevSlide').onclick = () => showSlide(curSlide - 1);
+document.getElementById('btnNextSlide').onclick = () => showSlide(curSlide + 1);
+document.getElementById('btnLayout').onclick = () => {
+  deckMode = !deckMode;
+  document.body.classList.toggle('deck-mode', deckMode);
+  renderStaticUI();
+};
+document.getElementById('btnTheme').onclick = () => { document.body.classList.toggle('light'); };
+document.getElementById('btnLang').onclick = () => {
+  lang = lang === 'en' ? 'zh' : 'en';
+  renderStaticUI();
+};
+document.getElementById('prT1').onclick = () => setPreset('t1', 500, 12, 2500, false);
+document.getElementById('prT2').onclick = () => setPreset('t2', 4500, 105, 2500, false);
+document.getElementById('prFlair').onclick = () => setPreset('flair', 9000, 110, csfNullTI(9000), true);
+document.getElementById('prPd').onclick = () => setPreset('pd', 4000, 12, 2500, false);
+document.getElementById('btnIR').onclick = () => {
+  irOn = !irOn;
+  ['prT1','prT2','prFlair','prPd'].forEach(id => document.getElementById(id).classList.remove('active'));
+  renderAll();
+};
+document.getElementById('btnSnapNull').onclick = () => {
+  if (!irOn) irOn = true;
+  TI = Math.max(100, Math.min(4200, csfNullTI(TR)));
+  document.getElementById('slTI').value = TI;
+  renderAll();
+};
+document.getElementById('slTR').addEventListener('input', e => { TR = Number(e.target.value); renderAll(); });
+document.getElementById('slTE').addEventListener('input', e => { TE = Number(e.target.value); renderAll(); });
+document.getElementById('slTI').addEventListener('input', e => { TI = Number(e.target.value); renderAll(); });
+document.getElementById('jumpEq').onclick = () => showSlide(2, true);
+document.getElementById('jumpLab').onclick = () => showSlide(1, true);
+
+cvBrain.addEventListener('mousemove', e => {
+  const rect = cvBrain.getBoundingClientRect();
+  const x = Math.max(0, Math.min(W - 1, Math.floor(((e.clientX - rect.left) / rect.width) * W)));
+  const y = Math.max(0, Math.min(W - 1, Math.floor(((e.clientY - rect.top) / rect.height) * W)));
+  const idx = y * W + x;
+  const tag = domTissue[idx];
+  const valEl = document.getElementById('probeVal');
+  if (tag === 0) {
+    valEl.textContent = UI[lang].probeAir;
+    valEl.style.color = 'var(--muted)';
+  } else {
+    const t = TISSUES[tag - 1];
+    const sig = TISSUES.map(tt => signalOf(tt, TR, TE, TI, irOn));
+    const localS = fCSF[idx] * sig[0] + fGM[idx] * sig[1] + fWM[idx] * sig[2] + fLES[idx] * sig[3];
+    valEl.textContent = `${t.name[lang]} (T1=${t.t1}ms, T2=${t.t2}ms) · S = ${localS.toFixed(3)}`;
+    valEl.style.color = t.color;
+  }
+});
+
+window.addEventListener('keydown', e => {
+  if (!deckMode || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'ArrowLeft') showSlide(curSlide - 1);
+  else if (e.key === 'ArrowRight') showSlide(curSlide + 1);
+});
+
+setPreset('flair', 9000, 110, csfNullTI(9000), true);
+renderStaticUI();
+showSlide(0);
+</script>
+</body>
+</html>

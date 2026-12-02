@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mobius · First-Principles &amp; Occam's Razor Interactive Dissection Lab</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0f1629;
+    --panel-2: #151f38;
+    --surface: #0a1020;
+    --border: #243252;
+    --text: #e6edf7;
+    --text-soft: #cbd5e1;
+    --muted: #8ea1c2;
+    --cyan: #38bdf8;
+    --green: #34d399;
+    --amber: #f59e0b;
+    --purple: #a78bfa;
+    --red: #f43f5e;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    --svg-bg: radial-gradient(circle at 50% 50%, #101933 0%, #070c18 78%);
+  }
+  body.light {
+    --bg: #f5f4f0;
+    --panel: #ffffff;
+    --panel-2: #eef1f6;
+    --surface: #f8fafc;
+    --border: #d5dce6;
+    --text: #18202c;
+    --text-soft: #334155;
+    --muted: #5b677a;
+    --cyan: #0284c7;
+    --green: #059669;
+    --amber: #d97706;
+    --purple: #7c3aed;
+    --red: #e11d48;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --svg-bg: radial-gradient(circle at 50% 50%, #f8fafc 0%, #eef2f7 82%);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+    line-height: 1.5;
+  }
+
+  /* Top sticky navigation & deck toolbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 8px 18px; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 10px;
+  }
+  .tb-left, .tb-center, .tb-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .home-link {
+    text-decoration: none; color: var(--muted); font-size: 12.5px; font-weight: 600;
+    padding: 4px 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--panel-2);
+  }
+  .home-link:hover { color: var(--text); border-color: var(--cyan); }
+  .tb-brand { font-weight: 800; font-size: 13.5px; letter-spacing: 0.2px; }
+  .tbtn {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: border-color 0.14s, background 0.14s;
+  }
+  .tbtn:hover { border-color: var(--cyan); }
+  .tbtn.active { background: var(--purple); color: #ffffff; border-color: var(--purple); }
+  .slide-dots { display: flex; gap: 5px; align-items: center; }
+  .dot-btn {
+    background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 999px; font-size: 11.8px; font-weight: 700; cursor: pointer;
+  }
+  .dot-btn.active { background: var(--purple); color: #ffffff; border-color: var(--purple); }
+
+  /* Layout modes: Default 16:9 Deck vs Full Scroll */
+  .stage-shell {
+    max-width: 1420px; margin: 0 auto; padding: 16px 20px 36px;
+  }
+  body.deck-mode .stage-shell {
+    min-height: calc(100vh - 52px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 14px 20px 22px;
+  }
+  .slide {
+    width: 100%;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
+    padding: 20px 24px; box-shadow: var(--shadow); margin-bottom: 18px;
+  }
+  body.deck-mode .slide {
+    display: none;
+    max-width: 1340px;
+    min-height: min(740px, calc(100vh - 108px));
+    margin-bottom: 0;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  body.deck-mode .slide.current { display: flex; }
+  @media (max-width: 900px) {
+    body.deck-mode .stage-shell { display: block; min-height: auto; }
+    body.deck-mode .slide { display: flex; min-height: auto; margin-bottom: 16px; }
+  }
+  .slide.flash { animation: pulseBorder 0.9s ease; }
+  @keyframes pulseBorder {
+    0% { box-shadow: 0 0 0 3px var(--purple); }
+    100% { box-shadow: var(--shadow); }
+  }
+
+  .slide-head {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+    gap: 10px; margin-bottom: 14px;
+  }
+  h1 { margin: 0 0 6px; font-size: 25px; letter-spacing: 0.2px; }
+  h2 { margin: 0; font-size: 18px; font-weight: 800; }
+  .subtitle { margin: 0; color: var(--muted); font-size: 13.8px; max-width: 860px; }
+  .pill-tag {
+    font-size: 11.5px; color: var(--muted); background: var(--panel-2);
+    border: 1px solid var(--border); border-radius: 999px; padding: 4px 11px; white-space: nowrap;
+  }
+
+  /* Slide 1: 4 Intuition Cards */
+  .hero-banner {
+    background: radial-gradient(900px 260px at 14% -20%, rgba(167,139,250,0.16), transparent 60%),
+                radial-gradient(800px 240px at 86% -12%, rgba(52,211,153,0.14), transparent 55%),
+                var(--surface);
+    border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px;
+  }
+  .icards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 780px) { .icards { grid-template-columns: 1fr; } }
+  .ic {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 13px;
+    padding: 13px 15px; font-size: 13px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  }
+  .ic-t { font-weight: 800; font-size: 13.6px; }
+  .ic p { margin: 0; color: var(--text-soft); }
+  .jump-link {
+    align-self: flex-start; background: transparent; border: 1px solid var(--border);
+    color: var(--cyan); font-size: 11.8px; font-weight: 700; padding: 4px 9px; border-radius: 7px; cursor: pointer;
+  }
+  .jump-link:hover { border-color: var(--cyan); background: rgba(56,189,248,0.1); }
+
+  /* Controls & Buttons */
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .pbtn {
+    background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+    padding: 7px 12px; border-radius: 9px; font-size: 12.4px; font-weight: 700; cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .pbtn:hover { color: var(--text); border-color: var(--purple); }
+  .pbtn.active {
+    color: #ffffff; background: linear-gradient(135deg, #7c3aed, #059669); border-color: transparent;
+  }
+  .btn-action {
+    margin-left: auto; background: rgba(16,185,129,0.14); color: var(--green);
+    border: 1px solid var(--green); padding: 7px 12px; border-radius: 9px;
+    font-size: 12.2px; font-weight: 700; cursor: pointer;
+  }
+  .btn-action:hover { background: rgba(16,185,129,0.24); }
+  .btn-reset {
+    background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+    padding: 7px 11px; border-radius: 9px; font-size: 12.2px; font-weight: 600; cursor: pointer;
+  }
+
+  /* Lab 1: Razor Grid */
+  .razor-grid {
+    display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.95fr); gap: 16px; align-items: start;
+  }
+  @media (max-width: 960px) { .razor-grid { grid-template-columns: 1fr; } }
+  .svg-box {
+    background: var(--svg-bg); border: 1px solid var(--border); border-radius: 14px; padding: 10px;
+  }
+  svg#svgLoop { width: 100%; height: auto; display: block; }
+  .loop-node { cursor: pointer; transition: opacity 0.16s ease; }
+  .loop-node:hover rect { filter: brightness(1.12); }
+
+  .metrics-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .mbox {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; text-align: center;
+  }
+  .mval { font-size: 19px; font-weight: 800; font-family: ui-monospace, Consolas, monospace; }
+  .mlbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .node-list { display: grid; gap: 6px; margin-bottom: 10px; max-height: 310px; overflow-y: auto; }
+  .nitem {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface);
+    cursor: pointer; transition: all 0.14s ease; font-size: 12.2px;
+  }
+  .nitem:hover { border-color: var(--purple); }
+  .nitem.cut { opacity: 0.48; text-decoration: line-through; border-style: dashed; }
+  .nitem.broken { border-color: var(--red); background: rgba(244,63,94,0.12); opacity: 1; text-decoration: none; }
+  .nbadge { font-size: 10.6px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+  .nb-bloat { background: rgba(245,158,11,0.16); color: var(--amber); }
+  .nb-core { background: rgba(16,185,129,0.16); color: var(--green); }
+  .nb-cut { background: rgba(148,163,184,0.18); color: var(--muted); }
+  .nb-broken { background: rgba(244,63,94,0.2); color: var(--red); }
+
+  .verdict { padding: 10px 12px; border-radius: 10px; font-size: 12.5px; border: 1px solid transparent; }
+  .v-bloat { background: rgba(245,158,11,0.11); border-color: rgba(245,158,11,0.45); color: var(--text); }
+  .v-min { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.5); color: var(--text); }
+  .v-broken { background: rgba(244,63,94,0.13); border-color: rgba(244,63,94,0.55); color: var(--text); }
+
+  /* Slide 3: Funnel + Rebuttal Canvases (always deep dark canvas backdrop for crisp contrast) */
+  .two-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 960px) { .two-grid { grid-template-columns: 1fr; } }
+  .sub-panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  canvas.toy {
+    width: 100%; height: 225px; border-radius: 11px; border: 1px solid #1f2e4f;
+    background: #060a14; display: block;
+  }
+  .step-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .sbtn {
+    flex: 1; min-width: 110px; background: var(--panel-2); color: var(--muted);
+    border: 1px solid var(--border); padding: 7px 9px; border-radius: 8px;
+    font-size: 11.8px; font-weight: 700; cursor: pointer; text-align: center;
+  }
+  .sbtn.on { background: rgba(56,189,248,0.18); color: var(--cyan); border-color: var(--cyan); }
+  .sbtn.on-g { background: rgba(16,185,129,0.18); color: var(--green); border-color: var(--green); }
+
+  /* Slide 4: 7 Cases Timeline + Summary Table */
+  .cases-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  @media (max-width: 1000px) { .cases-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .cases-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .cchip {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px;
+    cursor: pointer; transition: all 0.14s ease; font-size: 12px;
+  }
+  .cchip:hover { border-color: var(--purple); }
+  .cchip.active { border-color: var(--purple); background: rgba(124,58,237,0.12); }
+  .cchip b { display: block; font-size: 12px; color: var(--text); margin-bottom: 2px; }
+  .cchip span { font-size: 11px; color: var(--muted); }
+  .case-detail {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px;
+    font-size: 13px; color: var(--text-soft); margin-bottom: 14px;
+  }
+  table.summary { width: 100%; border-collapse: collapse; font-size: 12.2px; }
+  table.summary th, table.summary td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+  table.summary th { color: var(--muted); font-size: 11px; text-transform: uppercase; background: var(--surface); }
+
+  .slide-foot {
+    margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    font-size: 11.8px; color: var(--muted);
+  }
+</style>
+</head>
+<body class="deck-mode">
+
+<nav class="topbar">
+  <div class="tb-left">
+    <a class="home-link" href="../index.html" id="lnkHome">← musetee.org</a>
+    <span class="tb-brand" id="tbBrand">♾️ Mobius · Minimal-Loop Dissection Lab</span>
+  </div>
+  <div class="tb-center">
+    <button class="tbtn" id="btnPrevSlide">←</button>
+    <div class="slide-dots" id="slideDots"></div>
+    <button class="tbtn" id="btnNextSlide">→</button>
+  </div>
+  <div class="tb-right">
+    <button class="tbtn active" id="btnLayout">16:9 Deck</button>
+    <button class="tbtn" id="btnTheme">☀ / 🌙</button>
+    <button class="tbtn" id="btnLang">EN / 中文</button>
+  </div>
+</nav>
+
+<main class="stage-shell">
+
+  <!-- SLIDE 1: OVERVIEW & 4 FIRST-PRINCIPLES CARDS -->
+  <section class="slide current" id="slide1">
+    <div>
+      <div class="hero-banner">
+        <div class="slide-head" style="margin-bottom:0;">
+          <div>
+            <h1 id="h1Title"></h1>
+            <p class="subtitle" id="h1Sub"></p>
+          </div>
+          <span class="pill-tag" id="h1Badge"></span>
+        </div>
+      </div>
+      <div class="icards" id="intuitionCards"></div>
+    </div>
+    <div class="slide-foot">
+      <span id="foot1"></span>
+      <span id="keyHint1"></span>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: LAB 1 OCCAM'S RAZOR LOOP DISSECTION -->
+  <section class="slide" id="slide2">
+    <div>
+      <div class="slide-head">
+        <div>
+          <h2 id="lab1Title"></h2>
+          <p class="subtitle" id="lab1Sub"></p>
+        </div>
+      </div>
+
+      <div class="bar">
+        <button class="pbtn active" id="sc7"></button>
+        <button class="pbtn" id="sc6"></button>
+        <button class="pbtn" id="scPg"></button>
+        <button class="btn-action" id="btnAutoCut"></button>
+        <button class="btn-reset" id="btnRestore"></button>
+      </div>
+
+      <div class="razor-grid">
+        <div class="svg-box">
+          <svg id="svgLoop" viewBox="0 0 640 390"></svg>
+        </div>
+        <div>
+          <div class="metrics-row">
+            <div class="mbox">
+              <div class="mval" id="mRadius">100%</div>
+              <div class="mlbl" id="lblRadius"></div>
+            </div>
+            <div class="mbox">
+              <div class="mval" id="mGlue">4</div>
+              <div class="mlbl" id="lblGlue"></div>
+            </div>
+            <div class="mbox">
+              <div class="mval" id="mTrust">OK</div>
+              <div class="mlbl" id="lblTrust"></div>
+            </div>
+          </div>
+          <div class="node-list" id="nodeList"></div>
+          <div class="verdict v-bloat" id="razorVerdict"></div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot">
+      <span id="foot2"></span>
+      <button class="tbtn" id="jumpToCases"></button>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: LAB 2 PROBLEM FUNNEL + LAB 3 DIALECTICAL REBUTTAL -->
+  <section class="slide" id="slide3">
+    <div>
+      <div class="slide-head">
+        <div>
+          <h2 id="s3Title"></h2>
+          <p class="subtitle" id="s3Sub"></p>
+        </div>
+      </div>
+
+      <div class="two-grid">
+        <div class="sub-panel">
+          <div>
+            <strong id="lab2Title" style="font-size:14.5px;"></strong>
+            <div id="lab2Sub" style="font-size:12px;color:var(--muted);"></div>
+          </div>
+          <div class="step-btns">
+            <button class="sbtn on" id="fn1"></button>
+            <button class="sbtn" id="fn2"></button>
+            <button class="sbtn" id="fn3"></button>
+          </div>
+          <canvas id="cvFunnel" class="toy" width="540" height="225"></canvas>
+          <div id="fnText" style="font-size:12.6px;color:var(--text-soft);"></div>
+        </div>
+
+        <div class="sub-panel">
+          <div>
+            <strong id="lab3Title" style="font-size:14.5px;"></strong>
+            <div id="lab3Sub" style="font-size:12px;color:var(--muted);"></div>
+          </div>
+          <div class="step-btns">
+            <button class="sbtn on" id="rb0"></button>
+            <button class="sbtn" id="rb1"></button>
+          </div>
+          <canvas id="cvRebut" class="toy" width="540" height="225"></canvas>
+          <div id="rbText" style="font-size:12.6px;color:var(--text-soft);"></div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot">
+      <span id="foot3"></span>
+      <button class="tbtn" id="jumpToRazor"></button>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: 7 REAL CASES TIMELINE + PRINCIPLE MATRIX -->
+  <section class="slide" id="slide4">
+    <div>
+      <div class="slide-head">
+        <div>
+          <h2 id="s4Title"></h2>
+          <p class="subtitle" id="s4Sub"></p>
+        </div>
+      </div>
+
+      <div class="cases-grid" id="casesGrid"></div>
+      <div class="case-detail" id="caseDetail"></div>
+
+      <table class="summary" id="principleTable"></table>
+    </div>
+    <div class="slide-foot">
+      <span id="foot4"></span>
+      <span id="footRight4"></span>
+    </div>
+  </section>
+
+</main>
+
+<script>
+let lang = 'en';
+let deckMode = true;
+let curSlide = 0;
+let curScKey = 'c7';
+let cutSet = new Set();
+let funnelStep = 1;
+let rebutMode = 0;
+let curCaseIdx = 6;
+
+const UI = {
+  en: {
+    pageTitle: "Mobius · First-Principles & Occam's Razor Interactive Dissection Lab",
+    brand: "♾️ Mobius · Minimal-Loop Lab",
+    slides: ["1 Overview", "2 Occam's Razor", "3 Funnel & Rebuttal", "4 7 Real Cases"],
+    deckBtn: "16:9 Deck",
+    scrollBtn: "Scroll View",
+    h1Title: "♾️ Mobius · First-Principles & Occam's Razor Dissection Lab",
+    h1Sub: "Goal: one unit does one thing and closes the smallest verifiable loop. Method: start from the true purpose to find a concrete problem; challenge every step with a rebuttal; before adding any piece, ask whether it expands the loop.",
+    h1Badge: "7 real research & engineering cases · Offline zero-CDN",
+    cards: [
+      { col: "var(--purple)", t: "① Compress to the Smallest Concrete Problem", p: "Broad goals never close (e.g., \"learn all of statistics\"). Ask why three times until the question fits inside one verifiable loop.", jump: 2, jlbl: "Try Problem Funnel →" },
+      { col: "var(--amber)", t: "② Ask Before Adding Any Piece", p: "Before adding a tool, plugin, or abstraction, ask: \"What breaks if I remove it? Does adding it make the loop larger?\"", jump: 1, jlbl: "Try Occam's Razor Lab →" },
+      { col: "var(--cyan)", t: "③ Rebut Every Step", p: "Plausible summaries often miss the core claim — a single counter-question flipped the entire thesis of a medical imaging paper.", jump: 2, jlbl: "Try Rebuttal Reveal →" },
+      { col: "var(--green)", t: "④ Cut Glue, Never Cut Trust Baselines", p: "Less is not the goal — trustworthy output is. Trim administrative glue to zero, but keep independent review and audit trails intact.", jump: 1, jlbl: "Test Cutting a Baseline →" }
+    ],
+    foot1: "Mobius Principle · Interactive Mechanism Playground",
+    keyHint1: "Tip: Use ← / → arrow keys to flip 16:9 slides, or toggle Scroll View above.",
+    lab1Title: "🔪 Lab 1: Occam's Razor Dissection — Trim a Bloated System into a Minimal Loop",
+    lab1Sub: "Click any component on the ring or list to cut/restore it. Watch the loop shrink — and see what breaks if you accidentally cut a trust baseline.",
+    sc7: "Case 7: Remote Liaison (App → Issue)",
+    sc6: "Case 6: Agent Stack & Review Baseline",
+    scPg: "Meta Case: Interactive Research Page",
+    autoCut: "⚡ Auto-Trim to Minimal Loop",
+    restore: "↺ Restore Bloated v1",
+    lblRadius: "Loop Bloat",
+    lblGlue: "Excess Glue",
+    lblTrust: "Loop Integrity",
+    trustBroken: "Broken!",
+    trustMin: "Minimal",
+    trustBloat: "Bloated",
+    svgBroken: "❌ Loop Broken",
+    svgMin: "✅ Minimal Loop",
+    svgBloat: "⚠️ Loop Over-Expanded",
+    svgKept: (a, b) => `Kept ${a} / ${b} components`,
+    svgSubMin: "Any extra piece widens this loop",
+    svgSubBroken: "An irreplaceable baseline was cut!",
+    svgSubBloat: "Click amber glue nodes to trim",
+    nodeCoreKept: "Trust core · keep",
+    nodeCoreCut: "Core cut! Click to restore",
+    nodeBloatKept: "Glue · click to cut",
+    nodeBloatCut: "Trimmed · click to undo",
+    badgeBroken: "❌ Core Cut",
+    badgeCut: "Trimmed",
+    badgeCore: "Trust Core",
+    badgeBloat: "🔪 Click to Cut",
+    vBroken: (names) => `<strong>❌ Cut too far! You removed "${names}":</strong> remember Case 6 — <strong>fewer parts is not the goal; trustworthy results are</strong>. Restore the core baseline now!`,
+    vMin: (n, goal) => `<strong>✅ Optimal Minimal Loop (${n} core items):</strong> zero excess glue, and the goal ("${goal}") closes cleanly. Anything else expands the loop without payoff.`,
+    vBloat: (n) => `<strong>⚠️ ${n} glue/bloat pieces still widen the loop:</strong> click them off one by one (or hit Auto-Trim) to watch the loop tighten in real time.`,
+    foot2: "Interactive SVG · Clicking nodes updates the live loop radius and integrity state.",
+    jumpToCases: "Inspect All 7 Cases →",
+    s3Title: "🎯 Lab 2 & ⚡ Lab 3: Narrowing the Question & Challenging the Premise",
+    s3Sub: "Two classic research-reading breakthroughs from the Mobius archive — step through both interactive canvases.",
+    lab2Title: "Lab 2: Three-Question Funnel (Case 2 · Rat Rule Learning)",
+    lab2Sub: "Watch an infinite textbook fog collapse into a 10-minute verifiable loop",
+    fnBtns: ["① Learn Statistics (∞)", "② Read Neuroscience Papers", "③ Read Durstewitz 2010 ★"],
+    lab3Title: "Lab 3: One Rebuttal Flips the Thesis (Case 1 · Synthetic Patients)",
+    lab3Sub: "Compare a surface reading vs. asking one sharp counter-question",
+    rbBtns: ["Surface read: better accuracy?", "⚡ Rebuttal: In-hospital vs. Cross-site!"],
+    foot3: "Both canvases preserve high-contrast dark backdrops in Light & Dark themes.",
+    jumpToRazor: "← Back to Occam's Razor",
+    s4Title: "📚 Evolution Map: All 7 Real Mobius Cases & Principle Matrix",
+    s4Sub: "Click any case card to read the turning point that shrank the loop or corrected a flawed assumption.",
+    foot4: "Offline single-file interactive playground · Zero external CDN or private data",
+    footRight4: "← / → Slides · Light/Dark · EN/中文",
+    tableHead: ["Unit / Layer", "Ownership", "Role in Minimal Loop", "Trimming Rule"],
+    tableRows: [
+      ["Core Problem Statement", "🔵 First Principles", "Defines the exact question and exit signal", "Compress via 3× \"Why?\" before writing code"],
+      ["Vendor / Existing Primitives", "🔵 Mature Base", "GitHub Issues, native CLIs, standard libraries", "Prefer existing infrastructure over custom platforms"],
+      ["Thin Integration Seam", "🟢 Custom Unit", "Minimal glue bridging only the uncovered gap", "One unit = one responsibility; delete when superseded"],
+      ["Independent Review & Audit", "🟣 Trust Baseline", "Cross-family check + reproducible evidence", "Never cut — \"less\" must never trade away truthfulness"]
+    ]
+  },
+  zh: {
+    pageTitle: "Mobius · 第一性原理与奥卡姆剃刀交互解剖台",
+    brand: "♾️ Mobius · 最小闭环解剖台",
+    slides: ["1 总览与直觉", "2 奥卡姆剃刀", "3 漏斗与反驳", "4 7例演进图谱"],
+    deckBtn: "16:9 分页",
+    scrollBtn: "全页滚动",
+    h1Title: "♾️ Mobius · 第一性原理与奥卡姆剃刀解剖台",
+    h1Sub: "目的：一个单元只做一件事，形成最小闭环。方法：从目的出发找具体问题；每走一步都提问反驳；每加一样东西，先问它会不会让闭环变大。",
+    h1Badge: "7 个真实科研与工程案例 · 纯离线零 CDN",
+    cards: [
+      { col: "var(--purple)", t: "① 找最小具体问题", p: "大问题永远做不完（如“学会统计学”）。连问三次为什么，把它压缩到当下能真正闭环的最小单元。", jump: 2, jlbl: "去玩三问漏斗 →" },
+      { col: "var(--amber)", t: "② 每加一物先问闭环", p: "多加一个组件、插件或依赖前先问：“拿掉它，哪件事会做不到？加上它，闭环是不是变大了？”", jump: 1, jlbl: "去玩剃刀解剖台 →" },
+      { col: "var(--cyan)", t: "③ 每走一步必须反驳", p: "表面顺理成章的结论往往跑偏——主动追问反驳一次，就扭转了整篇医学影像论文的核心理解。", jump: 2, jlbl: "去玩反驳对照 →" },
+      { col: "var(--green)", t: "④ 减少胶水，绝不砍底线", p: "“少”不是目的，可信的结果才是目的：行政与胶水压到最薄，独立审阅与留痕必须留足！", jump: 1, jlbl: "试试误砍底线 →" }
+    ],
+    foot1: "Mobius 原理 · 交互式原理沙盒",
+    keyHint1: "提示：可用键盘 ← / → 切换 16:9 页面，或点右上角切换全页滚动。",
+    lab1Title: "🔪 互动实验 1：奥卡姆剃刀解剖台 — 亲手把臃肿系统砍成“最小闭环”",
+    lab1Sub: "点击环上或右侧任意节点【砍掉 / 装回】，观察闭环如何收紧，也试试“砍过头碰到底线”会怎样。",
+    sc7: "案例 7：远程联络员（自造应用 → Issue）",
+    sc6: "案例 6：AI 团队依赖与审阅底线",
+    scPg: "实战元案例：科研交互页（反飞机仪表盘）",
+    autoCut: "⚡ 一键落刀：只留最小闭环",
+    restore: "↺ 还原臃肿初版",
+    lblRadius: "闭环膨胀度",
+    lblGlue: "冗余胶水",
+    lblTrust: "闭环完整性",
+    trustBroken: "断裂!",
+    trustMin: "最小闭环",
+    trustBloat: "臃肿",
+    svgBroken: "❌ 闭环已断",
+    svgMin: "✅ 最小闭环达成",
+    svgBloat: "⚠️ 闭环偏大",
+    svgKept: (a, b) => `当前保留 ${a} / ${b} 组件`,
+    svgSubMin: "每多一物都会撑大此环",
+    svgSubBroken: "误砍了不可替代的底线！",
+    svgSubBloat: "点外圈橙色组件下刀裁减",
+    nodeCoreKept: "可信核心 · 保留",
+    nodeCoreCut: "底线被误砍! 点恢复",
+    nodeBloatKept: "胶水/依赖 · 点砍掉",
+    nodeBloatCut: "冗余已砍 · 点装回",
+    badgeBroken: "❌ 误砍底线",
+    badgeCut: "已砍掉",
+    badgeCore: "核心底线",
+    badgeBloat: "🔪 点此砍掉",
+    vBroken: (names) => `<strong>❌ 砍过头了！误删了「${names}」：</strong>牢记案例 6 的反驳——<strong>“减少”不是目的，可信的结果才是目的</strong>。立刻把核心底线点回来！`,
+    vMin: (n, goal) => `<strong>✅ 完美最小闭环（仅留 ${n} 项核心）：</strong>零多余胶水，且目的「${goal}」100% 闭环。再加任何一项，闭环都会无谓变大！`,
+    vBloat: (n) => `<strong>⚠️ 还有 ${n} 项冗余胶水撑大闭环：</strong>逐一点掉它们（或点上方“⚡ 一键落刀”），观察左侧闭环如何肉眼可见地收紧！`,
+    foot2: "交互式 SVG 拓扑 · 点击任意组件实时重算闭环半径与可信度。",
+    jumpToCases: "查看全部 7 个案例 →",
+    s3Title: "🎯 实验 2 & ⚡ 实验 3：三问缩窄问题 · 一问反驳纠偏",
+    s3Sub: "来自 Mobius 真实读论文实践的两个经典转折点——点击按钮体验双画布动态演进。",
+    lab2Title: "互动实验 2：三问缩窄问题（案例 2 · 大鼠学规则）",
+    lab2Sub: "点下面三步，看“学不完的雾海”如何缩成 10 分钟闭环",
+    fnBtns: ["① 学会统计学 (∞)", "② 看懂神经科学论文", "③ 看懂 Durstewitz 2010 ★"],
+    lab3Title: "互动实验 3：一问反驳扭转结论（案例 1 · 假病人泛化）",
+    lab3Sub: "对比“表面读完” vs “追问反驳一次”",
+    rbBtns: ["表面理解：假病人让 AI 更准？", "⚡ 反驳追问：本院 vs 跨院真数据！"],
+    foot3: "双画布在明暗主题下均保持深底高对比度，清晰直观。",
+    jumpToRazor: "← 回到奥卡姆剃刀",
+    s4Title: "📚 真实案例演进图谱（全部 7 例）与最小闭环职责表",
+    s4Sub: "点击任意案例卡片，回看每一步是如何缩小闭环或通过反驳纠正前提的。",
+    foot4: "离线单文件思想沙盒 · 零外部依赖 · 无私有路径",
+    footRight4: "← / → 翻页 · 明暗切换 · 中英双语",
+    tableHead: ["单元 / 层级", "归属分类", "在最小闭环中的作用", "裁减准则"],
+    tableRows: [
+      ["核心具体问题", "🔵 第一性原理", "锁定当下可回答的最小问题与退出信号", "写代码前先连问三次“为什么”缩窄范围"],
+      ["已有成熟底座", "🔵 外部成熟基座", "GitHub Issue、原生成熟 CLI、标准库", "优先复用成熟基座，绝不重造要长期维护的平台"],
+      ["极薄接缝单元", "🟢 自研薄接缝", "仅补齐底座未覆盖的最小缺口", "一个单元只做一件事，底座补齐即删除"],
+      ["独立审阅与留痕", "🟣 可信底线", "跨模型独立复核 + 可回溯实锤证据", "绝不裁减——“少”绝不能以牺牲可信为代价"]
+    ]
+  }
+};
+
+const SCENARIOS = {
+  c7: {
+    goal: { en: "Ask questions and approve decisions from phone/iPad without maintaining another platform", zh: "出门在手机/iPad 上也能给智能体团队提问题、做决定，且不多维护一个平台" },
+    nodes: [
+      { id: "n1", kind: "bloat", label: { en: "Forked Custom Web App", zh: "魔改客户端 + 自写插件" }, why: { en: "Heavy custom wheel requiring long-term frontend & plugin maintenance.", zh: "大轮子！要自己长期维护魔改前端与插件接口，严重撑大闭环。" } },
+      { id: "n2", kind: "bloat", label: { en: "Dedicated Liaison Role Doc", zh: "专门“接待员”角色手册" }, why: { en: "Extra glue role invented purely to serve the extra app.", zh: "围绕额外程序长出来的一圈胶水角色，换用已有 issue 后直接归零。" } },
+      { id: "n3", kind: "bloat", label: { en: "Extra Setup Console Page", zh: "额外设置控制台页面" }, why: { en: "Configuration UI written only to install and wire the custom app.", zh: "只为了安装和配置额外客户端多写出来的配置界面。" } },
+      { id: "n4", kind: "bloat", label: { en: "Exposed Local Exec Port", zh: "额外暴露的命令转发端口" }, why: { en: "Adds remote attack surface and network troubleshooting overhead.", zh: "多开了一个本机可执行命令的暴露入口，徒增排障与安全面。" } },
+      { id: "n5", kind: "core", label: { en: "Existing Issue Tracker", zh: "已有 GitHub Issue 队列" }, why: { en: "Core base already watched by the whole team — near-zero new code.", zh: "核心底座！团队本来就在看这个仓库的 issue，新写代码近乎为零。" } },
+      { id: "n6", kind: "core", label: { en: "Board + Mobile Voice Post", zh: "已有看板 + 手机语音发帖" }, why: { en: "Closes the loop cleanly: dictate issues on mobile, auto-sync to board.", zh: "最小闭环另一半：出门语音发 issue 自动进看板，急事才直连终端。" } }
+    ]
+  },
+  c6: {
+    goal: { en: "Run a multi-agent engineering workflow that delivers trustworthy, reproducible output", zh: "构建多智能体科研/工程工作流，交付可信且可复现的结果" },
+    nodes: [
+      { id: "m1", kind: "bloat", label: { en: "Homegrown Orchestrator", zh: "自研大而全编排平台" }, why: { en: "High maintenance debt — delete custom code whenever vendor primitives suffice.", zh: "违背“不做要长期维护的平台”——厂商原生成熟功能能顶掉的就该删代码。" } },
+      { id: "m2", kind: "bloat", label: { en: "Experimental 3rd-Party Stack", zh: "实验性第三方框架依赖" }, why: { en: "Opaque failure modes; keep in isolated pilots, never lock into mainline.", zh: "出 bug 看不懂内部也改不了，只进试点，绝不锁死主干。" } },
+      { id: "m3", kind: "bloat", label: { en: "Layered Bureaucratic Forms", zh: "多层行政审批与死清单" }, why: { en: "Adds ceremony and drag without catching real technical defects.", zh: "无意义行政化让流程越来越沉，却抓不到真 bug。" } },
+      { id: "m4", kind: "core", label: { en: "Native Vendor Capabilities", zh: "厂商原生成熟能力" }, why: { en: "Maintained upstream; use mature built-ins as the default foundation.", zh: "厂商本来就是依赖，优先用成熟原生能力，由厂商长期维护。" } },
+      { id: "m5", kind: "core", label: { en: "Thin Cross-Vendor Seam", zh: "极薄跨厂商接缝脚本" }, why: { en: "Keep only the minimal glue for cross-vendor handoff and safety gates.", zh: "只留厂商不管的那极薄一层（如跨厂商交接、负载闸）。" } },
+      { id: "m6", kind: "core", label: { en: "Cross-Family Independent Review", zh: "跨模型独立审阅" }, why: { en: "Non-negotiable trust baseline! Cutting it reduces review to self-echo.", zh: "绝对底线！砍掉它就成了同家族自审，“少”不是目的，可信才是目的！" } },
+      { id: "m7", kind: "core", label: { en: "Reviewer-Authored Audit Trail", zh: "审阅者自写事后留痕" }, why: { en: "Without traceable evidence, handoffs and post-hoc verification break.", zh: "绝对底线！没证据与留痕，中途换人接手或回溯立刻断链。" } }
+    ]
+  },
+  pg: {
+    goal: { en: "Help a researcher grasp a complex mechanism hands-on in 60 seconds", zh: "让研究者 1 分钟亲手玩懂一个复杂机制，绝不迷失在文字堆里" },
+    nodes: [
+      { id: "p1", kind: "bloat", label: { en: "Separate Stale Markdown Notes", zh: "另起死 Markdown 笔记本" }, why: { en: "Duplicate docs drift fast — keep 4 intuition cards right inside the page.", zh: "双份维护很快失步——顶部直觉卡直接融进 HTML 就是单一真相源。" } },
+      { id: "p2", kind: "bloat", label: { en: "40-Knob Cockpit Form", zh: "40 个底层参数表单(仪表盘)" }, why: { en: "Dumping raw config fields onto the screen buries causal intuition.", zh: "把源码复杂度原封不动倒给用户眼睛，直接变成飞机仪表盘！" } },
+      { id: "p3", kind: "bloat", label: { en: "Permanent 24vh Prompt Box", zh: "常驻占屏 Prompt 文本框" }, why: { en: "Steals visual real estate from the live canvas; use a tiny copy button if needed.", zh: "抢走核心画布空间，真需要时放一个极小复制按钮就够。" } },
+      { id: "p4", kind: "core", label: { en: "4 Plain-Language Intuition Cards", zh: "顶部 4 张一句话直觉卡" }, why: { en: "Establishes mental model and corrects misconceptions in 10 seconds.", zh: "先用大白话立住骨架与输入纠偏，10 秒对齐认知。" } },
+      { id: "p5", kind: "core", label: { en: "2–3 Switch Mixer + Live Canvas", zh: "2–3 开关调音台动态画布" }, why: { en: "Muting one component and watching the system fail beats 10 paragraphs.", zh: "核心灵魂！静音/拆掉某组件亲眼看系统怎么崩，胜过千言万语。" } },
+      { id: "p6", kind: "core", label: { en: "Offline Zero-CDN + Auto Check", zh: "离线零 CDN + 自动体检" }, why: { en: "Guarantees double-click reliability anywhere with zero syntax or leak bugs.", zh: "保证在医院/内网双击必开，零语法错、零隐私路径泄露。" } }
+    ]
+  }
+};
+
+const FUNNEL_DATA = {
+  1: {
+    r: 95, col: "#f43f5e",
+    en: { title: "Too broad: Learn all of Statistics (∞)", sub: "Endless fog · No finish line · Cannot close", metric: "Closure index: 5% (divergent)", text: "<strong>Ask \"Why learn statistics?\"</strong> → \"To understand cognitive neuroscience papers.\" The scope shrinks by an order of magnitude. Click ② next." },
+    zh: { title: "问题太大：学会整个统计学 (∞)", sub: "无边雾海 · 永远学不完 · 无法形成闭环", metric: "可闭环指数: 5% (发散)", text: "<strong>问“为什么想学统计学”？</strong> → 答案是“为了看懂认知神经科学论文”。问题立刻缩小一个数量级！点 ② 继续缩窄。" }
+  },
+  2: {
+    r: 58, col: "#f59e0b",
+    en: { title: "Still too broad: Read Neuroscience Papers", sub: "Tens of thousands of papers · Still vague", metric: "Closure index: 30% (fuzzy)", text: "<strong>Ask \"Which exact paper?\"</strong> → Lock onto Durstewitz 2010 (do rats grasp a new rule abruptly or gradually?). Click ③ to close the loop!" },
+    zh: { title: "还是太大：看懂所有神经科学论文", sub: "几万篇文献 · 依然没有明确终点", metric: "可闭环指数: 30% (模糊)", text: "<strong>再问“具体哪一篇”？</strong> → 锁定到 Durstewitz 2010（大鼠学新规则时大脑是否突然开窍）。点 ③ 完成闭环！" }
+  },
+  3: {
+    r: 26, col: "#34d399",
+    en: { title: "★ Minimal Loop: Understand This One Paper", sub: "No textbook prerequisite · Closes in 10 minutes", metric: "Closure index: 100% (closed!)", text: "<strong>Result:</strong> Focus solely on whether neural state transitions from X to Y are gradual or abrupt — <strong>you do not need a whole textbook to close the question!</strong>" },
+    zh: { title: "★ 最小闭环：看懂这一篇论文！", sub: "不需要先学会整个统计学 · 10 分钟彻底闭环", metric: "可闭环指数: 100% (精准闭环!)", text: "<strong>结果：</strong>只抓“神经元活动模式从 X 到 Y 是渐变还是跳变”这一件事——<strong>不需要先啃完统计学课本，问题已经小到完全能回答！</strong>" }
+  }
+};
+
+const CASES = [
+  { id: { en: "Case 1", zh: "案例 1" }, tag: { en: "Reading", zh: "读论文" }, title: { en: "Synthetic patients preserve cross-hospital accuracy", zh: "用“假病人”让 AI 换医院依然准" }, body: { en: "<strong>Key Rebuttal:</strong> In-hospital AUC moved only 94→95 (negligible), whereas cross-hospital AUC jumped 84→93 (+9 pts). The true thesis is <strong>out-of-site generalization</strong>, not pushing in-site ceiling.", zh: "<strong>关键反驳：</strong>本院 AUC 94→95 不显著，外院 84→93 才显著 → 真实核心论点是<strong>跨医院迁移泛化</strong>，不是提高本院极限。" } },
+  { id: { en: "Case 2", zh: "案例 2" }, tag: { en: "Reading", zh: "读论文" }, title: { en: "Do rats grasp new rules abruptly?", zh: "大鼠学新规则是突然开窍吗？" }, body: { en: "<strong>Problem Convergence:</strong> Abandoned \"learn all statistics\" and narrowed in three questions to Durstewitz 2010 — proving you can close a real question without mastering an entire discipline first.", zh: "<strong>问题收敛：</strong>放弃“学完统计学”的无边大问题，三问缩窄到 Durstewitz 2010 这一篇，证明不需要先学完整门学科也能形成闭环。" } },
+  { id: { en: "Case 3", zh: "案例 3" }, tag: { en: "Engineering", zh: "开发" }, title: { en: "Closing the loop for AI coding agents", zh: "用 Mobius 让 AI agents 闭环" }, body: { en: "<strong>Scope Alignment:</strong> Returned to the original purpose and pulled scattered agent features into a single verifiable mainline.", zh: "<strong>拆解定位：</strong>回到最初目的，把松散堆砌的智能体功能拉成可验、可收口的一条最小主线。" } },
+  { id: { en: "Case 4", zh: "案例 4" }, tag: { en: "Engineering", zh: "开发" }, title: { en: "Separate features into single-purpose units", zh: "闭环后把功能逐个分离" }, body: { en: "<strong>Unit Independence:</strong> One unit does one thing — preventing unrelated capabilities from entangling inside a monolith.", zh: "<strong>单元独立：</strong>“一个单元只做一件事”，避免多个功能搅在同一个巨无霸模块里互相拖累。" } },
+  { id: { en: "Case 5", zh: "案例 5" }, tag: { en: "Engineering", zh: "开发" }, title: { en: "Decouple engineering rules from research workflow", zh: "通用开发规则从科研框架独立" }, body: { en: "<strong>Boundary Hygiene:</strong> Separate experiment ledgers from general software engineering rules so each keeps its own minimal loop.", zh: "<strong>边界解耦：</strong>科研实验流程与通用代码工程规则分开维护，各守各的最小闭环。" } },
+  { id: { en: "Case 6", zh: "案例 6" }, tag: { en: "Engineering", zh: "开发" }, title: { en: "Dependencies: trim glue, keep review baselines", zh: "选依赖：胶水压最薄，审阅留足" }, body: { en: "<strong>Core Rebuttal:</strong> \"Less\" is not the goal — trustworthy output is! Prefer mature vendor primitives to cut glue, but <strong>never cut independent cross-model review or audit trails</strong>.", zh: "<strong>灵魂反驳：</strong>“减少”不是目的，可信结果才是目的！优先用厂商成熟原生功能删胶水，但<strong>跨模型独立审阅与留痕绝不能减</strong>。" } },
+  { id: { en: "Case 7", zh: "案例 7" }, tag: { en: "Engineering", zh: "开发" }, title: { en: "Zero-code liaison: custom app → Issue tracker", zh: "联络员不用造：自造应用 → Issue 看板" }, body: { en: "<strong>Zero-Code Optimal Solution:</strong> Dropped the forked web app, custom plugin, port tunnel, and liaison manual — reused existing Issues + Project board with almost zero custom code.", zh: "<strong>零代码最优解：</strong>弃掉魔改应用和一圈端口/接待员胶水，直接复用已有 Issue + 看板，新代码近乎为零。" } }
+];
+
+const SLIDE_IDS = ['slide1', 'slide2', 'slide3', 'slide4'];
+
+function isLight() { return document.body.classList.contains('light'); }
+
+function showSlide(idx, flash = false) {
+  curSlide = (idx + SLIDE_IDS.length) % SLIDE_IDS.length;
+  SLIDE_IDS.forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.classList.toggle('current', i === curSlide);
+    if (flash && i === curSlide) {
+      el.classList.remove('flash');
+      void el.offsetWidth;
+      el.classList.add('flash');
+    }
+  });
+  if (!deckMode) {
+    document.getElementById(SLIDE_IDS[curSlide]).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  renderSlideDots();
+}
+
+function renderSlideDots() {
+  const u = UI[lang];
+  const wrap = document.getElementById('slideDots');
+  wrap.innerHTML = '';
+  u.slides.forEach((lbl, i) => {
+    const b = document.createElement('button');
+    b.className = 'dot-btn' + (i === curSlide ? ' active' : '');
+    b.textContent = lbl;
+    b.onclick = () => showSlide(i, true);
+    wrap.appendChild(b);
+  });
+}
+
+function renderStaticUI() {
+  const u = UI[lang];
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+  document.title = u.pageTitle;
+  document.getElementById('tbBrand').textContent = u.brand;
+  document.getElementById('btnLayout').textContent = deckMode ? u.deckBtn : u.scrollBtn;
+  document.getElementById('btnLayout').classList.toggle('active', deckMode);
+  document.getElementById('h1Title').textContent = u.h1Title;
+  document.getElementById('h1Sub').textContent = u.h1Sub;
+  document.getElementById('h1Badge').textContent = u.h1Badge;
+  document.getElementById('foot1').textContent = u.foot1;
+  document.getElementById('keyHint1').textContent = u.keyHint1;
+
+  const icWrap = document.getElementById('intuitionCards');
+  icWrap.innerHTML = '';
+  u.cards.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'ic';
+    d.style.borderColor = c.col;
+    d.innerHTML = `<div><div class="ic-t" style="color:${c.col}">${c.t}</div><p style="margin-top:6px;">${c.p}</p></div>`;
+    const jb = document.createElement('button');
+    jb.className = 'jump-link';
+    jb.textContent = c.jlbl;
+    jb.onclick = () => showSlide(c.jump, true);
+    d.appendChild(jb);
+    icWrap.appendChild(d);
+  });
+
+  document.getElementById('lab1Title').textContent = u.lab1Title;
+  document.getElementById('lab1Sub').textContent = u.lab1Sub;
+  document.getElementById('sc7').textContent = u.sc7;
+  document.getElementById('sc6').textContent = u.sc6;
+  document.getElementById('scPg').textContent = u.scPg;
+  document.getElementById('btnAutoCut').textContent = u.autoCut;
+  document.getElementById('btnRestore').textContent = u.restore;
+  document.getElementById('lblRadius').textContent = u.lblRadius;
+  document.getElementById('lblGlue').textContent = u.lblGlue;
+  document.getElementById('lblTrust').textContent = u.lblTrust;
+  document.getElementById('foot2').textContent = u.foot2;
+  document.getElementById('jumpToCases').textContent = u.jumpToCases;
+
+  document.getElementById('s3Title').textContent = u.s3Title;
+  document.getElementById('s3Sub').textContent = u.s3Sub;
+  document.getElementById('lab2Title').textContent = u.lab2Title;
+  document.getElementById('lab2Sub').textContent = u.lab2Sub;
+  ['fn1','fn2','fn3'].forEach((id, i) => { document.getElementById(id).textContent = u.fnBtns[i]; });
+  document.getElementById('lab3Title').textContent = u.lab3Title;
+  document.getElementById('lab3Sub').textContent = u.lab3Sub;
+  ['rb0','rb1'].forEach((id, i) => { document.getElementById(id).textContent = u.rbBtns[i]; });
+  document.getElementById('foot3').textContent = u.foot3;
+  document.getElementById('jumpToRazor').textContent = u.jumpToRazor;
+
+  document.getElementById('s4Title').textContent = u.s4Title;
+  document.getElementById('s4Sub').textContent = u.s4Sub;
+  document.getElementById('foot4').textContent = u.foot4;
+  document.getElementById('footRight4').textContent = u.footRight4;
+
+  const tbl = document.getElementById('principleTable');
+  tbl.innerHTML = `<thead><tr>${u.tableHead.map(h => `<th>${h}</th>`).join('')}</tr></thead>` +
+    `<tbody>${u.tableRows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+
+  renderSlideDots();
+  renderRazor();
+  renderFunnel(funnelStep);
+  renderRebut(rebutMode);
+  renderCases(curCaseIdx);
+}
+
+function loadScenario(key) {
+  curScKey = key;
+  cutSet = new Set();
+  ['sc7','sc6','scPg'].forEach(id => {
+    const map = { sc7: 'c7', sc6: 'c6', scPg: 'pg' };
+    document.getElementById(id).classList.toggle('active', map[id] === key);
+  });
+  renderRazor();
+}
+
+function toggleCut(nodeId) {
+  if (cutSet.has(nodeId)) cutSet.delete(nodeId); else cutSet.add(nodeId);
+  renderRazor();
+}
+
+function renderRazor() {
+  const u = UI[lang];
+  const light = isLight();
+  const sc = SCENARIOS[curScKey];
+  const kept = sc.nodes.filter(n => !cutSet.has(n.id));
+  const bloatLeft = kept.filter(n => n.kind === 'bloat');
+  const coreCut = sc.nodes.filter(n => n.kind === 'core' && cutSet.has(n.id));
+  const coreTotal = sc.nodes.filter(n => n.kind === 'core').length;
+  const broken = coreCut.length > 0;
+  const minimal = !broken && bloatLeft.length === 0;
+
+  const radiusPct = Math.round((kept.length / sc.nodes.length) * 100);
+  const mR = document.getElementById('mRadius');
+  mR.textContent = `${radiusPct}%`;
+  mR.style.color = minimal ? 'var(--green)' : (broken ? 'var(--red)' : 'var(--amber)');
+
+  const mG = document.getElementById('mGlue');
+  mG.textContent = String(bloatLeft.length);
+  mG.style.color = bloatLeft.length === 0 ? 'var(--green)' : 'var(--red)';
+
+  const mT = document.getElementById('mTrust');
+  mT.textContent = broken ? u.trustBroken : (minimal ? u.trustMin : u.trustBloat);
+  mT.style.color = broken ? 'var(--red)' : (minimal ? 'var(--green)' : 'var(--amber)');
+
+  // SVG Dynamic Loop (adapts cleanly to Light & Dark themes)
+  const svg = document.getElementById('svgLoop');
+  const cx = 320, cy = 195;
+  const R = 74 + kept.length * 14;
+  const strokeCol = broken ? (light ? '#e11d48' : '#f43f5e') : (minimal ? (light ? '#059669' : '#34d399') : (light ? '#d97706' : '#f59e0b'));
+  const centerFill = light ? 'rgba(255,255,255,0.92)' : 'rgba(15,22,41,0.82)';
+  const centerBorder = light ? '#cbd5e1' : '#1e2d4d';
+  const subTextCol = light ? '#334155' : '#cbd5e1';
+  const mutedTextCol = light ? '#64748b' : '#94a3b8';
+  const dashAttr = broken ? 'stroke-dasharray="12 12"' : '';
+
+  let inner = `
+    <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${strokeCol}" stroke-width="${minimal ? 3.5 : 2.5}" ${dashAttr} opacity="0.88"/>
+    <circle cx="${cx}" cy="${cy}" r="${Math.max(46, R - 28)}" fill="${centerFill}" stroke="${centerBorder}" stroke-width="1"/>
+    <text x="${cx}" y="${cy - 14}" text-anchor="middle" fill="${strokeCol}" font-size="13.5" font-weight="800">${broken ? u.svgBroken : (minimal ? u.svgMin : u.svgBloat)}</text>
+    <text x="${cx}" y="${cy + 7}" text-anchor="middle" fill="${subTextCol}" font-size="11.5">${u.svgKept(kept.length, sc.nodes.length)}</text>
+    <text x="${cx}" y="${cy + 25}" text-anchor="middle" fill="${mutedTextCol}" font-size="10.2">${minimal ? u.svgSubMin : (broken ? u.svgSubBroken : u.svgSubBloat)}</text>
+  `;
+
+  sc.nodes.forEach((n, i) => {
+    const ang = -Math.PI / 2 + (i / sc.nodes.length) * Math.PI * 2;
+    const isCut = cutSet.has(n.id);
+    const dist = isCut ? R + 44 : R;
+    const nx = cx + Math.cos(ang) * dist;
+    const ny = cy + Math.sin(ang) * dist;
+    const bw = 152, bh = 38;
+    const bx = Math.max(8, Math.min(640 - bw - 8, nx - bw / 2));
+    const by = Math.max(8, Math.min(390 - bh - 8, ny - bh / 2));
+
+    let fill = light ? '#fffbeb' : '#13203b', stroke = light ? '#d97706' : '#f59e0b', txt = light ? '#92400e' : '#fef3c7';
+    if (n.kind === 'core' && !isCut) { fill = light ? '#ecfdf5' : '#0d2922'; stroke = light ? '#059669' : '#34d399'; txt = light ? '#065f46' : '#d1fae5'; }
+    else if (n.kind === 'core' && isCut) { fill = light ? '#fff1f2' : '#2b1019'; stroke = light ? '#e11d48' : '#f43f5e'; txt = light ? '#9f1239' : '#fda4af'; }
+    else if (isCut) { fill = light ? '#f1f5f9' : '#0a0e19'; stroke = light ? '#94a3b8' : '#475569'; txt = light ? '#64748b' : '#64748b'; }
+
+    const subLbl = n.kind === 'core' ? (isCut ? u.nodeCoreCut : u.nodeCoreKept) : (isCut ? u.nodeBloatCut : u.nodeBloatKept);
+    inner += `
+      <g class="loop-node" data-nid="${n.id}" opacity="${isCut && n.kind === 'bloat' ? '0.48' : '1'}">
+        <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="1.8" ${isCut ? 'stroke-dasharray="4 3"' : ''}/>
+        <text x="${bx + bw / 2}" y="${by + 16}" text-anchor="middle" fill="${txt}" font-size="10.6" font-weight="700">${isCut ? '✂ ' : ''}${n.label[lang]}</text>
+        <text x="${bx + bw / 2}" y="${by + 30}" text-anchor="middle" fill="${mutedTextCol}" font-size="9.3">${subLbl}</text>
+      </g>
+    `;
+  });
+  svg.innerHTML = inner;
+  svg.querySelectorAll('.loop-node').forEach(g => {
+    g.addEventListener('click', () => toggleCut(g.dataset.nid));
+  });
+
+  const list = document.getElementById('nodeList');
+  list.innerHTML = '';
+  sc.nodes.forEach(n => {
+    const isCut = cutSet.has(n.id);
+    const isBrokenNode = isCut && n.kind === 'core';
+    const row = document.createElement('div');
+    row.className = 'nitem' + (isBrokenNode ? ' broken' : (isCut ? ' cut' : ''));
+    const badgeCls = isBrokenNode ? 'nb-broken' : (isCut ? 'nb-cut' : (n.kind === 'core' ? 'nb-core' : 'nb-bloat'));
+    const badgeTxt = isBrokenNode ? u.badgeBroken : (isCut ? u.badgeCut : (n.kind === 'core' ? u.badgeCore : u.badgeBloat));
+    row.innerHTML = `
+      <div><strong>${n.label[lang]}</strong><div style="font-size:11.2px;color:var(--muted);margin-top:2px;">${n.why[lang]}</div></div>
+      <span class="nbadge ${badgeCls}">${badgeTxt}</span>
+    `;
+    row.onclick = () => toggleCut(n.id);
+    list.appendChild(row);
+  });
+
+  const v = document.getElementById('razorVerdict');
+  if (broken) {
+    v.className = 'verdict v-broken';
+    v.innerHTML = u.vBroken(coreCut.map(x => x.label[lang]).join(', '));
+  } else if (minimal) {
+    v.className = 'verdict v-min';
+    v.innerHTML = u.vMin(coreTotal, sc.goal[lang]);
+  } else {
+    v.className = 'verdict v-bloat';
+    v.innerHTML = u.vBloat(bloatLeft.length);
+  }
+}
+
+const ctxF = document.getElementById('cvFunnel').getContext('2d');
+function renderFunnel(step) {
+  funnelStep = step;
+  ['fn1','fn2','fn3'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.className = 'sbtn' + (i + 1 === step ? (step === 3 ? ' on-g' : ' on') : '');
+  });
+  const base = FUNNEL_DATA[step];
+  const d = base[lang];
+  const cw = 540, ch = 225;
+  ctxF.clearRect(0, 0, cw, ch);
+
+  [95, 58, 26].forEach((rr, idx) => {
+    ctxF.beginPath();
+    ctxF.arc(130, 112, rr, 0, Math.PI * 2);
+    ctxF.strokeStyle = idx + 1 === step ? base.col : 'rgba(148,163,184,0.24)';
+    ctxF.lineWidth = idx + 1 === step ? 3 : 1.2;
+    ctxF.setLineDash(idx + 1 === step ? [] : [4, 4]);
+    ctxF.stroke();
+    if (idx + 1 === step) {
+      ctxF.fillStyle = step === 3 ? 'rgba(52,211,153,0.24)' : (step === 2 ? 'rgba(245,158,11,0.16)' : 'rgba(244,63,94,0.14)');
+      ctxF.fill();
+    }
+  });
+  ctxF.setLineDash([]);
+  ctxF.fillStyle = base.col;
+  ctxF.beginPath(); ctxF.arc(130, 112, 5, 0, Math.PI * 2); ctxF.fill();
+
+  ctxF.fillStyle = base.col;
+  ctxF.font = 'bold 14.5px system-ui, sans-serif';
+  ctxF.fillText(d.title, 245, 86);
+  ctxF.fillStyle = '#94a3b8';
+  ctxF.font = '12.5px system-ui, sans-serif';
+  ctxF.fillText(d.sub, 245, 114);
+  ctxF.fillStyle = '#e2e8f0';
+  ctxF.font = '12px ui-monospace, monospace';
+  ctxF.fillText(d.metric, 245, 146);
+
+  document.getElementById('fnText').innerHTML = d.text;
+}
+
+const ctxR = document.getElementById('cvRebut').getContext('2d');
+function renderRebut(mode) {
+  rebutMode = mode;
+  document.getElementById('rb0').className = 'sbtn' + (mode === 0 ? ' on' : '');
+  document.getElementById('rb1').className = 'sbtn' + (mode === 1 ? ' on-g' : '');
+  const cw = 540, ch = 225;
+  ctxR.clearRect(0, 0, cw, ch);
+
+  const yOf = auc => 188 - ((auc - 75) / 25) * 140;
+  ctxR.strokeStyle = '#1e2d4d'; ctxR.lineWidth = 1;
+  [80, 85, 90, 95, 100].forEach(v => {
+    const y = yOf(v);
+    ctxR.beginPath(); ctxR.moveTo(46, y); ctxR.lineTo(515, y); ctxR.stroke();
+    ctxR.fillStyle = '#64748b'; ctxR.font = '11px ui-monospace, monospace';
+    ctxR.fillText(String(v), 18, y + 4);
+  });
+
+  const drawBar = (x, auc, col, lbl, dim) => {
+    const y = yOf(auc), h = 188 - y;
+    ctxR.globalAlpha = dim ? 0.28 : 1.0;
+    ctxR.fillStyle = col;
+    ctxR.fillRect(x, y, 56, h);
+    ctxR.fillStyle = '#f8fafc';
+    ctxR.font = 'bold 13px ui-monospace, monospace';
+    ctxR.fillText(`${auc}`, x + 18, y - 7);
+    ctxR.fillStyle = '#cbd5e1';
+    ctxR.font = '11px system-ui, sans-serif';
+    ctxR.fillText(lbl, x - 6, 208);
+    ctxR.globalAlpha = 1.0;
+  };
+
+  const L = lang === 'en'
+    ? ['In-site Base', 'In-site +Synth', 'Cross-site Base', 'Cross-site +Synth']
+    : ['本院无假人', '本院加假人', '跨院无假人', '跨院加假人'];
+  drawBar(88, 94, '#64748b', L[0], mode === 1);
+  drawBar(160, 95, '#38bdf8', L[1], mode === 1);
+  drawBar(312, 84, '#f43f5e', L[2], mode === 0);
+  drawBar(384, 93, '#34d399', L[3], mode === 0);
+
+  ctxR.fillStyle = mode === 0 ? '#fcd34d' : '#6ee7b7';
+  ctxR.font = 'bold 12.8px system-ui, sans-serif';
+  const hdr = lang === 'en'
+    ? (mode === 0 ? 'In-hospital (Heidelberg): 94 → 95 (negligible)' : 'Cross-hospital (Bonn): 84 → 93 (+9 AUC jump!)')
+    : (mode === 0 ? '海德堡本院：94 → 95（差别不显著！）' : '波恩外院迁移：84 → 93（暴涨 +9 分！）');
+  ctxR.fillText(hdr, mode === 0 ? 64 : 252, 26);
+
+  document.getElementById('rbText').innerHTML = lang === 'en'
+    ? (mode === 0
+      ? '<strong>Without rebuttal:</strong> Easy to assume the paper aims to raise in-hospital accuracy. Yet in-site gain (94→95) is tiny! Click <strong>⚡ Rebuttal</strong> to see the real claim.'
+      : '<strong>After one rebuttal:</strong> Synthetic patients are not about pushing in-site ceiling — they prevent collapse when moving across hospitals and scanners (<strong>84 → 93</strong>)!')
+    : (mode === 0
+      ? '<strong>未反驳时的错觉：</strong>误以为论文目的是“用假病人提高诊断准确率”。但只看本院数据（94→95）几乎毫无提升！点右侧 <strong>⚡ 反驳追问</strong> 看真相。'
+      : '<strong>反驳纠偏后的真实目的：</strong>假病人不是让 AI 在本院更准，而是让 AI <strong>换了医院和扫描参数后准确率不掉下来（84 → 93）</strong>——一次反驳，整篇理解瞬间精准！');
+}
+
+function renderCases(idx) {
+  curCaseIdx = idx;
+  const g = document.getElementById('casesGrid');
+  g.innerHTML = '';
+  CASES.forEach((c, i) => {
+    const el = document.createElement('div');
+    el.className = 'cchip' + (i === idx ? ' active' : '');
+    el.innerHTML = `<b>${c.id[lang]} · ${c.tag[lang]}</b><span>${c.title[lang]}</span>`;
+    el.onclick = () => renderCases(i);
+    g.appendChild(el);
+  });
+  const cur = CASES[idx];
+  document.getElementById('caseDetail').innerHTML = `<strong>${cur.id[lang]} | ${cur.title[lang]}:</strong> ${cur.body[lang]}`;
+}
+
+// Event bindings
+document.getElementById('btnPrevSlide').onclick = () => showSlide(curSlide - 1);
+document.getElementById('btnNextSlide').onclick = () => showSlide(curSlide + 1);
+document.getElementById('btnLayout').onclick = () => {
+  deckMode = !deckMode;
+  document.body.classList.toggle('deck-mode', deckMode);
+  renderStaticUI();
+};
+document.getElementById('btnTheme').onclick = () => {
+  document.body.classList.toggle('light');
+  renderRazor();
+};
+document.getElementById('btnLang').onclick = () => {
+  lang = lang === 'en' ? 'zh' : 'en';
+  renderStaticUI();
+};
+document.getElementById('sc7').onclick = () => loadScenario('c7');
+document.getElementById('sc6').onclick = () => loadScenario('c6');
+document.getElementById('scPg').onclick = () => loadScenario('pg');
+document.getElementById('btnRestore').onclick = () => { cutSet = new Set(); renderRazor(); };
+document.getElementById('btnAutoCut').onclick = () => {
+  cutSet = new Set(SCENARIOS[curScKey].nodes.filter(n => n.kind === 'bloat').map(n => n.id));
+  renderRazor();
+};
+document.getElementById('fn1').onclick = () => renderFunnel(1);
+document.getElementById('fn2').onclick = () => renderFunnel(2);
+document.getElementById('fn3').onclick = () => renderFunnel(3);
+document.getElementById('rb0').onclick = () => renderRebut(0);
+document.getElementById('rb1').onclick = () => renderRebut(1);
+document.getElementById('jumpToCases').onclick = () => showSlide(3, true);
+document.getElementById('jumpToRazor').onclick = () => showSlide(1, true);
+
+window.addEventListener('keydown', e => {
+  if (!deckMode || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'ArrowLeft') showSlide(curSlide - 1);
+  else if (e.key === 'ArrowRight') showSlide(curSlide + 1);
+});
+
+renderStaticUI();
+showSlide(0);
+</script>
+</body>
+</html>

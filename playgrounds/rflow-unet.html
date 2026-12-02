@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NVIDIA rflow-mr-brain 3D Diffusion UNet · Interactive X-Ray Sandbox</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0f1629;
+    --panel-2: #151f38;
+    --surface: #0a1020;
+    --border: #243252;
+    --text: #e6edf7;
+    --text-soft: #cbd5e1;
+    --muted: #8ea1c2;
+    --cyan: #38bdf8;
+    --green: #34d399;
+    --amber: #f59e0b;
+    --purple: #a78bfa;
+    --red: #f43f5e;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    --svg-bg: linear-gradient(180deg, #090e1c 0%, #0b1326 100%);
+  }
+  body.light {
+    --bg: #f5f4f0;
+    --panel: #ffffff;
+    --panel-2: #eef2f7;
+    --surface: #f8fafc;
+    --border: #d5dce6;
+    --text: #18202c;
+    --text-soft: #334155;
+    --muted: #5b677a;
+    --cyan: #0284c7;
+    --green: #059669;
+    --amber: #d97706;
+    --purple: #7c3aed;
+    --red: #e11d48;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --svg-bg: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+    line-height: 1.5;
+  }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 8px 18px; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 10px;
+  }
+  .tb-left, .tb-center, .tb-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .home-link {
+    text-decoration: none; color: var(--muted); font-size: 12.5px; font-weight: 600;
+    padding: 4px 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--panel-2);
+  }
+  .home-link:hover { color: var(--text); border-color: var(--cyan); }
+  .tb-brand { font-weight: 800; font-size: 13.5px; }
+  .tbtn {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .tbtn:hover { border-color: var(--cyan); }
+  .tbtn.active { background: var(--cyan); color: #ffffff; border-color: var(--cyan); }
+  .slide-dots { display: flex; gap: 5px; align-items: center; }
+  .dot-btn {
+    background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 999px; font-size: 11.8px; font-weight: 700; cursor: pointer;
+  }
+  .dot-btn.active { background: var(--cyan); color: #ffffff; border-color: var(--cyan); }
+
+  .stage-shell { max-width: 1460px; margin: 0 auto; padding: 16px 20px 36px; }
+  body.deck-mode .stage-shell {
+    min-height: calc(100vh - 52px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 12px 20px 20px;
+  }
+  .slide {
+    width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
+    padding: 18px 22px; box-shadow: var(--shadow); margin-bottom: 18px;
+  }
+  body.deck-mode .slide {
+    display: none; max-width: 1380px; min-height: min(750px, calc(100vh - 104px));
+    margin-bottom: 0; flex-direction: column; justify-content: space-between;
+  }
+  body.deck-mode .slide.current { display: flex; }
+  @media (max-width: 900px) {
+    body.deck-mode .stage-shell { display: block; min-height: auto; }
+    body.deck-mode .slide { display: flex; min-height: auto; margin-bottom: 16px; }
+  }
+  .slide.flash { animation: pulseBorder 0.9s ease; }
+  @keyframes pulseBorder { 0% { box-shadow: 0 0 0 3px var(--cyan); } 100% { box-shadow: var(--shadow); } }
+
+  .slide-head {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+    gap: 10px; margin-bottom: 12px;
+  }
+  h1 { margin: 0 0 6px; font-size: 24px; }
+  h2 { margin: 0; font-size: 17.5px; font-weight: 800; }
+  .subtitle { margin: 0; color: var(--muted); font-size: 13.4px; max-width: 880px; }
+  .pill-tag {
+    font-size: 11.4px; color: var(--muted); background: var(--panel-2);
+    border: 1px solid var(--border); border-radius: 999px; padding: 4px 11px; white-space: nowrap;
+  }
+  .hero-banner {
+    background: radial-gradient(960px 280px at 12% -20%, rgba(56,189,248,0.16), transparent 60%),
+                radial-gradient(840px 240px at 88% -12%, rgba(167,139,250,0.15), transparent 55%),
+                var(--surface);
+    border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 14px;
+  }
+  .icards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 780px) { .icards { grid-template-columns: 1fr; } }
+  .ic {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 13px;
+    padding: 13px 15px; font-size: 12.8px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  }
+  .ic-t { font-weight: 800; font-size: 13.4px; }
+  .ic p { margin: 0; color: var(--text-soft); }
+  .jump-link {
+    align-self: flex-start; background: transparent; border: 1px solid var(--border);
+    color: var(--cyan); font-size: 11.6px; font-weight: 700; padding: 4px 9px; border-radius: 7px; cursor: pointer;
+  }
+  .jump-link:hover { border-color: var(--cyan); background: rgba(56,189,248,0.1); }
+
+  /* Mixer Controls */
+  .mixer-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 9px 13px; margin-bottom: 12px;
+  }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
+  .pbtn {
+    background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+    padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .pbtn:hover { color: var(--text); border-color: var(--cyan); }
+  .pbtn.on-c { color: #ffffff; background: #0284c7; border-color: #0284c7; }
+  .pbtn.on-g { color: #ffffff; background: #059669; border-color: #059669; }
+  .pbtn.on-p { color: #ffffff; background: #7c3aed; border-color: #7c3aed; }
+  .pbtn.on-r { background: rgba(244,63,94,0.16); color: var(--red); border-color: var(--red); }
+
+  /* X-Ray Grid */
+  .xray-grid {
+    display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(310px, 1fr); gap: 14px; align-items: start;
+  }
+  @media (max-width: 1060px) { .xray-grid { grid-template-columns: 1fr; } }
+  .svg-stage {
+    width: 100%; overflow-x: auto; border-radius: 12px; background: var(--svg-bg);
+    border: 1px solid var(--border); padding: 8px;
+  }
+  svg#svgUnet { width: 100%; min-width: 680px; height: auto; display: block; }
+  .unode { cursor: pointer; }
+  .unode:hover rect.box { filter: brightness(1.12); }
+  .unode.sel rect.box { stroke-width: 2.8 !important; filter: drop-shadow(0 0 8px rgba(56,189,248,0.45)); }
+  .flow { fill: none; stroke-width: 2.1; stroke-linecap: round; }
+  .anim { stroke-dasharray: 6 6; animation: dash 1.25s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset: -24; } }
+
+  .right-col { display: grid; gap: 10px; }
+  .brain-panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 11px;
+    display: grid; grid-template-columns: 162px 1fr; gap: 11px; align-items: center;
+  }
+  @media (max-width: 560px) { .brain-panel { grid-template-columns: 1fr; } }
+  canvas#cvMod {
+    width: 162px; height: 162px; border-radius: 10px; border: 1px solid #2b3f66;
+    background: #03060d; display: block; margin: 0 auto;
+  }
+  .insp { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 13px; }
+  .insp h4 { margin: 0 0 6px; font-size: 14.8px; }
+  .insp p { margin: 0 0 8px; font-size: 12.5px; color: var(--text-soft); }
+  .kv-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .kv { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; }
+  .kv-k { font-size: 10.2px; color: var(--muted); text-transform: uppercase; }
+  .kv-v { font-size: 11.8px; font-family: ui-monospace, Consolas, monospace; color: var(--text); margin-top: 2px; }
+  .tag { display: inline-block; font-size: 10.6px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px; }
+  .tag-c { background: rgba(56,189,248,0.16); color: var(--cyan); }
+  .tag-p { background: rgba(167,139,250,0.16); color: var(--purple); }
+  .tag-g { background: rgba(16,185,129,0.16); color: var(--green); }
+  .tag-a { background: rgba(245,158,11,0.16); color: var(--amber); }
+
+  /* Slide 3: RFlow + Probe */
+  .two-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 1000px) { .two-grid { grid-template-columns: 1fr; } }
+  .sub-panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  canvas.labcv {
+    width: 100%; height: 220px; border-radius: 11px; border: 1px solid #1f2e4f;
+    background: #050914; display: block;
+  }
+  .slider-inline {
+    display: flex; align-items: center; gap: 10px; font-size: 12.2px;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; padding: 6px 10px;
+  }
+  .slider-inline input { flex: 1; accent-color: var(--cyan); }
+  .probe-bars { display: grid; gap: 8px; }
+  .prow {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px 11px;
+    cursor: pointer; transition: border-color 0.14s;
+  }
+  .prow.active { border-color: var(--green); background: rgba(16,185,129,0.09); }
+  .prow-h { display: flex; justify-content: space-between; font-size: 12.2px; margin-bottom: 5px; gap: 8px; flex-wrap: wrap; }
+  .ptrk { height: 8px; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
+  .pfill { height: 100%; border-radius: 99px; }
+
+  /* Slide 4: Summary Table */
+  table.summary { width: 100%; border-collapse: collapse; font-size: 12.6px; }
+  table.summary th, table.summary td { padding: 9px 11px; border-bottom: 1px solid var(--border); text-align: left; }
+  table.summary th { color: var(--muted); font-size: 11px; text-transform: uppercase; background: var(--surface); }
+
+  .slide-foot {
+    margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    font-size: 11.8px; color: var(--muted);
+  }
+</style>
+</head>
+<body class="deck-mode">
+
+<nav class="topbar">
+  <div class="tb-left">
+    <a class="home-link" href="../index.html">← musetee.org</a>
+    <span class="tb-brand" id="tbBrand">🧠 NVIDIA rflow 3D Diffusion UNet</span>
+  </div>
+  <div class="tb-center">
+    <button class="tbtn" id="btnPrevSlide">←</button>
+    <div class="slide-dots" id="slideDots"></div>
+    <button class="tbtn" id="btnNextSlide">→</button>
+  </div>
+  <div class="tb-right">
+    <button class="tbtn active" id="btnLayout">16:9 Deck</button>
+    <button class="tbtn" id="btnTheme">☀ / 🌙</button>
+    <button class="tbtn" id="btnLang">EN / 中文</button>
+  </div>
+</nav>
+
+<main class="stage-shell">
+
+  <!-- SLIDE 1: HERO + 4 INTUITION CARDS -->
+  <section class="slide current" id="slide1">
+    <div>
+      <div class="hero-banner">
+        <div class="slide-head" style="margin-bottom:0;">
+          <div>
+            <h1 id="h1Title"></h1>
+            <p class="subtitle" id="h1Sub"></p>
+          </div>
+          <span class="pill-tag" id="h1Badge"></span>
+        </div>
+      </div>
+      <div class="icards" id="intuitionCards"></div>
+    </div>
+    <div class="slide-foot">
+      <span id="foot1"></span>
+      <span id="keyHint1"></span>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: 4-STAGE 3D UNET X-RAY + MIXER + LIVE BRAIN -->
+  <section class="slide" id="slide2">
+    <div>
+      <div class="slide-head">
+        <div>
+          <h2 id="lab1Title"></h2>
+          <p class="subtitle" id="lab1Sub"></p>
+        </div>
+      </div>
+
+      <div class="mixer-bar">
+        <div class="btn-group">
+          <span style="color:var(--muted);" id="lblMod"></span>
+          <button class="pbtn on-c" id="m31"></button>
+          <button class="pbtn" id="m11"></button>
+        </div>
+        <div class="btn-group">
+          <span style="color:var(--muted);" id="lblAttn"></span>
+          <button class="pbtn on-p" id="btnAttn"></button>
+        </div>
+        <div class="btn-group">
+          <span style="color:var(--muted);" id="lblPlug"></span>
+          <button class="pbtn on-g" id="plugNone"></button>
+          <button class="pbtn" id="plugCn"></button>
+          <button class="pbtn" id="plugLora"></button>
+        </div>
+      </div>
+
+      <div class="xray-grid">
+        <div class="svg-stage">
+          <svg id="svgUnet" viewBox="0 0 820 420"></svg>
+        </div>
+        <div class="right-col">
+          <div class="brain-panel">
+            <canvas id="cvMod" width="162" height="162"></canvas>
+            <div style="font-size:12.2px;">
+              <strong id="modTitle" style="color:var(--cyan);font-size:13px;"></strong>
+              <p id="modDesc" style="margin:6px 0 0;color:var(--text-soft);"></p>
+            </div>
+          </div>
+          <div class="insp" id="layerInsp"></div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot">
+      <span id="foot2"></span>
+      <button class="tbtn" id="jumpTraj"></button>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: RECTIFIED FLOW TRAJECTORY + LINEAR PROBE EVIDENCE -->
+  <section class="slide" id="slide3">
+    <div>
+      <div class="slide-head">
+        <div>
+          <h2 id="s3Title"></h2>
+          <p class="subtitle" id="s3Sub"></p>
+        </div>
+      </div>
+
+      <div class="two-grid">
+        <div class="sub-panel">
+          <div>
+            <strong id="lab2Title" style="font-size:14.2px;"></strong>
+            <div id="lab2Sub" style="font-size:11.8px;color:var(--muted);"></div>
+          </div>
+          <div class="btn-group">
+            <button class="pbtn on-c" id="trRflow"></button>
+            <button class="pbtn" id="trDdpm"></button>
+            <button class="pbtn" id="btnRunTraj"></button>
+          </div>
+          <div class="slider-inline">
+            <span id="lblStepsTxt"></span>
+            <input type="range" id="slSteps" min="5" max="50" value="30">
+            <strong id="lblSteps" style="color:var(--cyan);min-width:60px;">30</strong>
+          </div>
+          <canvas id="cvTraj" class="labcv" width="560" height="220"></canvas>
+          <div id="trajNote" style="font-size:12.3px;color:var(--text-soft);"></div>
+        </div>
+
+        <div class="sub-panel">
+          <div>
+            <strong id="lab3Title" style="font-size:14.2px;"></strong>
+            <div id="lab3Sub" style="font-size:11.8px;color:var(--muted);"></div>
+          </div>
+          <p id="probeIntro" style="margin:0;font-size:12.2px;color:var(--muted);"></p>
+          <div class="probe-bars" id="probeBars"></div>
+          <div id="probeDetail" style="padding:9px 11px;border-radius:10px;background:var(--panel);border:1px solid var(--border);font-size:12.3px;color:var(--text-soft);"></div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot">
+      <span id="foot3"></span>
+      <button class="tbtn" id="jumpBackXray"></button>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: COMPONENT OWNERSHIP & COST TABLE -->
+  <section class="slide" id="slide4">
+    <div>
+      <div class="slide-head">
+        <div>
+          <h2 id="s4Title"></h2>
+          <p class="subtitle" id="s4Sub"></p>
+        </div>
+      </div>
+      <table class="summary" id="costTable"></table>
+      <div id="s4Callout" style="margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--border);font-size:12.8px;color:var(--text-soft);"></div>
+    </div>
+    <div class="slide-foot">
+      <span id="foot4"></span>
+      <span id="footRight4"></span>
+    </div>
+  </section>
+
+</main>
+
+<script>
+let lang = 'en';
+let deckMode = true;
+let curSlide = 0;
+let selectedLayer = 's0';
+let modality = 31;
+let attnOn = true;
+let pluginMode = 'none';
+let trajMode = 'rflow';
+let trajProgress = 1.0;
+let trajTimer = null;
+let selProbe = 'h64';
+
+const UI = {
+  en: {
+    pageTitle: "NVIDIA rflow-mr-brain 3D Diffusion UNet · Interactive X-Ray Sandbox",
+    brand: "🧠 rflow 3D Diffusion UNet · X-Ray",
+    slides: ["1 Overview", "2 3D UNet X-Ray", "3 RFlow & Probe", "4 Cost & Ownership"],
+    deckBtn: "16:9 Deck",
+    scrollBtn: "Scroll View",
+    h1Title: "🧠 NVIDIA rflow-mr-brain 3D Diffusion UNet · Inside the Black Box",
+    h1Sub: "Open up the 180.5M frozen MAISI 3D Diffusion UNet: inspect its 4-stage latent pyramid, why 3D Attention only activates at deep stages, how 3 global conditions modulate every ResBlock, and why penultimate 64ch features preserve micro-lesions.",
+    h1Badge: "180.5M params · 4-stage latent pyramid · Offline zero-CDN",
+    cards: [
+      { col: "var(--cyan)", t: "① Operates on 4× Compressed Latents, Not Raw Voxels", p: "Input z_t is only (1, 4, 48, 56, 48) (scaled by 0.9697). One forward pass takes ~0.04 s, so a full 30-step 3D ODE finishes in ~1.22 s.", jump: 1, jlbl: "Inspect Stage 0 →" },
+      { col: "var(--purple)", t: "② Why Top Stages Never Enable 3D Attention", p: "Stage 0 has 129,024 voxels — full attention needs 16.6B entries (~33 GB/head, instant OOM). Attention activates only at Stage 2/3 (2,016 / 252 voxels) for whole-brain symmetry.", jump: 1, jlbl: "Mute 3D Attention →" },
+      { col: "var(--amber)", t: "③ Three Conditioning Streams Into Every ResBlock", p: "Timestep t + modality class_id (31 = skull-stripped FLAIR, 11 = full head) + physical spacing×100 sum into a 256-dim embedding controlling contrast and anatomy.", jump: 1, jlbl: "Switch Modality m=31/11 →" },
+      { col: "var(--green)", t: "④ Penultimate 64ch Features Preserve Micro-Lesions", p: "A zero-training linear probe on penultimate unet_h64 cuts lesion MAE by 54% vs. z_4ch and retains 85.1% contrast on 14–50 mm³ micro-lesions.", jump: 2, jlbl: "See Probe Evidence →" }
+    ],
+    foot1: "Architecture & latent dimensions verified against MONAI MAISI DiffusionModelUNetMaisi",
+    keyHint1: "Tip: Use ← / → arrow keys to flip slides, or switch to Scroll View.",
+    lab1Title: "🔬 Lab 1: 4-Stage 3D Diffusion UNet X-Ray (Click Any Stage to Inspect)",
+    lab1Sub: "num_channels = [64, 128, 256, 512] · attention_levels = [False, False, True, True] · Toggle modality, attention, and adapter plugins live.",
+    lblMod: "① Modality ID:",
+    m31: "m = 31 (Skull-Stripped FLAIR ★)",
+    m11: "m = 11 (Full Head + Neck)",
+    lblAttn: "② 3D Self-Attention:",
+    attnOnBtn: "✅ ON (Stage 2/3 · Click to Mute)",
+    attnOffBtn: "❌ MUTED (Hemispheres Drift!) · Click to Restore",
+    lblPlug: "③ Adapter:",
+    plugNone: "Frozen Base",
+    plugCn: "+ ControlNet",
+    plugLora: "+ LoRA (r=16)",
+    kvShape: "Tensor Shape",
+    kvAttn: "3D Attention Cost",
+    foot2: "Brain preview keeps dark clinical backdrop in both Light & Dark themes.",
+    jumpTraj: "Explore 30-Step RFlow & Probe →",
+    s3Title: "🌊 Lab 2: Rectified Flow Straight ODE  &  💎 Lab 3: Penultimate 64ch Linear Probe",
+    s3Sub: "Why 30 steps suffice for 3D brain synthesis, and quantitative proof that frozen UNet features keep tiny lesion detail.",
+    lab2Title: "Lab 2: Rectified Flow vs. Curved DDPM Trajectory",
+    lab2Sub: "Drag step count N or play step-by-step discretization animation",
+    trRflow: "Rectified Flow (30 steps · 1.22s)",
+    trDdpm: "Curved DDPM (overshoots at 30 steps)",
+    btnRun: "▶ Animate Steps",
+    lblStepsTxt: "Inference steps N:",
+    stepUnit: "steps",
+    lab3Title: "Lab 3: Penultimate 64ch Linear Probe Benchmark",
+    lab3Sub: "Public MSLesSeg validation (10 cases, RTX A6000) · Zero-training ridge readout",
+    probeIntro: "Extract frozen penultimate 64ch features from the UNet and fit a minimal linear readout directly to intensity — click any bar to inspect:",
+    foot3: "Toggle Light/Dark or EN/中文 anytime without resetting animation or slider state.",
+    jumpBackXray: "← Back to 3D UNet X-Ray",
+    s4Title: "📋 Component Ownership & Measured Computational Footprint",
+    s4Sub: "Clear three-way separation: 🔵 Frozen Foundation · 🟢 Lightweight Trainable Adapters · 🟣 Zero-Param Inference Mechanisms.",
+    tableHead: ["Module", "Ownership", "Scale / Shape", "Measured Role & Cost"],
+    tableRows: [
+      ["MAISI 3D VAE Encoder/Decoder", "🔵 Frozen Foundation", "4× spatial compression → 4ch latent", "Global pixel sharpness ceiling (lesion MAE 0.0425)"],
+      ["rflow-mr-brain 3D Diffusion UNet", "🔵 Frozen Foundation", "180.5M params · [64, 128, 256, 512]", "~0.04 s/step · Stage 2/3 3D FlashAttention for global symmetry"],
+      ["Conditioning Bus (t + class_id + spacing)", "🔵 Frozen Foundation", "emb: (B, 256) · <0.2M params", "Controls skull-stripped FLAIR (m=31) vs. full head (m=11)"],
+      ["ControlNet Residual Branch", "🟢 Trainable Adapter", "Cloned encoder + zero-conv skips", "Injects spatial lesion mask residuals into UNet Skip connections"],
+      ["Stage 2/3 Attention LoRA", "🟢 Trainable Adapter", "Low-rank r=16 on Q/K/V/O", "Refines lesion micro-texture while keeping base weights frozen"],
+      ["Rectified Flow Euler ODE + Scale=1.4", "🟣 Zero-Param Inference", "30 steps · v = z₀ − ε", "Straight velocity field finishes full 3D brain in ~1.22 s"]
+    ],
+    s4Callout: "<strong>Key Architectural Takeaway:</strong> Combining a frozen 180.5M 3D Rectified Flow foundation with lightweight spatial ControlNet residuals and linear-probe verification gives controllable, physically coherent 3D brain MRI synthesis without retraining the entire generator from scratch.",
+    foot4: "Offline single-file interactive playground · Zero external CDN or private data",
+    footRight4: "← / → Slides · Light/Dark · EN/中文"
+  },
+  zh: {
+    pageTitle: "NVIDIA rflow-mr-brain 3D Diffusion UNet · 黑箱透视交互沙盒",
+    brand: "🧠 rflow 3D Diffusion UNet · 黑箱透视",
+    slides: ["1 总览与直觉", "2 3D UNet 解剖", "3 RFlow 与探针", "4 归属与开销"],
+    deckBtn: "16:9 分页",
+    scrollBtn: "全页滚动",
+    h1Title: "🧠 NVIDIA rflow-mr-brain 3D Diffusion UNet · 黑箱彻底拆解沙盒",
+    h1Sub: "不再把 180.5M 冻结基础模型当黑箱！掀开 4 级 3D 潜变量金字塔、看清为何只在深层开 3D Attention、三路全局条件如何注入每一层 ResBlock，以及倒数第二层 64ch 特征保留微病灶的实测证据。",
+    h1Badge: "180.5M 参数 · 4 级 3D 金字塔 · 纯离线零 CDN",
+    cards: [
+      { col: "var(--cyan)", t: "① 它看的是 4× 潜变量，不是原像素", p: "输入 z_t 只有 (1, 4, 48, 56, 48)（经 scale_factor=0.9697 归一化），单次前向约 0.04 秒，30 步 3D ODE 仅 1.22 秒！", jump: 1, jlbl: "查看 Stage 0 →" },
+      { col: "var(--purple)", t: "② 为何前两层绝不开 3D Attention？", p: "顶层有 129,024 个体素，全注意力矩阵达 166 亿项（~33 GB/头直接 OOM）。压到 Stage 2/3（2,016 / 252 体素）才开 8/16 头 3D Attention 管全脑对称性。", jump: 1, jlbl: "试试静音 Attention →" },
+      { col: "var(--amber)", t: "③ 三股条件同时灌进每个 ResBlock", p: "时间步 t + 模态号 class_id（31=去颅骨 FLAIR，11=完整头颅）+ 物理间距 spacing×100 相加成 256 维向量，控制全局风格与比例。", jump: 1, jlbl: "切换模态 m=31/11 →" },
+      { col: "var(--green)", t: "④ 倒数第二层 64ch 藏着微病灶！", p: "零训练线性探针实测：从倒数第二层 unet_h64 直接线性读出像素，病灶 MAE 比读 z_4ch 暴降 54%，14–50 mm³ 微病灶对比度留住 85.1%！", jump: 2, jlbl: "看实测探针证据 →" }
+    ],
+    foot1: "架构与潜变量维度核对自 MONAI MAISI DiffusionModelUNetMaisi",
+    keyHint1: "提示：可用键盘 ← / → 切换 16:9 页面，或点右上角切换全页滚动。",
+    lab1Title: "🔬 互动实验 1：4 级 3D Diffusion UNet 内部 X 光解剖（点击任意层透视）",
+    lab1Sub: "num_channels = [64, 128, 256, 512] · attention_levels = [False, False, True, True] · 实时切换模态、Attention 静音与外挂插件。",
+    lblMod: "① 模态 ID：",
+    m31: "m = 31 (去颅骨 FLAIR ★)",
+    m11: "m = 11 (完整头颅+颈部)",
+    lblAttn: "② 3D Self-Attention：",
+    attnOnBtn: "✅ 已开启 (Stage 2/3 · 点击静音看后果)",
+    attnOffBtn: "❌ 已静音 (左右脑失衡!) · 点击恢复",
+    lblPlug: "③ 外挂插件：",
+    plugNone: "纯冻结基座",
+    plugCn: "+ ControlNet",
+    plugLora: "+ LoRA (r=16)",
+    kvShape: "张量维度",
+    kvAttn: "3D 注意力代价",
+    foot2: "脑切片画布在明暗主题下均保持深底高对比度，清晰直观。",
+    jumpTraj: "查看 30 步 RFlow 与线性探针 →",
+    s3Title: "🌊 实验 2：Rectified Flow 直线速度场  &  💎 实验 3：64ch 线性探针铁证",
+    s3Sub: "看懂为何 30 步就能画完整颗 3D 大脑，以及冻结 UNet 内部确实留住微病灶的量化验证。",
+    lab2Title: "互动实验 2：Rectified Flow 直线 vs 老式 DDPM 弯路",
+    lab2Sub: "拖动步数滑块 N 或播放动画对比步进误差",
+    trRflow: "Rectified Flow (30 步 · 1.22s)",
+    trDdpm: "老式 DDPM 弯路 (30 步偏航)",
+    btnRun: "▶ 动画对比步进",
+    lblStepsTxt: "推理步数 N：",
+    stepUnit: "步",
+    lab3Title: "互动实验 3：倒数第二层 64ch 线性探针实测对比",
+    lab3Sub: "公开 MSLesSeg 验证集（10 例，RTX A6000）· 零训练最小二乘读出",
+    probeIntro: "把冻结 UNet 倒数第二层 64ch 隐式特征抽出，只接极简线性回归直接解码像素——点任意一行看实测数字：",
+    foot3: "切换明暗主题或中英文时自动保持当前步数与选中项。",
+    jumpBackXray: "← 返回 3D UNet 解剖",
+    s4Title: "📋 组件三色归属与实测计算开销简表",
+    s4Sub: "清晰区分：🔵 原厂冻结基座 · 🟢 轻量可训练插件 · 🟣 零参数推理机制。",
+    tableHead: ["模块组件", "归属分类", "规模 / 张量维度", "作用与实测开销"],
+    tableRows: [
+      ["MAISI 3D VAE 编解码器", "🔵 原厂冻结基座", "4× 空间压缩 → 4ch 潜变量", "全局像素锐度天花板（病灶 MAE 0.0425）"],
+      ["rflow-mr-brain 3D Diffusion UNet", "🔵 原厂冻结基座", "180.5M 参数 · [64, 128, 256, 512]", "约 0.04 秒/步 · Stage 2/3 FlashAttention 保全脑对称"],
+      ["全局条件总线 (t + class_id + spacing)", "🔵 原厂冻结基座", "emb: (B, 256) · <0.2M 参数", "一键切换去颅骨 FLAIR (m=31) 与全头颅 (m=11)"],
+      ["ControlNet 空间条件分支", "🟢 轻量训练插件", "编码器克隆 + 零卷积 Skip 残差", "把病灶空间掩膜残差精准注入 UNet Skip 连接"],
+      ["Stage 2/3 注意力 LoRA", "🟢 轻量训练插件", "低秩 r=16 挂载 Q/K/V/O", "不改主干权重前提下精修病灶微观纹理"],
+      ["Rectified Flow Euler ODE (scale=1.4)", "🟣 零参数推理机制", "30 步 · v = z₀ − ε", "直线速度场 + 高噪段加密步进，约 1.22 秒出全脑"]
+    ],
+    s4Callout: "<strong>架构核心启发：</strong>用 180.5M 冻结 3D Rectified Flow 基础模型做解剖先验，再叠加轻量空间 ControlNet 残差与隐式特征探针验证，无需从零重训巨型扩散模型，即可实现可控、保微病灶的 3D 脑 MRI 合成。",
+    foot4: "离线单文件黑箱解剖沙盒 · 零外部依赖 · 无私有路径",
+    footRight4: "← / → 翻页 · 明暗切换 · 中英双语"
+  }
+};
+
+const LAYERS = {
+  cond_bus: {
+    cls: "tag-a",
+    tag: { en: "🟡 3-Stream Global Conditioning", zh: "🟡 三路全局条件融合" },
+    title: { en: "Global Conditioning Bus emb (256-dim)", zh: "全局条件总线 emb (256 维)" },
+    body: { en: "Sums timestep t (sinusoidal + MLP), modality class_labels (128-class table), and physical spacing×100, then modulates every ResBlock via scale-shift. Flipping m=31 to m=11 instantly adds skull and neck anatomy.", zh: "把时间步 t（sinusoidal+MLP）、模态号 class_labels（128 类嵌入表）和体素间距 spacing×100 三路相加，通过 Scale-Shift 注入每个 ResBlock。把 m=31 改成 m=11 就会瞬间长出颅骨与颈部。" },
+    shape: { en: "emb: (B, 256) = 64 × 4", zh: "emb: (B, 256) = 64 × 4" },
+    attnCost: { en: "Negligible (<0.2M params)", zh: "几乎零开销 (<0.2M 参数)" }
+  },
+  s0: {
+    cls: "tag-c",
+    tag: { en: "🔵 Stage 0 · Highest-Res Pure 3D Conv", zh: "🔵 Stage 0 · 最高分辨率纯 3D 卷积" },
+    title: { en: "48 × 56 × 48 · 64ch (Attention Disabled!)", zh: "48 × 56 × 48 · 64 通道（严禁开 Attention！）" },
+    body: { en: "Captures local 3×3×3 spatial texture and fine boundaries. Enabling full 3D Self-Attention here would require 129,024² = 16.6B entries (~33.3 GB/head in fp16) — immediate OOM! Keeping Stage 0 pure conv keeps inference blazing fast.", zh: "负责捕捉局部 3×3×3 空间纹理与细微解剖边界。如果在这层开 3D Self-Attention，注意力矩阵达 129,024² = 166 亿项，单头 fp16 需 33.3 GB 直接 OOM！因此 MAISI 在此只用纯卷积。" },
+    shape: { en: "(1, 64, 48, 56, 48) = 129,024 voxels", zh: "(1, 64, 48, 56, 48) = 129,024 体素" },
+    attnCost: { en: "Full Attn = 33.3 GB/head (OFF)", zh: "若开全 Attn 需 33.3 GB/头 (禁止)" }
+  },
+  s1: {
+    cls: "tag-c",
+    tag: { en: "🔵 Stage 1 · Mid-Scale Pure 3D Conv", zh: "🔵 Stage 1 · 中尺度纯 3D 卷积" },
+    title: { en: "24 × 28 × 24 · 128ch (ResBlock Down/Up)", zh: "24 × 28 × 24 · 128 通道（ResBlock 下/上采样）" },
+    body: { en: "After 2× downsampling, each latent voxel spans ~8×8×8 mm receptive field, shaping sulci, ventricles, and medium lesion borders while staying attention-free for speed.", zh: "经 resblock_updown 下采样 2 倍后，每个体素相当于约 8×8×8 mm 感受野，描绘脑沟、侧脑室与中等病灶边界，仍不开全局 Attention 保持高速。" },
+    shape: { en: "(1, 128, 24, 28, 24) = 16,128 voxels", zh: "(1, 128, 24, 28, 24) = 16,128 体素" },
+    attnCost: { en: "Full Attn = 520 MB/head (OFF)", zh: "若开全 Attn 需 520 MB/头 (关闭)" }
+  },
+  s2: {
+    cls: "tag-p",
+    tag: { en: "🟣 Stage 2 · First 8-Head 3D FlashAttention", zh: "🟣 Stage 2 · 首次开启 8 头 3D FlashAttention" },
+    title: { en: "12 × 14 × 12 · 256ch (Cross-Hemisphere View)", zh: "12 × 14 × 12 · 256 通道（跨半球全局视野）" },
+    body: { en: "Down to 2,016 voxels, the 3D Self-Attention matrix shrinks to 4.06M entries (milliseconds in FlashAttention). Left and right hemispheres now attend globally to maintain symmetry. Prime injection target for Attention LoRA.", zh: "空间压到 2,016 体素后，全 3D 注意力矩阵降至 406 万项（FlashAttention 毫秒级算完）。左半脑白质得以“看见”右半脑对称结构，也是 Attention LoRA 的首选注入层。" },
+    shape: { en: "(1, 256, 12, 14, 12) = 2,016 voxels", zh: "(1, 256, 12, 14, 12) = 2,016 体素" },
+    attnCost: { en: "8 heads × 32d · ~8 MB/head (Fast)", zh: "8 头 × 32 维 · 仅 ~8 MB/头 (高效)" }
+  },
+  s3: {
+    cls: "tag-p",
+    tag: { en: "🟣 Stage 3 + MidBlock · Global Brain Hub", zh: "🟣 Stage 3 + MidBlock · 大脑总控中枢" },
+    title: { en: "6 × 7 × 6 · 512ch (16-Head 3D Attention)", zh: "6 × 7 × 6 · 512 通道（16 头 3D 注意力）" },
+    body: { en: "Compresses the whole brain into 252 semantic super-voxels (~32 mm each). 16-head 3D Attention governs global orientation, ventricular symmetry, and modality semantics. ControlNet mid_block residuals add directly here.", zh: "全脑浓缩进 252 个高语义超级体素（每个覆盖约 32 mm）。16 头 3D 注意力决定全脑朝向、脑室对称性与模态语义。ControlNet 的 mid_block 残差直接叠加在此。" },
+    shape: { en: "(1, 512, 6, 7, 6) = 252 voxels", zh: "(1, 512, 6, 7, 6) = 252 体素" },
+    attnCost: { en: "16 heads × 32d · 0.12 MB/head", zh: "16 头 × 32 维 · 仅 0.12 MB/头" }
+  },
+  h64: {
+    cls: "tag-g",
+    tag: { en: "🟢 Penultimate Feature unet_h64 → v_pred", zh: "🟢 倒数第二层隐式特征 unet_h64 → v_pred" },
+    title: { en: "48 × 56 × 48 · 64ch → 3×3×3 Conv → 4ch Velocity", zh: "48 × 56 × 48 · 64 通道 → 3×3×3 Conv → 4ch 速度场" },
+    body: { en: "Immediately before the final output conv. Linear probing proves these 64 channels retain 85.1% contrast on tiny 14–50 mm³ clinical lesions, refuting the myth that frozen latent UNets erase small lesions.", zh: "紧接最终输出卷积之前的 64 通道特征图。线性探针实测表明这 64 通道完整保留了 14–50 mm³ 临床微病灶 85.1% 的对比度，证伪“冻结潜变量 UNet 会压没小病灶”的担忧。" },
+    shape: { en: "h64: (1, 64, 48, 56, 48) → v: 4ch", zh: "h64: (1, 64, 48, 56, 48) → v: 4ch" },
+    attnCost: { en: "Predicts RFlow velocity v = z₀ − ε", zh: "输出 Rectified Flow 速度场 v = z₀ − ε" }
+  }
+};
+
+const PROBES = [
+  {
+    id: "z4", mae: 0.2005, clinRet: 82.7, clinSurv: 77.8, col: "#f43f5e",
+    label: { en: "① 4ch Latent Only · Linear(z_4ch)", zh: "① 仅读 4ch 潜变量 Linear(z_4ch)" },
+    note: { en: "Linearly mapping compressed 4ch latents directly to intensity yields high lesion MAE (<strong>0.2005</strong>) because latent space is highly nonlinear.", zh: "只拿 4 通道潜变量做线性映射，病灶 MAE 高达 <strong>0.2005</strong>——潜变量是高度非线性压缩态，直接线性解像素很糊。" }
+  },
+  {
+    id: "h64", mae: 0.0914, clinRet: 85.1, clinSurv: 87.0, col: "#34d399",
+    label: { en: "② Penultimate 64ch · Linear(unet_h64) ★", zh: "② 仅读倒数第二层 Linear(unet_h64) ★" },
+    note: { en: "<strong>Key Finding:</strong> Without changing a single UNet weight, linearly reading penultimate 64ch features cuts lesion MAE by <strong>54% (0.2005 → 0.0914)</strong> and preserves <strong>85.1%</strong> micro-lesion contrast (<strong>87.0%</strong> survival)!", zh: "<strong>关键发现：</strong>不改一行权重，只对冻结 UNet 倒数第二层 64ch 做线性读出，病灶 MAE <strong>暴降 54%（0.2005 → 0.0914）</strong>，14–50 mm³ 微病灶对比度留住 <strong>85.1%</strong>（存活率 <strong>87.0%</strong>）！" }
+  },
+  {
+    id: "j68", mae: 0.0887, clinRet: 89.7, clinSurv: 88.9, col: "#38bdf8",
+    label: { en: "③ Joint Readout · Linear(z_4ch + unet_h64)", zh: "③ 联合读出 Linear(z_4ch + unet_h64)" },
+    note: { en: "Concatenating 4ch + 64ch boosts clinical micro-lesion contrast retention to <strong>89.7%</strong> (88.9% survival), validating dual-head feature readout designs.", zh: "拼接 4ch+64ch 后微病灶对比度保留升至 <strong>89.7%</strong>（88.9% 存活），为双头无解码读出路线提供实证支撑。" }
+  },
+  {
+    id: "vae", mae: 0.0425, clinRet: 68.3, clinSurv: 84.3, col: "#a78bfa",
+    label: { en: "④ Frozen MAISI 3D VAE Decoder (Sharpness Ceiling)", zh: "④ 冻结 MAISI 3D VAE 整脑解码（锐度天花板）" },
+    note: { en: "The nonlinear 3D VAE remains sharpest in global intensity MAE (<strong>0.0425</strong>, 2.1× lower than linear probing), anchoring full-brain decoding.", zh: "非线性 3D VAE 在全局像素 MAE 上依然最锐（<strong>0.0425</strong>，比线性探针低 2.1×），继续作为整脑解码主干。" }
+  }
+];
+
+const SLIDE_IDS = ['slide1', 'slide2', 'slide3', 'slide4'];
+function isLight() { return document.body.classList.contains('light'); }
+
+function showSlide(idx, flash = false) {
+  curSlide = (idx + SLIDE_IDS.length) % SLIDE_IDS.length;
+  SLIDE_IDS.forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.classList.toggle('current', i === curSlide);
+    if (flash && i === curSlide) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+  });
+  if (!deckMode) document.getElementById(SLIDE_IDS[curSlide]).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  renderSlideDots();
+}
+
+function renderSlideDots() {
+  const wrap = document.getElementById('slideDots');
+  wrap.innerHTML = '';
+  UI[lang].slides.forEach((lbl, i) => {
+    const b = document.createElement('button');
+    b.className = 'dot-btn' + (i === curSlide ? ' active' : '');
+    b.textContent = lbl;
+    b.onclick = () => showSlide(i, true);
+    wrap.appendChild(b);
+  });
+}
+
+function renderSvgUnet() {
+  const light = isLight();
+  const cCyan = light ? '#0284c7' : '#38bdf8';
+  const cGreen = light ? '#059669' : '#34d399';
+  const cAmber = light ? '#d97706' : '#f59e0b';
+  const cPurp = light ? '#7c3aed' : '#a78bfa';
+  const fillAmb = light ? '#fffbeb' : '#23190b';
+  const fillC = light ? '#f0f9ff' : '#0d2238';
+  const fillP = light ? '#f5f3ff' : '#1d1538';
+  const fillG = light ? '#ecfdf5' : '#0d2922';
+  const txtMain = light ? '#0f172a' : '#f8fafc';
+  const txtSub = light ? '#475569' : '#94a3b8';
+  const skipCol = pluginMode === 'none' ? cCyan : cGreen;
+  const skipW = pluginMode === 'none' ? '2.1' : '3.2';
+
+  const T = lang === 'en' ? {
+    condTop: "Global Conditioning Bus emb (256-dim) → Every ResBlock",
+    condSub: `time_embed(t) + class_embed(m=${modality} ${modality === 31 ? 'Skull-Stripped FLAIR' : 'Full Head FLAIR'}) + spacing(mm×100)`,
+    skipLbl: pluginMode === 'none' ? "Skip Connections (preserve high-res spatial geometry)"
+      : (pluginMode === 'cn' ? "🟢 ControlNet residuals added to every Skip (res += r) → lesion lights up!"
+      : "🟢 ControlNet Skips + Stage 2/3 Attention LoRA (r=16)"),
+    s0a: "Stage 0 · Encoder (Pure Conv)", s0c: "129,024 voxels · 0 Attn",
+    s1a: "Stage 1 · Encoder (Pure Conv)", s1c: "16,128 voxels · 0 Attn",
+    s2a: attnOn ? "Stage 2 · 8-Head 3D Attn" : "Stage 2 · ❌ Attn MUTED", s2c: "2,016 voxels · Cross-Hemisphere",
+    s3a: attnOn ? "Stage 3 + MidBlock" : "Stage 3 · ❌ Attn MUTED", s3c: "252 super-voxels · 16-Head Attn",
+    d2a: "Stage 2 · Decoder (8-Head Attn)", d2c: "Fuse Skip + Global Context",
+    d1a: "Stage 1 · Decoder (Upsample)", d1c: "Recover sulci & ventricles",
+    h64a: "💎 Penultimate unet_h64", h64c: "Linear probe keeps 85.1% micro-lesion!"
+  } : {
+    condTop: "全局条件总汇 emb (256 维) → 注入每一层 ResBlock",
+    condSub: `time_embed(t) + class_embed(m=${modality} ${modality === 31 ? '去颅骨FLAIR' : '完整头颅FLAIR'}) + spacing(mm×100)`,
+    skipLbl: pluginMode === 'none' ? "Skip Connections（保留高频空间位置）"
+      : (pluginMode === 'cn' ? "🟢 ControlNet 残差原地加进每条 Skip（res += r）→ 病灶亮起！"
+      : "🟢 ControlNet 残差 + Stage 2/3 注意力 LoRA (r=16)"),
+    s0a: "Stage 0 · 编码器 (纯卷积)", s0c: "129,024 体素 · 0 Attn",
+    s1a: "Stage 1 · 编码器 (纯卷积)", s1c: "16,128 体素 · 0 Attn",
+    s2a: attnOn ? "Stage 2 · 8 头 3D Attn" : "Stage 2 · ❌ Attn 已静音", s2c: "2,016 体素 · 跨半球视野",
+    s3a: attnOn ? "Stage 3 + MidBlock" : "Stage 3 · ❌ Attn 已静音", s3c: "252 超级体素 · 16 头 Attn",
+    d2a: "Stage 2 · 解码器 (8 头 Attn)", d2c: "融合 Skip + 全局结构",
+    d1a: "Stage 1 · 解码器 (上采样)", d1c: "恢复脑沟/脑室边界",
+    h64a: "💎 倒数第二层 unet_h64", h64c: "线性探针保 85.1% 微病灶！"
+  };
+
+  const svg = document.getElementById('svgUnet');
+  svg.innerHTML = `
+    <defs>
+      <marker id="arC" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="${cCyan}"/></marker>
+      <marker id="arG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="${cGreen}"/></marker>
+      <marker id="arP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="${cPurp}"/></marker>
+    </defs>
+    <g class="unode ${selectedLayer === 'cond_bus' ? 'sel' : ''}" data-lid="cond_bus" transform="translate(195,10)">
+      <rect class="box" width="430" height="54" rx="11" fill="${fillAmb}" stroke="${cAmber}" stroke-width="1.8"/>
+      <text x="215" y="21" text-anchor="middle" fill="${cAmber}" font-size="11.4" font-weight="700">${T.condTop}</text>
+      <text x="215" y="40" text-anchor="middle" fill="${txtMain}" font-size="10.6">${T.condSub}</text>
+    </g>
+    <path class="flow anim" d="M 102 146 L 136 184" stroke="${cCyan}" marker-end="url(#arC)"/>
+    <path class="flow anim" d="M 185 248 L 222 278" stroke="${cCyan}" marker-end="url(#arC)"/>
+    <path class="flow anim" d="M 280 342 L 330 356" stroke="${cPurp}" marker-end="url(#arP)"/>
+    <path class="flow anim" d="M 490 356 L 538 342" stroke="${cPurp}" marker-end="url(#arP)"/>
+    <path class="flow anim" d="M 598 278 L 635 248" stroke="${cCyan}" marker-end="url(#arC)"/>
+    <path class="flow anim" d="M 684 184 L 718 146" stroke="${cCyan}" marker-end="url(#arC)"/>
+    <path class="flow" d="M 192 114 L 626 114" stroke="${skipCol}" stroke-width="${skipW}" stroke-dasharray="5 4" marker-end="${pluginMode === 'none' ? 'url(#arC)' : 'url(#arG)'}"/>
+    <path class="flow" d="M 254 214 L 564 214" stroke="${skipCol}" stroke-width="${skipW}" stroke-dasharray="5 4" marker-end="${pluginMode === 'none' ? 'url(#arC)' : 'url(#arG)'}"/>
+    <path class="flow" d="M 326 308 L 492 308" stroke="${pluginMode === 'none' ? cPurp : cGreen}" stroke-width="${skipW}" stroke-dasharray="5 4" marker-end="${pluginMode === 'none' ? 'url(#arP)' : 'url(#arG)'}"/>
+    <text x="410" y="105" text-anchor="middle" fill="${skipCol}" font-size="10.4" font-weight="700">${T.skipLbl}</text>
+    <g class="unode ${selectedLayer === 's0' ? 'sel' : ''}" data-lid="s0" transform="translate(18,82)">
+      <rect class="box" width="174" height="64" rx="11" fill="${fillC}" stroke="${cCyan}" stroke-width="1.9"/>
+      <text x="10" y="21" fill="${cCyan}" font-size="10.3" font-weight="700">${T.s0a}</text>
+      <text x="10" y="40" fill="${txtMain}" font-size="12.4" font-weight="700">48×56×48 · 64ch</text>
+      <text x="10" y="56" fill="${txtSub}" font-size="10">${T.s0c}</text>
+    </g>
+    <g class="unode ${selectedLayer === 's1' ? 'sel' : ''}" data-lid="s1" transform="translate(80,182)">
+      <rect class="box" width="174" height="64" rx="11" fill="${fillC}" stroke="${cCyan}" stroke-width="1.9"/>
+      <text x="10" y="21" fill="${cCyan}" font-size="10.3" font-weight="700">${T.s1a}</text>
+      <text x="10" y="40" fill="${txtMain}" font-size="12.4" font-weight="700">24×28×24 · 128ch</text>
+      <text x="10" y="56" fill="${txtSub}" font-size="10">${T.s1c}</text>
+    </g>
+    <g class="unode ${selectedLayer === 's2' ? 'sel' : ''}" data-lid="s2" transform="translate(152,276)">
+      <rect class="box" width="174" height="66" rx="11" fill="${fillP}" stroke="${cPurp}" stroke-width="2"/>
+      <text x="10" y="21" fill="${cPurp}" font-size="10.3" font-weight="700">${T.s2a}</text>
+      <text x="10" y="40" fill="${txtMain}" font-size="12.4" font-weight="700">12×14×12 · 256ch</text>
+      <text x="10" y="57" fill="${txtSub}" font-size="10">${T.s2c}</text>
+    </g>
+    <g class="unode ${selectedLayer === 's3' ? 'sel' : ''}" data-lid="s3" transform="translate(332,336)">
+      <rect class="box" width="156" height="70" rx="11" fill="${fillP}" stroke="${cPurp}" stroke-width="2.2"/>
+      <text x="78" y="21" text-anchor="middle" fill="${cPurp}" font-size="10.3" font-weight="700">${T.s3a}</text>
+      <text x="78" y="41" text-anchor="middle" fill="${txtMain}" font-size="12.8" font-weight="700">6×7×6 · 512ch</text>
+      <text x="78" y="59" text-anchor="middle" fill="${txtSub}" font-size="9.8">${T.s3c}</text>
+    </g>
+    <g class="unode ${selectedLayer === 's2' ? 'sel' : ''}" data-lid="s2" transform="translate(494,276)">
+      <rect class="box" width="174" height="66" rx="11" fill="${fillP}" stroke="${cPurp}" stroke-width="2"/>
+      <text x="10" y="21" fill="${cPurp}" font-size="10.3" font-weight="700">${T.d2a}</text>
+      <text x="10" y="40" fill="${txtMain}" font-size="12.4" font-weight="700">12×14×12 · 256ch</text>
+      <text x="10" y="57" fill="${txtSub}" font-size="10">${T.d2c}</text>
+    </g>
+    <g class="unode ${selectedLayer === 's1' ? 'sel' : ''}" data-lid="s1" transform="translate(566,182)">
+      <rect class="box" width="174" height="64" rx="11" fill="${fillC}" stroke="${cCyan}" stroke-width="1.9"/>
+      <text x="10" y="21" fill="${cCyan}" font-size="10.3" font-weight="700">${T.d1a}</text>
+      <text x="10" y="40" fill="${txtMain}" font-size="12.4" font-weight="700">24×28×24 · 128ch</text>
+      <text x="10" y="56" fill="${txtSub}" font-size="10">${T.d1c}</text>
+    </g>
+    <g class="unode ${selectedLayer === 'h64' ? 'sel' : ''}" data-lid="h64" transform="translate(628,82)">
+      <rect class="box" width="174" height="64" rx="11" fill="${fillG}" stroke="${cGreen}" stroke-width="2.2"/>
+      <text x="10" y="21" fill="${cGreen}" font-size="10.3" font-weight="700">${T.h64a}</text>
+      <text x="10" y="40" fill="${txtMain}" font-size="12.4" font-weight="700">48×56×48 · 64ch → 4ch</text>
+      <text x="10" y="56" fill="${txtSub}" font-size="9.8">${T.h64c}</text>
+    </g>
+  `;
+  svg.querySelectorAll('.unode').forEach(n => n.addEventListener('click', () => selectLayer(n.dataset.lid)));
+}
+
+function selectLayer(id) {
+  selectedLayer = id;
+  renderSvgUnet();
+  const d = LAYERS[id];
+  const u = UI[lang];
+  document.getElementById('layerInsp').innerHTML = `
+    <span class="tag ${d.cls}">${d.tag[lang]}</span>
+    <h4>${d.title[lang]}</h4>
+    <p>${d.body[lang]}</p>
+    <div class="kv-row">
+      <div class="kv"><div class="kv-k">${u.kvShape}</div><div class="kv-v">${d.shape[lang]}</div></div>
+      <div class="kv"><div class="kv-k">${u.kvAttn}</div><div class="kv-v">${d.attnCost[lang]}</div></div>
+    </div>
+  `;
+}
+
+const ctxM = document.getElementById('cvMod').getContext('2d');
+function renderModBrain() {
+  const S = 162, cx = 81, cy = 78;
+  const img = ctxM.createImageData(S, S);
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const i = y * S + x;
+      const asymX = (!attnOn && x > cx) ? (x - cx) * 0.78 + 7 * Math.sin(y * 0.09) : (x - cx);
+      const asymY = (!attnOn && x > cx) ? (y - cy) + 11 : (y - cy);
+      const nx = asymX / 45, ny = asymY / 55;
+      const r = Math.hypot(nx, ny);
+      let v = 0;
+      if (modality === 11) {
+        const scalp = Math.exp(-Math.pow((r - 1.17) / 0.08, 2)) * 0.78;
+        const neck = (y > 128 && Math.abs(x - cx) < 32) ? 0.36 : 0;
+        v = Math.max(scalp, neck);
+      }
+      if (r < 0.96) {
+        const cort = Math.exp(-Math.pow((r - 0.85) / 0.10, 2)) * 0.18;
+        const gyri = 0.04 * Math.sin(x * 0.25) * Math.cos(y * 0.22);
+        const wm = 0.36 + cort + gyri;
+        const vl = Math.pow((asymX + 11) / 7.5, 2) + Math.pow((asymY + 2) / 17, 2);
+        const vr = Math.pow((asymX - 11) / 7.5, 2) + Math.pow((asymY + 2) / 17, 2);
+        v = (vl < 1 || vr < 1) ? 0.05 : wm;
+        if (pluginMode !== 'none') {
+          const dL = Math.hypot((x - 55) / 5.2, (y - 65) / 6.2);
+          const lSig = Math.exp(-Math.pow(dL, 2.5));
+          v = Math.min(1, v + (pluginMode === 'lora' ? 0.52 : 0.44) * lSig);
+        }
+      }
+      const g = Math.round(Math.max(0, Math.min(1, v)) * 245);
+      img.data[i * 4] = g; img.data[i * 4 + 1] = g; img.data[i * 4 + 2] = g; img.data[i * 4 + 3] = 255;
+    }
+  }
+  ctxM.putImageData(img, 0, 0);
+  renderSvgUnet();
+
+  if (lang === 'en') {
+    document.getElementById('modTitle').textContent =
+      `m=${modality} (${modality === 31 ? 'Skull-Stripped' : 'Full Head'}) · ${attnOn ? '3D Attn ON' : '❌ Attn MUTED'} · ${pluginMode === 'none' ? 'Base' : (pluginMode === 'cn' ? '+ControlNet' : '+ControlNet+LoRA')}`;
+    let desc = modality === 31
+      ? 'm=31 aligns cleanly with skull-stripped FLAIR cohorts (<0.3% extracranial leakage).'
+      : 'm=11 synthesizes bright scalp, skull, and neck tissue (lock m=31 for skull-stripped tasks).';
+    if (!attnOn) desc += ' Muting Stage 2/3 3D Attention breaks long-range hemispheric symmetry and warps the right ventricle!';
+    if (pluginMode === 'cn') desc += ' ControlNet injects green spatial residuals into Skip bridges, lighting up the target MS lesion.';
+    if (pluginMode === 'lora') desc += ' Attention LoRA (r=16) at Stage 2/3 sharpens fine lesion micro-texture.';
+    document.getElementById('modDesc').textContent = desc;
+  } else {
+    document.getElementById('modTitle').textContent =
+      `m=${modality} (${modality === 31 ? '去颅骨' : '含颅骨'}) · ${attnOn ? '3D Attn 开启' : '❌ Attn 静音'} · ${pluginMode === 'none' ? '纯基座' : (pluginMode === 'cn' ? '+ControlNet' : '+ControlNet+LoRA')}`;
+    let desc = modality === 31
+      ? '实测 m=31 直接对齐去颅骨 FLAIR 队列，颅外泄漏仅 ~0.22%！'
+      : '实测 m=11 会凭空长出高亮头皮、颅骨与颈部（去颅骨任务须锁死 m=31）。';
+    if (!attnOn) desc += ' 关闭 Stage 2/3 3D Attention 后，左右半球失去长程通信，脑室明显歪斜不对称！';
+    if (pluginMode === 'cn') desc += ' 挂载 ControlNet 后，绿色残差注入 Skip 连接，白质病灶精准亮起！';
+    if (pluginMode === 'lora') desc += ' 叠加 Stage 2/3 注意力 LoRA (r=16)，进一步精修病灶微观纹理。';
+    document.getElementById('modDesc').textContent = desc;
+  }
+}
+
+const ctxT = document.getElementById('cvTraj').getContext('2d');
+function renderTraj() {
+  const N = Number(document.getElementById('slSteps').value);
+  document.getElementById('lblSteps').textContent = `${N} ${UI[lang].stepUnit}`;
+  const cw = 560, ch = 220;
+  ctxT.clearRect(0, 0, cw, ch);
+
+  const pStart = [70, 175];
+  const pGoal  = [485, 52];
+
+  ctxT.fillStyle = 'rgba(244,63,94,0.18)';
+  ctxT.beginPath(); ctxT.arc(pStart[0], pStart[1], 24, 0, Math.PI * 2); ctxT.fill();
+  ctxT.fillStyle = 'rgba(52,211,153,0.20)';
+  ctxT.beginPath(); ctxT.arc(pGoal[0], pGoal[1], 24, 0, Math.PI * 2); ctxT.fill();
+
+  ctxT.strokeStyle = 'rgba(56,189,248,0.25)'; ctxT.lineWidth = 2; ctxT.setLineDash([5, 5]);
+  ctxT.beginPath(); ctxT.moveTo(pStart[0], pStart[1]); ctxT.lineTo(pGoal[0], pGoal[1]); ctxT.stroke();
+  ctxT.setLineDash([]);
+
+  const maxStep = Math.max(1, Math.round(N * trajProgress));
+  ctxT.beginPath();
+  let curX = pStart[0], curY = pStart[1];
+  ctxT.moveTo(curX, curY);
+  const pts = [[curX, curY]];
+
+  for (let i = 1; i <= maxStep; i++) {
+    const u = i / N;
+    const s = (1.4 * u) / (1.0 + 0.4 * u);
+    if (trajMode === 'rflow') {
+      curX = pStart[0] + (pGoal[0] - pStart[0]) * s;
+      curY = pStart[1] + (pGoal[1] - pStart[1]) * s - Math.sin(s * Math.PI) * (14 / Math.max(5, N));
+    } else {
+      const bend = Math.sin(u * Math.PI) * 78;
+      const overshoot = (180 / Math.max(5, N)) * u;
+      curX = pStart[0] + (pGoal[0] - pStart[0]) * u - bend * 0.35;
+      curY = pStart[1] + (pGoal[1] - pStart[1]) * u - bend + overshoot;
+    }
+    ctxT.lineTo(curX, curY);
+    pts.push([curX, curY]);
+  }
+  ctxT.strokeStyle = trajMode === 'rflow' ? '#38bdf8' : '#f43f5e';
+  ctxT.lineWidth = 2.8;
+  ctxT.stroke();
+
+  pts.forEach(([x, y], idx) => {
+    if (idx === 0 || idx === pts.length - 1 || idx % Math.max(1, Math.floor(N / 12)) === 0) {
+      ctxT.fillStyle = trajMode === 'rflow' ? '#7dd3fc' : '#fda4af';
+      ctxT.beginPath(); ctxT.arc(x, y, 3.2, 0, Math.PI * 2); ctxT.fill();
+    }
+  });
+
+  const errPx = Math.hypot(curX - pGoal[0], curY - pGoal[1]);
+  ctxT.fillStyle = '#fda4af'; ctxT.font = 'bold 12px system-ui, sans-serif';
+  ctxT.fillText(lang === 'en' ? 'Pure Noise ε (t=1000)' : '纯噪声 ε (t=1000)', 16, 210);
+  ctxT.fillStyle = '#6ee7b7';
+  ctxT.fillText(lang === 'en' ? 'Clean Brain z₀ (t=0)' : '清晰大脑 z₀ (t=0)', 415, 26);
+  ctxT.fillStyle = '#94a3b8'; ctxT.font = '11px ui-monospace, monospace';
+  ctxT.fillText(
+    lang === 'en'
+      ? (trajMode === 'rflow'
+        ? `RFlow Straight Euler (${N} steps) · Drift ≈ ${trajProgress >= 1 ? (errPx * 0.002).toFixed(3) : '...'}`
+        : `Curved DDPM (${N} large steps) · Severe overshoot!`)
+      : (trajMode === 'rflow'
+        ? `RFlow 直线 Euler (${N}步) · 终点偏航 ≈ ${trajProgress >= 1 ? (errPx * 0.002).toFixed(3) : '...'}`
+        : `弯曲 DDPM (${N}步大步长) · 明显过冲偏航!`),
+    18, 24
+  );
+
+  document.getElementById('trajNote').innerHTML = lang === 'en'
+    ? (trajMode === 'rflow'
+      ? `<strong>Why Rectified Flow wins:</strong> Training directly fits constant straight velocity <code>v = z₀ − ε</code>; paired with <code>scale=1.4</code> timestep warp (denser steps at high noise), <strong>30 steps (~1.22 s)</strong> land squarely on the 3D brain manifold.`
+      : `<strong>Curved DDPM bottleneck:</strong> High trajectory curvature causes coarse <code>${N}-step</code> Euler tangents to overshoot, typically requiring 200–1000 steps for stable convergence.`)
+    : (trajMode === 'rflow'
+      ? `<strong>Rectified Flow 优势：</strong>训练目标直接拟合恒定直线速度 <code>v = z₀ − ε</code>，配上 <code>scale=1.4</code> 分辨率时间步畸变，<strong>仅需 30 步（约 1.22 秒）</strong>就能笔直命中 3D 脑流形！`
+      : `<strong>老式弯曲扩散痛点：</strong>轨迹弯折剧烈，压到 <code>${N} 步</code> 时 Euler 切线步步过冲偏离真实大脑分布，往往要跑 200–1000 步才稳。`);
+}
+
+function renderProbes() {
+  const wrap = document.getElementById('probeBars');
+  wrap.innerHTML = '';
+  PROBES.forEach(p => {
+    const el = document.createElement('div');
+    el.className = 'prow' + (p.id === selProbe ? ' active' : '');
+    const pct = Math.min(100, (1 - p.mae / 0.24) * 100);
+    const statTxt = lang === 'en'
+      ? `Lesion MAE=${p.mae.toFixed(4)} · Micro-lesion=${p.clinRet}%`
+      : `病灶 MAE=${p.mae.toFixed(4)} · 微病灶保留=${p.clinRet}%`;
+    el.innerHTML = `
+      <div class="prow-h">
+        <strong>${p.label[lang]}</strong>
+        <span style="font-family:ui-monospace,Consolas,monospace;color:${p.col}">${statTxt}</span>
+      </div>
+      <div class="ptrk"><div class="pfill" style="width:${pct.toFixed(1)}%;background:${p.col}"></div></div>
+    `;
+    el.onclick = () => { selProbe = p.id; renderProbes(); };
+    wrap.appendChild(el);
+  });
+  const cur = PROBES.find(x => x.id === selProbe);
+  document.getElementById('probeDetail').innerHTML = cur.note[lang];
+}
+
+function renderStaticUI() {
+  const u = UI[lang];
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+  document.title = u.pageTitle;
+  document.getElementById('tbBrand').textContent = u.brand;
+  document.getElementById('btnLayout').textContent = deckMode ? u.deckBtn : u.scrollBtn;
+  document.getElementById('btnLayout').classList.toggle('active', deckMode);
+  document.getElementById('h1Title').textContent = u.h1Title;
+  document.getElementById('h1Sub').textContent = u.h1Sub;
+  document.getElementById('h1Badge').textContent = u.h1Badge;
+  document.getElementById('foot1').textContent = u.foot1;
+  document.getElementById('keyHint1').textContent = u.keyHint1;
+
+  const icWrap = document.getElementById('intuitionCards');
+  icWrap.innerHTML = '';
+  u.cards.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'ic';
+    d.style.borderColor = c.col;
+    d.innerHTML = `<div><div class="ic-t" style="color:${c.col}">${c.t}</div><p style="margin-top:6px;">${c.p}</p></div>`;
+    const jb = document.createElement('button');
+    jb.className = 'jump-link';
+    jb.textContent = c.jlbl;
+    jb.onclick = () => showSlide(c.jump, true);
+    d.appendChild(jb);
+    icWrap.appendChild(d);
+  });
+
+  document.getElementById('lab1Title').textContent = u.lab1Title;
+  document.getElementById('lab1Sub').textContent = u.lab1Sub;
+  document.getElementById('lblMod').textContent = u.lblMod;
+  document.getElementById('m31').textContent = u.m31;
+  document.getElementById('m11').textContent = u.m11;
+  document.getElementById('lblAttn').textContent = u.lblAttn;
+  document.getElementById('btnAttn').textContent = attnOn ? u.attnOnBtn : u.attnOffBtn;
+  document.getElementById('btnAttn').className = attnOn ? 'pbtn on-p' : 'pbtn on-r';
+  document.getElementById('lblPlug').textContent = u.lblPlug;
+  document.getElementById('plugNone').textContent = u.plugNone;
+  document.getElementById('plugCn').textContent = u.plugCn;
+  document.getElementById('plugLora').textContent = u.plugLora;
+  document.getElementById('foot2').textContent = u.foot2;
+  document.getElementById('jumpTraj').textContent = u.jumpTraj;
+
+  document.getElementById('s3Title').textContent = u.s3Title;
+  document.getElementById('s3Sub').textContent = u.s3Sub;
+  document.getElementById('lab2Title').textContent = u.lab2Title;
+  document.getElementById('lab2Sub').textContent = u.lab2Sub;
+  document.getElementById('trRflow').textContent = u.trRflow;
+  document.getElementById('trDdpm').textContent = u.trDdpm;
+  document.getElementById('btnRunTraj').textContent = u.btnRun;
+  document.getElementById('lblStepsTxt').textContent = u.lblStepsTxt;
+  document.getElementById('lab3Title').textContent = u.lab3Title;
+  document.getElementById('lab3Sub').textContent = u.lab3Sub;
+  document.getElementById('probeIntro').textContent = u.probeIntro;
+  document.getElementById('foot3').textContent = u.foot3;
+  document.getElementById('jumpBackXray').textContent = u.jumpBackXray;
+
+  document.getElementById('s4Title').textContent = u.s4Title;
+  document.getElementById('s4Sub').textContent = u.s4Sub;
+  document.getElementById('s4Callout').innerHTML = u.s4Callout;
+  document.getElementById('foot4').textContent = u.foot4;
+  document.getElementById('footRight4').textContent = u.footRight4;
+
+  const tbl = document.getElementById('costTable');
+  tbl.innerHTML = `<thead><tr>${u.tableHead.map(h => `<th>${h}</th>`).join('')}</tr></thead>` +
+    `<tbody>${u.tableRows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+
+  renderSlideDots();
+  selectLayer(selectedLayer);
+  renderModBrain();
+  renderTraj();
+  renderProbes();
+}
+
+// Event bindings
+document.getElementById('btnPrevSlide').onclick = () => showSlide(curSlide - 1);
+document.getElementById('btnNextSlide').onclick = () => showSlide(curSlide + 1);
+document.getElementById('btnLayout').onclick = () => {
+  deckMode = !deckMode;
+  document.body.classList.toggle('deck-mode', deckMode);
+  renderStaticUI();
+};
+document.getElementById('btnTheme').onclick = () => {
+  document.body.classList.toggle('light');
+  renderSvgUnet();
+};
+document.getElementById('btnLang').onclick = () => {
+  lang = lang === 'en' ? 'zh' : 'en';
+  renderStaticUI();
+};
+
+document.getElementById('m31').onclick = () => {
+  modality = 31;
+  document.getElementById('m31').className = 'pbtn on-c';
+  document.getElementById('m11').className = 'pbtn';
+  renderModBrain();
+};
+document.getElementById('m11').onclick = () => {
+  modality = 11;
+  document.getElementById('m31').className = 'pbtn';
+  document.getElementById('m11').className = 'pbtn on-r';
+  renderModBrain();
+};
+document.getElementById('btnAttn').onclick = () => {
+  attnOn = !attnOn;
+  renderStaticUI();
+};
+function setPlug(mode) {
+  pluginMode = mode;
+  document.getElementById('plugNone').className = 'pbtn' + (mode === 'none' ? ' on-g' : '');
+  document.getElementById('plugCn').className = 'pbtn' + (mode === 'cn' ? ' on-g' : '');
+  document.getElementById('plugLora').className = 'pbtn' + (mode === 'lora' ? ' on-g' : '');
+  renderModBrain();
+}
+document.getElementById('plugNone').onclick = () => setPlug('none');
+document.getElementById('plugCn').onclick = () => setPlug('cn');
+document.getElementById('plugLora').onclick = () => setPlug('lora');
+
+document.getElementById('trRflow').onclick = () => {
+  trajMode = 'rflow'; trajProgress = 1.0;
+  document.getElementById('trRflow').className = 'pbtn on-c';
+  document.getElementById('trDdpm').className = 'pbtn';
+  renderTraj();
+};
+document.getElementById('trDdpm').onclick = () => {
+  trajMode = 'ddpm'; trajProgress = 1.0;
+  document.getElementById('trRflow').className = 'pbtn';
+  document.getElementById('trDdpm').className = 'pbtn on-r';
+  renderTraj();
+};
+document.getElementById('slSteps').addEventListener('input', () => { trajProgress = 1.0; renderTraj(); });
+document.getElementById('btnRunTraj').onclick = () => {
+  if (trajTimer) { clearInterval(trajTimer); trajTimer = null; }
+  trajProgress = 0.05;
+  renderTraj();
+  trajTimer = setInterval(() => {
+    trajProgress += 0.05;
+    if (trajProgress >= 1.0) { trajProgress = 1.0; clearInterval(trajTimer); trajTimer = null; }
+    renderTraj();
+  }, 55);
+};
+document.getElementById('jumpTraj').onclick = () => showSlide(2, true);
+document.getElementById('jumpBackXray').onclick = () => showSlide(1, true);
+
+window.addEventListener('keydown', e => {
+  if (!deckMode || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'ArrowLeft') showSlide(curSlide - 1);
+  else if (e.key === 'ArrowRight') showSlide(curSlide + 1);
+});
+
+renderStaticUI();
+showSlide(0);
+</script>
+</body>
+</html>
