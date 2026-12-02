@@ -1,0 +1,2664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>diffct · Differentiable CT Operators &amp; Geometry Calibration Playground</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0f1629;
+    --panel-2: #151f38;
+    --surface: #0a1020;
+    --border: #243252;
+    --text: #e6edf7;
+    --text-soft: #cbd5e1;
+    --muted: #8ea1c2;
+    --accent: #f97316;
+    --accent-strong: #ea580c;
+    --cyan: #38bdf8;
+    --green: #34d399;
+    --amber: #f59e0b;
+    --purple: #a78bfa;
+    --red: #f43f5e;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    --svg-bg: linear-gradient(180deg, #090e1c 0%, #0b1326 100%);
+  }
+  body.light {
+    --bg: #f5f4f0;
+    --panel: #ffffff;
+    --panel-2: #eef2f7;
+    --surface: #f8fafc;
+    --border: #d5dce6;
+    --text: #18202c;
+    --text-soft: #334155;
+    --muted: #5b677a;
+    --accent: #ea580c;
+    --accent-strong: #c2410c;
+    --cyan: #0284c7;
+    --green: #059669;
+    --amber: #d97706;
+    --purple: #7c3aed;
+    --red: #e11d48;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --svg-bg: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+    line-height: 1.5;
+  }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 8px 18px; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 10px;
+  }
+  .tb-left, .tb-center, .tb-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .home-link {
+    text-decoration: none; color: var(--muted); font-size: 12.2px; font-weight: 600;
+    padding: 4px 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--panel-2);
+  }
+  .home-link:hover { color: var(--text); border-color: var(--accent); }
+  .cta-link {
+    text-decoration: none; color: #ffffff; font-size: 12.2px; font-weight: 700;
+    padding: 5px 11px; border-radius: 8px; background: linear-gradient(135deg, #ea580c, #c2410c);
+  }
+  .cta-link:hover { filter: brightness(1.08); }
+  .tb-brand { font-weight: 800; font-size: 13.6px; letter-spacing: -0.01em; }
+  .tbtn {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .tbtn:hover { border-color: var(--accent); }
+  .tbtn.active { background: var(--accent-strong); color: #ffffff; border-color: var(--accent-strong); }
+  .slide-dots { display: flex; gap: 5px; align-items: center; }
+  .dot-btn {
+    background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 999px; font-size: 11.8px; font-weight: 700; cursor: pointer;
+  }
+  .dot-btn.active { background: var(--accent-strong); color: #ffffff; border-color: var(--accent-strong); }
+
+  .stage-shell { max-width: 1460px; margin: 0 auto; padding: 16px 20px 36px; }
+  body.deck-mode .stage-shell {
+    min-height: calc(100vh - 52px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 12px 20px 20px;
+  }
+  .slide {
+    width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
+    padding: 18px 22px; box-shadow: var(--shadow); margin-bottom: 18px;
+  }
+  body.deck-mode .slide {
+    display: none; max-width: 1380px; min-height: min(760px, calc(100vh - 102px));
+    margin-bottom: 0; flex-direction: column; justify-content: space-between;
+  }
+  body.deck-mode .slide.current { display: flex; }
+  @media (max-width: 920px) {
+    body.deck-mode .stage-shell { display: block; min-height: auto; }
+    body.deck-mode .slide { display: flex; min-height: auto; margin-bottom: 16px; }
+  }
+  .slide.flash { animation: pulseBorder 0.9s ease; }
+  @keyframes pulseBorder { 0% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: var(--shadow); } }
+
+  .slide-head {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+    gap: 10px; margin-bottom: 12px;
+  }
+  h1 { margin: 0 0 6px; font-size: 24px; }
+  h2 { margin: 0; font-size: 17.5px; font-weight: 800; }
+  h3 { margin: 0 0 6px; font-size: 13.8px; font-weight: 800; }
+  .subtitle { margin: 0; color: var(--muted); font-size: 13.3px; max-width: 880px; }
+  .pill-tag {
+    font-size: 11.4px; color: var(--muted); background: var(--panel-2);
+    border: 1px solid var(--border); border-radius: 999px; padding: 4px 11px; white-space: nowrap;
+  }
+  .hero-banner {
+    background: radial-gradient(960px 260px at 14% -20%, rgba(249,115,22,0.18), transparent 60%),
+                radial-gradient(840px 240px at 86% -12%, rgba(56,189,248,0.16), transparent 55%),
+                var(--surface);
+    border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 12px;
+  }
+  .scope-note {
+    margin-top: 10px; padding: 8px 12px; border-radius: 10px; font-size: 12.2px;
+    background: rgba(249,115,22,0.1); border: 1px solid rgba(249,115,22,0.35); color: var(--text-soft);
+  }
+  .icards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 780px) { .icards { grid-template-columns: 1fr; } }
+  .ic {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 13px;
+    padding: 13px 15px; font-size: 12.8px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  }
+  .ic-t { font-weight: 800; font-size: 13.4px; }
+  .ic p { margin: 0; color: var(--text-soft); }
+  .jump-link {
+    align-self: flex-start; background: transparent; border: 1px solid var(--border);
+    color: var(--accent); font-size: 11.6px; font-weight: 700; padding: 4px 9px; border-radius: 7px; cursor: pointer;
+  }
+  .jump-link:hover { border-color: var(--accent); background: rgba(249,115,22,0.12); }
+
+  /* Controls Bar */
+  .bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 8px 12px; margin-bottom: 12px;
+  }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
+  .pbtn {
+    background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+    padding: 5px 10px; border-radius: 8px; font-size: 11.8px; font-weight: 700; cursor: pointer;
+  }
+  .pbtn:hover { color: var(--text); border-color: var(--accent); }
+  .pbtn.on-o { color: #ffffff; background: var(--accent-strong); border-color: var(--accent-strong); }
+  .pbtn.on-c { color: #ffffff; background: #0284c7; border-color: #0284c7; }
+  .pbtn.on-g { color: #ffffff; background: #059669; border-color: #059669; }
+  .pbtn.on-p { color: #ffffff; background: #7c3aed; border-color: #7c3aed; }
+  .pbtn.on-r { background: rgba(244,63,94,0.16); color: var(--red); border-color: var(--red); }
+
+  .sub-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px;
+  }
+  .lab-grid-3 {
+    display: grid; grid-template-columns: minmax(250px, 1fr) minmax(250px, 1fr) minmax(270px, 1.05fr);
+    gap: 13px; align-items: start;
+  }
+  @media (max-width: 1060px) { .lab-grid-3 { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 720px) { .lab-grid-3 { grid-template-columns: 1fr; } }
+
+  .lab-grid-2 {
+    display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; align-items: start;
+  }
+  @media (max-width: 980px) { .lab-grid-2 { grid-template-columns: 1fr; } }
+
+  .cv-frame { position: relative; max-width: 300px; margin: 8px auto 0; }
+  canvas.med {
+    width: 100%; aspect-ratio: 1 / 1; border-radius: 12px; border: 1.5px solid #2b3e66;
+    background: #03060d; display: block; touch-action: none; image-rendering: pixelated;
+  }
+  canvas.wide-med {
+    width: 100%; height: 220px; border-radius: 12px; border: 1.5px solid #2b3e66;
+    background: #03060d; display: block;
+  }
+  canvas#cvPhantom { cursor: crosshair; }
+  canvas#cvTraj3D { cursor: grab; image-rendering: auto; }
+  canvas#cvTraj3D:active { cursor: grabbing; }
+
+  .brush-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .swatch-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--panel); color: var(--text-soft); border: 1px solid var(--border);
+    padding: 4px 8px; border-radius: 7px; font-size: 11.4px; font-weight: 700; cursor: pointer;
+  }
+  .swatch-btn.active { border-color: var(--accent); background: rgba(249,115,22,0.14); color: var(--text); }
+  .sw-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  .eq-mini {
+    background: #090e1c; color: #e2e8f0; border: 1px solid #243252; border-radius: 10px;
+    padding: 8px 11px; font-family: ui-monospace, Consolas, monospace; font-size: 11.4px;
+    line-height: 1.5; margin-top: 8px; overflow-x: auto;
+  }
+  .metric-strip {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 8px;
+  }
+  .m-box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 6px 8px;
+  }
+  .m-lbl { font-size: 10.6px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+  .m-val { font-size: 13.8px; font-weight: 800; font-family: ui-monospace, Consolas, monospace; margin-top: 2px; }
+
+  .slider-row {
+    display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center;
+    margin-top: 8px; font-size: 12px;
+  }
+  .slider-row input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+  /* Architecture SVG */
+  .svg-wrap {
+    background: var(--svg-bg); border: 1px solid var(--border); border-radius: 14px;
+    padding: 10px; overflow-x: auto;
+  }
+  .svg-node { cursor: pointer; transition: opacity 0.2s ease, transform 0.2s ease; }
+  .svg-node.dim { opacity: 0.28; }
+  .svg-node rect { transition: stroke-width 0.15s ease, filter 0.15s ease; }
+  .svg-node:hover rect { filter: brightness(1.15); }
+  .svg-node.sel rect { stroke-width: 2.8; }
+  .svg-edge { transition: opacity 0.2s ease, stroke-width 0.2s ease; }
+  .svg-edge.dim { opacity: 0.18; }
+  .svg-txt { fill: #e6edf7; font-family: inherit; }
+  .svg-sub { fill: #94a3b8; font-family: ui-monospace, Consolas, monospace; }
+  body.light .svg-txt { fill: #18202c; }
+  body.light .svg-sub { fill: #475569; }
+  body.light .svg-node rect { fill: #ffffff; }
+
+  .legend-row { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11.6px; color: var(--muted); margin-top: 8px; }
+  .leg-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 4px; vertical-align: -1px; }
+
+  .insp-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 13px 15px;
+    font-size: 12.6px;
+  }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  }
+  .b-blue { background: rgba(56,189,248,0.16); color: var(--cyan); border: 1px solid rgba(56,189,248,0.4); }
+  .b-green { background: rgba(52,211,153,0.16); color: var(--green); border: 1px solid rgba(52,211,153,0.4); }
+  .b-purple { background: rgba(167,139,250,0.16); color: var(--purple); border: 1px solid rgba(167,139,250,0.4); }
+  .b-orange { background: rgba(249,115,22,0.16); color: var(--accent); border: 1px solid rgba(249,115,22,0.4); }
+
+  .kv-list { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .kv-list li {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px;
+  }
+  .kv-k { font-size: 10.8px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+  .kv-v { font-size: 12.2px; color: var(--text-soft); margin-top: 2px; word-break: break-word; }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 11.6px; }
+
+  /* Tables */
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--panel-2); color: var(--text); font-weight: 800; font-size: 11.4px; }
+  tr:last-child td { border-bottom: none; }
+  td { color: var(--text-soft); }
+
+  .slide-foot {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+    font-size: 11.8px; color: var(--muted); flex-wrap: wrap;
+  }
+  .hint-pill {
+    font-size: 11.4px; color: var(--muted); background: var(--panel-2);
+    border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px;
+  }
+</style>
+</head>
+<body class="deck-mode">
+
+<header class="topbar">
+  <div class="tb-left">
+    <a class="home-link" href="../index.html" id="lnkHome">← musetee.org</a>
+    <span class="tb-brand" id="brandTitle">diffct · Differentiable CT Lab</span>
+    <a class="cta-link" href="https://github.com/sypsyp97/diffct" target="_blank" rel="noopener" id="lnkRepo">GitHub · sypsyp97/diffct ↗</a>
+    <a class="home-link" href="https://sypsyp97.github.io/diffct/" target="_blank" rel="noopener" id="lnkDocs">Docs ↗</a>
+    <a class="home-link" href="https://doi.org/10.20944/preprints202605.1446.v2" target="_blank" rel="noopener" id="lnkPaper">Paper (2026) ↗</a>
+  </div>
+  <div class="tb-center slide-dots" id="slideDots">
+    <button class="dot-btn active" data-slide="0" id="dot0">1 · Overview</button>
+    <button class="dot-btn" data-slide="1" id="dot1">2 · Siddon &amp; Solvers</button>
+    <button class="dot-btn" data-slide="2" id="dot2">3 · Blueprint &amp; 3D Orbits</button>
+    <button class="dot-btn" data-slide="3" id="dot3">4 · Geometry Calibration</button>
+    <button class="dot-btn" data-slide="4" id="dot4">5 · Multi-GPU &amp; Reference</button>
+  </div>
+  <div class="tb-right">
+    <button class="tbtn" id="btnPrev" title="Previous slide (Left arrow)">←</button>
+    <button class="tbtn" id="btnNext" title="Next slide (Right arrow)">→</button>
+    <button class="tbtn active" id="btnViewMode">16:9 Deck</button>
+    <button class="tbtn" id="btnTheme">Light</button>
+    <button class="tbtn" id="btnLang">中文</button>
+  </div>
+</header>
+
+<main class="stage-shell">
+
+  <!-- ==================== SLIDE 1: OVERVIEW ==================== -->
+  <section class="slide current" data-slide="0" id="slide0">
+    <div>
+      <div class="slide-head">
+        <div>
+          <h1 id="s0Title">diffct v2.5.3 · Differentiable CT Operators &amp; Geometry Calibration</h1>
+          <p class="subtitle" id="s0Sub">Interactive mechanism workbench for Yipeng Sun et al.'s open-source PyTorch + CUDA CT reconstruction library (Apache-2.0): exact Siddon adjoints, arbitrary per-view trajectories, first-order geometry gradients, analytical/iterative solvers, and TLA+-verified multi-GPU execution.</p>
+        </div>
+        <span class="pill-tag" id="s0Badge">Independent Study Note · Apache-2.0 · FAU</span>
+      </div>
+
+      <div class="hero-banner">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;">
+          <div style="max-width:900px;">
+            <div style="font-weight:800;font-size:15px;margin-bottom:4px;" id="heroHead">Why diffct is different from classic CT toolboxes</div>
+            <div style="font-size:13px;color:var(--text-soft);" id="heroBody">
+              Classic toolboxes hardcode circular orbits, approximate mismatched adjoints, or freeze scanner geometry. <strong>diffct</strong> unifies circular, helical, saddle, curved-detector, and measured clinical flying-focal-spot scans into one per-view tensor contract — with an <strong>exact cell-constant Siddon adjoint</strong>, <strong>analytical geometry VJP</strong> for scanner calibration, and <strong>multi-node scaling</strong> verified in TLA+.
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <span class="badge b-orange" id="statAdjoint">Adjoint err: 3.0×10⁻⁸ (FP32)</span>
+            <span class="badge b-blue" id="statScale">8×A100 512³: 6.9× forward</span>
+            <span class="badge b-green" id="statTla">8 TLA+ Protocol Specs</span>
+          </div>
+        </div>
+        <div class="scope-note" id="scopeNote">
+          <strong>Attribution &amp; Simulation Scope:</strong> <code>diffct</code> is authored by Yipeng Sun, Linda-Sophie Schneider, Chengze Ye, and Andreas Maier (<code>sypsyp97/diffct</code>, not my own library). Slides 2 &amp; 4 run genuine 2D cell-constant Siddon ray-tracing, Kak–Slaney FFT ramp filtering, CGLS/TV solvers, and face-crossing geometry VJP live in your browser at 48×48 / 40×40 resolution; Slide 5 benchmarks are verbatim from <code>docs/assets/scaling.json</code>.
+        </div>
+      </div>
+
+      <div class="icards">
+        <div class="ic">
+          <div>
+            <div class="ic-t" id="ic1T">1 · Exact Matched Siddon Adjoint (A &amp; Aᵀ) + Solvers</div>
+            <p id="ic1P">Forward projection integrates piecewise-constant pixels; backprojection traverses the exact same ray chords so &lt;Ax, y&gt; = &lt;x, Aᵀy&gt; holds to machine precision — enabling stable CGLS, SIRT, TV, and PyTorch autograd (including Hessian-vector products).</p>
+          </div>
+          <button class="jump-link" data-jump="1" id="ic1Btn">Paint &amp; Reconstruct Live →</button>
+        </div>
+
+        <div class="ic">
+          <div>
+            <div class="ic-t" id="ic2T">2 · Arbitrary Per-View Trajectories &amp; Curved Detectors</div>
+            <p id="ic2P">Every view specifies its own <code>(src, det_center, det_u, det_v)</code> tensors plus optional <code>ParameterizedSurface</code> offsets. Circular, helical, saddle, and GE/Siemens clinical flying-focal-spot cylindrical detectors share one operator with zero rebinning.</p>
+          </div>
+          <button class="jump-link" data-jump="2" id="ic2Btn">Explore Blueprint &amp; 3D Orbits →</button>
+        </div>
+
+        <div class="ic">
+          <div>
+            <div class="ic-t" id="ic3T">3 · First-Order Geometry Gradients (Differentiable Calibration)</div>
+            <p id="ic3P">By differentiating Siddon cell-face crossings (<code>∂τ/∂A = (τ−1)/D</code>, <code>∂τ/∂B = −τ/D</code>), <code>geometry_vjp.py</code> backpropagates sinogram loss directly into source &amp; detector poses — healing misaligned scans that produce double-edge ghosts.</p>
+          </div>
+          <button class="jump-link" data-jump="3" id="ic3Btn">Break &amp; Heal Calibration →</button>
+        </div>
+
+        <div class="ic">
+          <div>
+            <div class="ic-t" id="ic4T">4 · Multi-GPU Partitioning &amp; TLA+-Verified Runtime</div>
+            <p id="ic4P">Automatic spatial/view chunking, disk-backed CGLS (<code>NpyStore</code>), and <code>views / space / hybrid</code> multi-node execution scale 512³ cone-beam scans to 8×A100 (81.6 ms forward) with 8 formally model-checked TLA+ execution protocols.</p>
+          </div>
+          <button class="jump-link" data-jump="4" id="ic4Btn">Inspect Scaling &amp; Module Table →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-foot">
+      <span id="s0FootL">Source audited: sypsyp97/diffct v2.5.3 (Apache-2.0) · Technical report: Preprints 202605.1446.v2</span>
+      <span class="hint-pill" id="s0FootR">Use ← / → keys or top tabs to step through labs</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 2: SIDDON + RECONSTRUCTION LAB ==================== -->
+  <section class="slide" data-slide="1" id="slide1">
+    <div>
+      <div class="slide-head">
+        <div>
+          <h2 id="s1Title">Live Siddon Projector, Exact Adjoint &amp; Reconstruction Bench</h2>
+          <p class="subtitle" id="s1Sub">Paint anatomy on the phantom, flip beam geometry or view sparsity, and compare raw adjoint Aᵀy (not an inverse!) against Kak–Slaney FBP, CGLS, and TV-regularized solvers running live in JS.</p>
+        </div>
+        <span class="pill-tag mono" id="s1Badge">48×48 grid · exact Siddon · float64 live</span>
+      </div>
+
+      <div class="bar">
+        <div class="btn-group">
+          <span style="font-weight:700;color:var(--muted);" id="lblBeam">Beam:</span>
+          <button class="pbtn on-o" data-beam="parallel" id="btnBeamPar">Parallel 2D</button>
+          <button class="pbtn" data-beam="fan" id="btnBeamFan">Fan-Beam 2D</button>
+          <span style="font-weight:700;color:var(--muted);margin-left:6px;" id="lblScan">Views:</span>
+          <button class="pbtn on-c" data-scan="full" id="btnScanFull">Full (48)</button>
+          <button class="pbtn" data-scan="sparse" id="btnScanSparse">Sparse (12)</button>
+          <button class="pbtn" data-scan="limited" id="btnScanLim">Limited (110°)</button>
+        </div>
+        <div class="btn-group">
+          <span style="font-weight:700;color:var(--muted);" id="lblMethod">Solver:</span>
+          <button class="pbtn" data-method="raw" id="btnM_raw">Aᵀy (Raw Adjoint)</button>
+          <button class="pbtn on-o" data-method="fbp-ramlak" id="btnM_ramlak">FBP · Ram-Lak</button>
+          <button class="pbtn" data-method="fbp-hann" id="btnM_hann">FBP · Hann</button>
+          <button class="pbtn" data-method="cgls" id="btnM_cgls">CGLS (Exact Aᵀ)</button>
+          <button class="pbtn" data-method="tv" id="btnM_tv">TV-Reg (Adam)</button>
+        </div>
+      </div>
+
+      <div class="lab-grid-3">
+        <!-- Col 1: Paintable Phantom -->
+        <div class="sub-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <h3 id="c1Head">1. Paintable CT Phantom x</h3>
+            <div class="btn-group">
+              <button class="pbtn" id="btnPreShepp">Shepp-Logan</button>
+              <button class="pbtn" id="btnPreAbd">Abdomen</button>
+              <button class="pbtn" id="btnPreClear">Clear</button>
+            </div>
+          </div>
+          <div class="cv-frame">
+            <canvas class="med" id="cvPhantom" width="240" height="240"></canvas>
+          </div>
+          <div class="brush-row" id="brushRow">
+            <button class="swatch-btn active" data-val="1.0" id="brBone"><span class="sw-dot" style="background:#f8fafc;"></span><span id="brBoneT">Bone (1.0)</span></button>
+            <button class="swatch-btn" data-val="0.52" id="brSoft"><span class="sw-dot" style="background:#94a3b8;"></span><span id="brSoftT">Tissue (0.5)</span></button>
+            <button class="swatch-btn" data-val="0.24" id="brLesion"><span class="sw-dot" style="background:#475569;"></span><span id="brLesionT">Lesion (0.24)</span></button>
+            <button class="swatch-btn" data-val="0.0" id="brAir"><span class="sw-dot" style="background:#0f172a;border:1px solid #64748b;"></span><span id="brAirT">Air (0.0)</span></button>
+          </div>
+          <div class="slider-row">
+            <span id="lblInspectView">Inspect ray geometry at view #</span>
+            <span class="mono" id="valInspectView">0 / 48 (0°)</span>
+            <input type="range" id="rngInspectView" min="0" max="47" value="6">
+          </div>
+        </div>
+
+        <!-- Col 2: Live Sinogram + Adjoint Proof -->
+        <div class="sub-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h3 id="c2Head">2. Live Siddon Sinogram y = Ax</h3>
+            <span class="mono" style="font-size:11px;color:var(--cyan);" id="sinoShape">(48, 64)</span>
+          </div>
+          <div class="cv-frame">
+            <canvas class="med" id="cvSino" width="240" height="240"></canvas>
+          </div>
+          <div class="eq-mini" id="siddonEq">
+            p = s·|D|·Σ f_k (τ_{k+1} − τ_k)<br>
+            &lt;Ax, y&gt; vs &lt;x, Aᵀy&gt; exact chord pairing
+          </div>
+          <div class="metric-strip">
+            <div class="m-box">
+              <div class="m-lbl" id="lblAdjErr">Browser Adjoint Err</div>
+              <div class="m-val" style="color:var(--green);" id="valAdjErr">1.1e-15</div>
+            </div>
+            <div class="m-box">
+              <div class="m-lbl" id="lblCudaAdj">512³ CUDA FP32</div>
+              <div class="m-val" style="color:var(--cyan);">3.03e-8</div>
+            </div>
+            <div class="m-box">
+              <div class="m-lbl" id="lblRayCount">Active Rays</div>
+              <div class="m-val" id="valRayCount">3,072</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Col 3: Reconstruction + Error Toggle + Iteration Control -->
+        <div class="sub-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <h3 id="c3Head">3. Reconstruction x̂</h3>
+            <div class="btn-group">
+              <button class="pbtn" id="btnToggleDiff">|x̂ − x| Diff</button>
+              <button class="pbtn on-g" id="btnIterRun" style="display:none;">▶ Run 25 iters</button>
+            </div>
+          </div>
+          <div class="cv-frame">
+            <canvas class="med" id="cvRecon" width="240" height="240"></canvas>
+          </div>
+          <div class="metric-strip">
+            <div class="m-box">
+              <div class="m-lbl">PSNR</div>
+              <div class="m-val" style="color:var(--accent);" id="valPsnr">-- dB</div>
+            </div>
+            <div class="m-box">
+              <div class="m-lbl" id="lblRelRes">Sinogram Res</div>
+              <div class="m-val" id="valRelRes">--</div>
+            </div>
+            <div class="m-box">
+              <div class="m-lbl" id="lblIter">Iterations</div>
+              <div class="m-val" id="valIter">Analytical</div>
+            </div>
+          </div>
+          <div style="margin-top:8px;font-size:12px;color:var(--text-soft);background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:7px 9px;" id="reconExplain">
+            <strong>FBP · Ram-Lak:</strong> Applies Kak–Slaney discrete ramp kernel (<code>h[0]=π/2</code>, <code>h[odd]=-2/(πk²)</code>) with 2× zero-padding before weighted backprojection. Switch to <strong>Sparse (12)</strong> to watch streaks appear, then switch to <strong>CGLS</strong> or <strong>TV-Reg</strong>!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-foot">
+      <span id="s1FootL">Code refs: <code>diffct/kernels/parallel_beam.py:32</code> · <code>diffct/analytical.py:321</code> · <code>diffct/solvers.py:135,253</code></span>
+      <span class="hint-pill" id="s1FootR">Tip: Try Sparse (12) + Aᵀy vs Ram-Lak vs TV-Reg</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 3: ARCHITECTURE BLUEPRINT + 3D ORBITS ==================== -->
+  <section class="slide" data-slide="2" id="slide2">
+    <div>
+      <div class="slide-head">
+        <div>
+          <h2 id="s2Title">Clickable Architecture Blueprint &amp; Per-View 3D Trajectory Viewer</h2>
+          <p class="subtitle" id="s2Sub">Click any module in the diffct v2.5.3 dataflow to inspect its tensor contract, ownership, and exact file/line; switch execution modes or orbit the 3D scanner on the right.</p>
+        </div>
+        <span class="pill-tag" id="s2Badge">Interactive Architecture · 3-Color Ownership</span>
+      </div>
+
+      <div class="bar">
+        <div class="btn-group">
+          <span style="font-weight:700;color:var(--muted);" id="lblFlowMode">Highlight Path:</span>
+          <button class="pbtn on-o" data-flow="all" id="btnFlowAll">Full Stack</button>
+          <button class="pbtn" data-flow="autograd" id="btnFlowAuto">Forward / Adjoint Autograd</button>
+          <button class="pbtn" data-flow="geomvjp" id="btnFlowVjp">Geometry Calibration (VJP)</button>
+          <button class="pbtn" data-flow="analytical" id="btnFlowAna">Differentiable FBP / FDK</button>
+          <button class="pbtn" data-flow="dist" id="btnFlowDist">Multi-GPU / Disk Scale</button>
+        </div>
+        <div class="btn-group">
+          <span style="font-weight:700;color:var(--muted);" id="lblOrbit">3D Orbit:</span>
+          <button class="pbtn on-c" data-orbit="circular" id="btnOrbCirc">Circular</button>
+          <button class="pbtn" data-orbit="helical" id="btnOrbHelix">Helical + FFS</button>
+          <button class="pbtn" data-orbit="saddle" id="btnOrbSaddle">Saddle</button>
+          <button class="pbtn" id="btnToggleCurved">Flat Detector</button>
+        </div>
+      </div>
+
+      <div class="lab-grid-2">
+        <!-- Left: Clickable SVG Blueprint -->
+        <div>
+          <div class="svg-wrap">
+            <svg id="archSvg" viewBox="0 0 760 390" width="100%" style="display:block;min-width:560px;">
+              <defs>
+                <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+                </marker>
+                <marker id="arrO" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#f97316"/>
+                </marker>
+              </defs>
+
+              <!-- Edges -->
+              <g id="svgEdges">
+                <path class="svg-edge" data-flows="all,autograd,geomvjp,analytical,dist" d="M 165 62 L 210 62" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                <path class="svg-edge" data-flows="all,autograd,geomvjp,analytical,dist" d="M 380 62 L 420 62" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                <path class="svg-edge" data-flows="all,autograd,geomvjp,dist" d="M 495 94 L 495 135" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                <path class="svg-edge" data-flows="all,autograd,geomvjp,dist" d="M 295 94 L 295 135" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                <path class="svg-edge" data-flows="all,autograd,dist" d="M 420 170 L 380 170" stroke="#f97316" stroke-width="2" fill="none" marker-end="url(#arrO)"/>
+                <path class="svg-edge" data-flows="all,geomvjp" d="M 495 204 L 495 245" stroke="#f97316" stroke-width="2" stroke-dasharray="5,3" fill="none" marker-end="url(#arrO)"/>
+                <path class="svg-edge" data-flows="all,geomvjp" d="M 410 278 C 350 278, 320 245, 295 94" stroke="#f97316" stroke-width="2" stroke-dasharray="5,3" fill="none" marker-end="url(#arrO)"/>
+                <path class="svg-edge" data-flows="all,analytical" d="M 580 62 L 605 62 L 605 155" stroke="#a78bfa" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                <path class="svg-edge" data-flows="all,autograd,dist" d="M 295 204 L 295 245" stroke="#34d399" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                <path class="svg-edge" data-flows="all,dist" d="M 165 170 L 210 170" stroke="#38bdf8" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                <path class="svg-edge" data-flows="all,dist" d="M 165 278 L 210 278" stroke="#34d399" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                <path class="svg-edge" data-flows="all,autograd,analytical,dist" d="M 605 230 L 605 245" stroke="#a78bfa" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+              </g>
+
+              <!-- Row 1: Inputs & Geometry -->
+              <g class="svg-node" data-node="clinical" data-flows="all,autograd,geomvjp,analytical,dist">
+                <rect x="18" y="28" width="147" height="68" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
+                <text class="svg-txt" x="91" y="52" text-anchor="middle" font-size="12" font-weight="800">🔵 Clinical / Data</text>
+                <text class="svg-sub" x="91" y="70" text-anchor="middle" font-size="10">DICOM-CT-PD · Mayo</text>
+                <text class="svg-sub" x="91" y="84" text-anchor="middle" font-size="9.5">clinical.py · mayo.py</text>
+              </g>
+
+              <g class="svg-node sel" data-node="geometry" data-flows="all,autograd,geomvjp,analytical,dist">
+                <rect x="210" y="28" width="170" height="68" rx="10" fill="#0f172a" stroke="#34d399" stroke-width="1.8"/>
+                <text class="svg-txt" x="295" y="52" text-anchor="middle" font-size="12" font-weight="800">🟢 Per-View Geometry</text>
+                <text class="svg-sub" x="295" y="70" text-anchor="middle" font-size="10">(src, det, u, v) + Surface</text>
+                <text class="svg-sub" x="295" y="84" text-anchor="middle" font-size="9.5">geometry.py · surfaces.py</text>
+              </g>
+
+              <g class="svg-node" data-node="projector" data-flows="all,autograd,geomvjp,analytical,dist">
+                <rect x="420" y="28" width="160" height="68" rx="10" fill="#0f172a" stroke="#34d399" stroke-width="1.8"/>
+                <text class="svg-txt" x="500" y="52" text-anchor="middle" font-size="12" font-weight="800">🟢 Projector API</text>
+                <text class="svg-sub" x="500" y="70" text-anchor="middle" font-size="10">project() / backproject()</text>
+                <text class="svg-sub" x="500" y="84" text-anchor="middle" font-size="9.5">operators.py:344</text>
+              </g>
+
+              <!-- Row 2: Execution, Kernels & Analytical -->
+              <g class="svg-node" data-node="backends" data-flows="all,autograd,dist">
+                <rect x="18" y="136" width="147" height="68" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
+                <text class="svg-txt" x="91" y="160" text-anchor="middle" font-size="12" font-weight="800">🔵 Runtime Backends</text>
+                <text class="svg-sub" x="91" y="178" text-anchor="middle" font-size="10">CUDA · Torch · MPS · CPU</text>
+                <text class="svg-sub" x="91" y="192" text-anchor="middle" font-size="9.5">backends.py:107</text>
+              </g>
+
+              <g class="svg-node" data-node="siddon" data-flows="all,autograd,dist">
+                <rect x="210" y="136" width="170" height="68" rx="10" fill="#0f172a" stroke="#34d399" stroke-width="1.8"/>
+                <text class="svg-txt" x="295" y="160" text-anchor="middle" font-size="12" font-weight="800">🟢 Matched Siddon</text>
+                <text class="svg-sub" x="295" y="178" text-anchor="middle" font-size="10">A &amp; Aᵀ + HVP Autograd</text>
+                <text class="svg-sub" x="295" y="192" text-anchor="middle" font-size="9.5">kernels/*_beam.py</text>
+              </g>
+
+              <g class="svg-node" data-node="autograd" data-flows="all,autograd,geomvjp,dist">
+                <rect x="420" y="136" width="145" height="68" rx="10" fill="#0f172a" stroke="#34d399" stroke-width="1.8"/>
+                <text class="svg-txt" x="492" y="160" text-anchor="middle" font-size="12" font-weight="800">🟢 Autograd Bridge</text>
+                <text class="svg-sub" x="492" y="178" text-anchor="middle" font-size="10">Custom Torch Functions</text>
+                <text class="svg-sub" x="492" y="192" text-anchor="middle" font-size="9.5">projectors.py:286</text>
+              </g>
+
+              <g class="svg-node" data-node="analytical" data-flows="all,analytical">
+                <rect x="590" y="155" width="152" height="74" rx="10" fill="#0f172a" stroke="#a78bfa" stroke-width="1.8"/>
+                <text class="svg-txt" x="666" y="179" text-anchor="middle" font-size="12" font-weight="800">🟣 Analytical FBP/FDK</text>
+                <text class="svg-sub" x="666" y="197" text-anchor="middle" font-size="10">Ram-Lak · Parker · Helical</text>
+                <text class="svg-sub" x="666" y="212" text-anchor="middle" font-size="9.5">analytical.py · recon.py</text>
+              </g>
+
+              <!-- Row 3: Distributed/TLA+, Solvers, Geometry VJP -->
+              <g class="svg-node" data-node="dist" data-flows="all,dist">
+                <rect x="18" y="246" width="147" height="76" rx="10" fill="#0f172a" stroke="#34d399" stroke-width="1.8"/>
+                <text class="svg-txt" x="91" y="270" text-anchor="middle" font-size="12" font-weight="800">🟢 Scale &amp; TLA+</text>
+                <text class="svg-sub" x="91" y="288" text-anchor="middle" font-size="10">Chunking · NCCL · NpyStore</text>
+                <text class="svg-sub" x="91" y="303" text-anchor="middle" font-size="9.5">distribution.py · formal/tla</text>
+              </g>
+
+              <g class="svg-node" data-node="solvers" data-flows="all,autograd,dist">
+                <rect x="210" y="246" width="170" height="76" rx="10" fill="#0f172a" stroke="#a78bfa" stroke-width="1.8"/>
+                <text class="svg-txt" x="295" y="270" text-anchor="middle" font-size="12" font-weight="800">🟣 Iterative Solvers</text>
+                <text class="svg-sub" x="295" y="288" text-anchor="middle" font-size="10">CGLS · SIRT · TV-Adam</text>
+                <text class="svg-sub" x="295" y="303" text-anchor="middle" font-size="9.5">solvers.py:135,205,253</text>
+              </g>
+
+              <g class="svg-node" data-node="geomvjp" data-flows="all,geomvjp">
+                <rect x="410" y="246" width="165" height="76" rx="10" fill="#0f172a" stroke="#f97316" stroke-width="2"/>
+                <text class="svg-txt" x="492" y="270" text-anchor="middle" font-size="12" font-weight="800">🟢 Geometry VJP</text>
+                <text class="svg-sub" x="492" y="288" text-anchor="middle" font-size="10">∂L/∂src, ∂L/∂det, ∂L/∂surf</text>
+                <text class="svg-sub" x="492" y="303" text-anchor="middle" font-size="9.5">kernels/geometry_vjp.py</text>
+              </g>
+
+              <g class="svg-node" data-node="learned" data-flows="all,analytical,autograd">
+                <rect x="590" y="246" width="152" height="76" rx="10" fill="#0f172a" stroke="#a78bfa" stroke-width="1.8"/>
+                <text class="svg-txt" x="666" y="270" text-anchor="middle" font-size="12" font-weight="800">🟣 Learned / Hybrid</text>
+                <text class="svg-sub" x="666" y="288" text-anchor="middle" font-size="10">Trainable Filter &amp; Weights</text>
+                <text class="svg-sub" x="666" y="303" text-anchor="middle" font-size="9.5">unrolled / DL pipelines</text>
+              </g>
+
+              <!-- Caption -->
+              <text class="svg-sub" x="18" y="365" font-size="10.5">Click any block to inspect tensor contract, ownership &amp; source lines · Orange dashed loop = Geometry VJP calibration path</text>
+            </svg>
+          </div>
+          <div class="legend-row" id="archLegend">
+            <span><span class="leg-dot" style="background:#38bdf8;"></span><span id="legB">External / Foundation (PyTorch, CUDA, DICOM)</span></span>
+            <span><span class="leg-dot" style="background:#34d399;"></span><span id="legG">diffct Core Operators, Geometry VJP &amp; Runtime</span></span>
+            <span><span class="leg-dot" style="background:#a78bfa;"></span><span id="legP">Analytical &amp; Iterative Reconstruction Layer</span></span>
+          </div>
+        </div>
+
+        <!-- Right: Module Inspector + 3D Orbit Mini-Lab -->
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="insp-card" id="inspCard">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <h3 id="inspTitle" style="margin:0;">Per-View Geometry &amp; Surfaces</h3>
+              <span class="badge b-green" id="inspOwner">diffct Core</span>
+            </div>
+            <p id="inspDesc" style="margin:6px 0 0;color:var(--text-soft);"></p>
+            <ul class="kv-list">
+              <li>
+                <div class="kv-k" id="kvLblIO">Tensor Contract</div>
+                <div class="kv-v mono" id="inspIO"></div>
+              </li>
+              <li>
+                <div class="kv-k" id="kvLblWhy">Design Rationale</div>
+                <div class="kv-v" id="inspWhy"></div>
+              </li>
+              <li>
+                <div class="kv-k" id="kvLblSrc">Verified Source</div>
+                <div class="kv-v mono" id="inspSrc"></div>
+              </li>
+            </ul>
+          </div>
+
+          <div class="sub-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <h3 id="trajHead">3D Per-View Trajectory &amp; Detector Preview</h3>
+              <span class="mono" style="font-size:11px;color:var(--accent);" id="trajMeta">Circular · Flat</span>
+            </div>
+            <canvas class="wide-med" id="cvTraj3D" width="460" height="220"></canvas>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:11.6px;color:var(--muted);">
+              <span id="trajHint">Drag canvas to orbit · orange = source S(i), cyan = detector D(i)</span>
+              <button class="pbtn" id="btnTrajPlay">⏸ Pause</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-foot">
+      <span id="s2FootL">Code refs: <code>diffct/geometry.py:142,340,513</code> · <code>diffct/surfaces.py:18</code> · <code>diffct/clinical.py:69</code></span>
+      <span class="hint-pill" id="s2FootR">Toggle "Helical + FFS" &amp; "Curved Detector" to see clinical GE/Siemens geometry</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 4: GEOMETRY CALIBRATION SANDBOX ==================== -->
+  <section class="slide" data-slide="3" id="slide3">
+    <div>
+      <div class="slide-head">
+        <div>
+          <h2 id="s3Title">Differentiable Geometry Calibration (Exact Siddon Face-Crossing VJP)</h2>
+          <p class="subtitle" id="s3Sub">Inject detector offset &amp; angular jitter to break calibration and watch double-edge ghosting appear. Mute geometry gradients (standard CT) vs enable diffct VJP to watch scanner poses snap back into alignment!</p>
+        </div>
+        <span class="pill-tag mono" id="s3Badge">geometry_vjp.py · ∂τ/∂A = (τ−1)/D · ∂τ/∂B = −τ/D</span>
+      </div>
+
+      <div class="bar">
+        <div class="btn-group">
+          <span style="font-weight:700;color:var(--muted);" id="lblCalMode">Gradient Switch:</span>
+          <button class="pbtn on-r" id="btnCalMute">🔇 Freeze Geometry (Standard CT)</button>
+          <button class="pbtn on-o" id="btnCalEnable">⚡ Optimize Geometry via VJP (diffct)</button>
+        </div>
+        <div class="btn-group">
+          <button class="pbtn on-g" id="btnCalRun">▶ Run Calibration</button>
+          <button class="pbtn" id="btnCalStep">+1 Step</button>
+          <button class="pbtn" id="btnCalReset">Reset Misalignment</button>
+        </div>
+      </div>
+
+      <div class="lab-grid-3">
+        <!-- Col 1: Controls + Formula + Corrupted/Calibrated Recon -->
+        <div class="sub-card">
+          <h3 id="calC1H">1. Live Reconstructed CT Slice</h3>
+          <div class="cv-frame">
+            <canvas class="med" id="cvCalRecon" width="240" height="240"></canvas>
+          </div>
+          <div class="slider-row">
+            <span id="lblErrU">Injected Detector Shift Δu (px)</span>
+            <span class="mono" id="valErrU">+2.4 px</span>
+            <input type="range" id="rngErrU" min="-3.0" max="3.0" step="0.2" value="2.4">
+          </div>
+          <div class="slider-row">
+            <span id="lblErrA">Injected Angular Jitter σ_θ (°)</span>
+            <span class="mono" id="valErrA">3.5°</span>
+            <input type="range" id="rngErrA" min="0" max="6.0" step="0.5" value="3.5">
+          </div>
+        </div>
+
+        <!-- Col 2: Sinogram Residual Heatmap -->
+        <div class="sub-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h3 id="calC2H">2. Sinogram Residual |A(θ̂,û)x − y|</h3>
+            <span class="mono" style="font-size:11px;color:var(--red);" id="calLossTag">Loss: --</span>
+          </div>
+          <div class="cv-frame">
+            <canvas class="med" id="cvCalRes" width="240" height="240"></canvas>
+          </div>
+          <div class="eq-mini" id="vjpEq">
+            p = Σ c_j · τ_j, &nbsp; c_j = f_before − f_after<br>
+            ∂τ/∂A = (τ − 1) / D, &nbsp; ∂τ/∂B = −τ / D<br>
+            grad_geom += (A(θ̂)x − y) · ∂p/∂geom
+          </div>
+          <div style="margin-top:7px;font-size:11.8px;color:var(--text-soft);" id="calNote">
+            Bright bands in the sinogram residual drive exact per-view face-crossing gradients back into <code>det_center</code> &amp; <code>angles</code>.
+          </div>
+        </div>
+
+        <!-- Col 3: Parameter Convergence Plot + Metrics -->
+        <div class="sub-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h3 id="calC3H">3. Pose Recovery Trajectory</h3>
+            <span class="mono" style="font-size:11px;color:var(--green);" id="calStepTag">Step 0</span>
+          </div>
+          <canvas class="wide-med" id="cvCalChart" width="320" height="215"></canvas>
+          <div class="metric-strip">
+            <div class="m-box">
+              <div class="m-lbl" id="lblCurU">Residual |Δu|</div>
+              <div class="m-val" style="color:var(--accent);" id="valCurU">2.40 px</div>
+            </div>
+            <div class="m-box">
+              <div class="m-lbl" id="lblCurA">Angle RMSE</div>
+              <div class="m-val" style="color:var(--cyan);" id="valCurA">3.50°</div>
+            </div>
+            <div class="m-box">
+              <div class="m-lbl" id="lblCalPsnr">Recon PSNR</div>
+              <div class="m-val" style="color:var(--green);" id="valCalPsnr">-- dB</div>
+            </div>
+          </div>
+          <div style="margin-top:8px;font-size:11.8px;color:var(--text-soft);background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:7px 9px;" id="calStatusBox">
+            <strong>Status:</strong> Misaligned scanner geometry causes crescent double-edges around the skull &amp; dense pins. Click <strong>Run Calibration</strong> to watch VJP gradients pull Δu and angle errors back to zero!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-foot">
+      <span id="s3FootL">Code refs: <code>diffct/kernels/geometry_vjp.py:1-70</code> · <code>diffct/surface_gradients.py:10</code></span>
+      <span class="hint-pill" id="s3FootR">Try switching to "Freeze Geometry" first to see why image-only tuning can't fix pose drift</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 5: MULTI-GPU SCALING & MODULE TABLE ==================== -->
+  <section class="slide" data-slide="4" id="slide4">
+    <div>
+      <div class="slide-head">
+        <div>
+          <h2 id="s4Title">Multi-GPU Partitioning, Measured A100 Scaling &amp; Verified Component Table</h2>
+          <p class="subtitle" id="s4Sub">Compare views, space, and hybrid multi-node partitioning from docs/DISTRIBUTED.md alongside real 512³ A100 benchmarks from docs/assets/scaling.json and full source provenance.</p>
+        </div>
+        <span class="pill-tag mono" id="s4Badge">512³ FP32 · A100-SXM-64GB · 360 views · 1024×768</span>
+      </div>
+
+      <div class="lab-grid-2" style="margin-bottom:12px;">
+        <!-- Left: Partition Visualizer -->
+        <div class="sub-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+            <h3 id="partHead" style="margin:0;">Distributed Ownership &amp; Loss Rules</h3>
+            <div class="btn-group">
+              <button class="pbtn on-o" data-part="views" id="btnPartViews">partition="views"</button>
+              <button class="pbtn" data-part="space" id="btnPartSpace">partition="space"</button>
+              <button class="pbtn" data-part="hybrid" id="btnPartHybrid">partition="hybrid"</button>
+            </div>
+          </div>
+          <svg id="partSvg" viewBox="0 0 560 175" width="100%" style="display:block;background:#090e1c;border:1px solid #243252;border-radius:10px;"></svg>
+          <div style="margin-top:8px;font-size:12px;color:var(--text-soft);" id="partDesc"></div>
+        </div>
+
+        <!-- Right: Measured Scaling Chart -->
+        <div class="sub-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <h3 id="scaleHead" style="margin:0;">Measured 512³ A100 Wall Time (ms)</h3>
+            <span class="badge b-green" id="scaleParity">Multi-GPU parity ≤ 4.4e-7</span>
+          </div>
+          <svg id="scaleSvg" viewBox="0 0 460 198" width="100%" style="display:block;background:#090e1c;border:1px solid #243252;border-radius:10px;"></svg>
+        </div>
+      </div>
+
+      <!-- Verified Component Reference Table -->
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th id="thMod">Module</th>
+              <th id="thOwn">Ownership</th>
+              <th id="thRole">Core Mechanism &amp; Public APIs</th>
+              <th id="thSpec">Verified Specs / Provenance</th>
+            </tr>
+          </thead>
+          <tbody id="refTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="slide-foot">
+      <span id="s4FootL">Benchmarks verbatim from <code>docs/assets/scaling.json</code> (diffct 2.4.3, torch 2.10+cu126, A100-SXM-64GB, median of 7 runs)</span>
+      <span class="hint-pill" id="s4FootR">All 8 TLA+ models (TLC + Apalache) pass in <code>formal/tla/</code></span>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+   * 1. BILINGUAL DICTIONARY (EN default, zero CJK in EN mode)
+   * ========================================================================= */
+  let lang = 'en';
+  const I18N = {
+    en: {
+      brandTitle: 'diffct · Differentiable CT Lab',
+      lnkRepo: 'GitHub · sypsyp97/diffct ↗',
+      lnkDocs: 'Docs ↗',
+      lnkPaper: 'Paper (2026) ↗',
+      dots: ['1 · Overview', '2 · Siddon & Solvers', '3 · Blueprint & 3D Orbits', '4 · Geometry Calibration', '5 · Multi-GPU & Reference'],
+      viewDeck: '16:9 Deck', viewScroll: 'Scroll All',
+      themeLight: 'Light', themeDark: 'Dark',
+      langSwitch: '中文',
+      s0Title: 'diffct v2.5.3 · Differentiable CT Operators & Geometry Calibration',
+      s0Sub: "Interactive mechanism workbench for Yipeng Sun et al.'s open-source PyTorch + CUDA CT reconstruction library (Apache-2.0): exact Siddon adjoints, arbitrary per-view trajectories, first-order geometry gradients, analytical/iterative solvers, and TLA+-verified multi-GPU execution.",
+      s0Badge: 'Independent Study Note · Apache-2.0 · FAU',
+      heroHead: 'Why diffct stands out among open-source CT toolboxes',
+      heroBody: 'Classic toolboxes hardcode circular orbits, approximate mismatched adjoints, or freeze scanner geometry. <strong>diffct</strong> unifies circular, helical, saddle, curved-detector, and measured clinical flying-focal-spot scans into one per-view tensor contract — with an <strong>exact cell-constant Siddon adjoint</strong>, <strong>analytical geometry VJP</strong> for calibration, and <strong>multi-node scaling</strong> model-checked in TLA+.',
+      statAdjoint: 'Adjoint err: 3.0×10⁻⁸ (FP32)',
+      statScale: '8×A100 512³: 6.9× forward',
+      statTla: '8 TLA+ Protocol Specs',
+      scopeNote: '<strong>Attribution &amp; Simulation Scope:</strong> <code>diffct</code> is authored by Yipeng Sun, Linda-Sophie Schneider, Chengze Ye, and Andreas Maier (<code>sypsyp97/diffct</code>, not my own library). Slides 2 &amp; 4 run genuine 2D cell-constant Siddon ray-tracing, Kak–Slaney FFT ramp filtering, CGLS/TV solvers, and face-crossing geometry VJP live in your browser at 48×48 / 40×40 resolution; Slide 5 benchmarks come verbatim from <code>docs/assets/scaling.json</code>.',
+      ic1T: '1 · Exact Matched Siddon Adjoint (A & Aᵀ) + Solvers',
+      ic1P: 'Forward projection integrates piecewise-constant pixels; backprojection traverses the exact same ray chords so <Ax, y> = <x, Aᵀy> holds to machine precision — enabling stable CGLS, SIRT, TV, and PyTorch autograd (including Hessian-vector products).',
+      ic1Btn: 'Paint & Reconstruct Live →',
+      ic2T: '2 · Arbitrary Per-View Trajectories & Curved Detectors',
+      ic2P: 'Every view specifies its own (src, det_center, det_u, det_v) tensors plus optional ParameterizedSurface offsets. Circular, helical, saddle, and GE/Siemens clinical flying-focal-spot cylindrical detectors share one operator with zero rebinning.',
+      ic2Btn: 'Explore Blueprint & 3D Orbits →',
+      ic3T: '3 · First-Order Geometry Gradients (Differentiable Calibration)',
+      ic3P: 'By differentiating Siddon cell-face crossings (∂τ/∂A = (τ−1)/D, ∂τ/∂B = −τ/D), geometry_vjp.py backpropagates sinogram loss directly into source & detector poses — healing misaligned scans that produce double-edge ghosts.',
+      ic3Btn: 'Break & Heal Calibration →',
+      ic4T: '4 · Multi-GPU Partitioning & TLA+-Verified Runtime',
+      ic4P: 'Automatic spatial/view chunking, disk-backed CGLS (NpyStore), and views / space / hybrid multi-node execution scale 512³ cone-beam scans to 8×A100 (81.6 ms forward) with 8 formally model-checked TLA+ execution protocols.',
+      ic4Btn: 'Inspect Scaling & Module Table →',
+      s0FootL: 'Source audited: sypsyp97/diffct v2.5.3 (Apache-2.0) · Technical report: Preprints 202605.1446.v2',
+      s0FootR: 'Use ← / → keys or top tabs to step through labs',
+
+      s1Title: 'Live Siddon Projector, Exact Adjoint & Reconstruction Bench',
+      s1Sub: 'Paint anatomy on the phantom, flip beam geometry or view sparsity, and compare raw adjoint Aᵀy (not an inverse!) against Kak–Slaney FBP, CGLS, and TV-regularized solvers running live in JS.',
+      s1Badge: '48×48 grid · exact Siddon · float64 live',
+      lblBeam: 'Beam:', btnBeamPar: 'Parallel 2D', btnBeamFan: 'Fan-Beam 2D',
+      lblScan: 'Views:', btnScanFull: 'Full (48)', btnScanSparse: 'Sparse (12)', btnScanLim: 'Limited (110°)',
+      lblMethod: 'Solver:', btnM_raw: 'Aᵀy (Raw Adjoint)', btnM_ramlak: 'FBP · Ram-Lak', btnM_hann: 'FBP · Hann', btnM_cgls: 'CGLS (Exact Aᵀ)', btnM_tv: 'TV-Reg (Adam)',
+      c1Head: '1. Paintable CT Phantom x', btnPreShepp: 'Shepp-Logan', btnPreAbd: 'Abdomen', btnPreClear: 'Clear',
+      brBoneT: 'Bone (1.0)', brSoftT: 'Tissue (0.5)', brLesionT: 'Lesion (0.24)', brAirT: 'Air (0.0)',
+      lblInspectView: 'Inspect ray geometry at view #',
+      c2Head: '2. Live Siddon Sinogram y = Ax',
+      lblAdjErr: 'Browser Adjoint Err', lblCudaAdj: '512³ CUDA FP32', lblRayCount: 'Active Rays',
+      c3Head: '3. Reconstruction x̂', btnToggleDiff: '|x̂ − x| Diff', btnIterRun: '▶ Run 25 iters',
+      lblRelRes: 'Sinogram Res', lblIter: 'Iterations',
+      s1FootL: 'Code refs: diffct/kernels/parallel_beam.py:32 · diffct/analytical.py:321 · diffct/solvers.py:135,253',
+      s1FootR: 'Tip: Try Sparse (12) + Aᵀy vs Ram-Lak vs TV-Reg',
+      reconNotes: {
+        raw: '<strong>Raw Adjoint Aᵀy (NOT an inverse!):</strong> Just as diffct README notes, unfiltered backprojection smears rays across the image with a 1/r PSF halo. It is exact for gradients (∇_x ½‖Ax−y‖² = Aᵀ(Ax−y)), not standalone imaging.',
+        'fbp-ramlak': '<strong>FBP · Ram-Lak:</strong> Applies Kak–Slaney finite discrete ramp kernel (h[0]=π/2, h[odd]=-2/(πk²)) with 2× zero-padding before weighted backprojection. Razor sharp on full views, streak-prone on sparse/limited angles.',
+        'fbp-hann': '<strong>FBP · Hann Window:</strong> Multiplies the Ram-Lak frequency response by 0.5·(1 + cos(π·nf)) (analytical.py:304), trading slight edge softening for reduced high-frequency streak ringing.',
+        cgls: '<strong>CGLS (solvers.py:135):</strong> Krylov subspace solver using exact matched Siddon A and Aᵀ (q=Ap, α=γ/‖q‖², x+=αp, r−=αq, s=Aᵀr). Dramatically suppresses sparse & limited-angle artifacts in 20–25 iterations.',
+        tv: '<strong>TV-Regularized Adam (solvers.py:253):</strong> Minimizes ½‖Ax−y‖²/N_ray + λ·TV(x) with nonnegativity clamp (x ≥ 0). Piecewise-constant prior crushes sparse-view streaks while keeping organ boundaries crisp!'
+      },
+
+      s2Title: 'Clickable Architecture Blueprint & Per-View 3D Trajectory Viewer',
+      s2Sub: 'Click any module in the diffct v2.5.3 dataflow to inspect its tensor contract, ownership, and exact file/line; switch execution modes or orbit the 3D scanner on the right.',
+      s2Badge: 'Interactive Architecture · 3-Color Ownership',
+      lblFlowMode: 'Highlight Path:', btnFlowAll: 'Full Stack', btnFlowAuto: 'Forward / Adjoint Autograd', btnFlowVjp: 'Geometry Calibration (VJP)', btnFlowAna: 'Differentiable FBP / FDK', btnFlowDist: 'Multi-GPU / Disk Scale',
+      lblOrbit: '3D Orbit:', btnOrbCirc: 'Circular', btnOrbHelix: 'Helical + FFS', btnOrbSaddle: 'Saddle',
+      curvedOff: 'Flat Detector', curvedOn: 'Curved Cylindrical',
+      legB: 'External / Foundation (PyTorch, CUDA, DICOM)', legG: 'diffct Core Operators, Geometry VJP & Runtime', legP: 'Analytical & Iterative Reconstruction Layer',
+      kvLblIO: 'Tensor Contract', kvLblWhy: 'Design Rationale', kvLblSrc: 'Verified Source',
+      trajHead: '3D Per-View Trajectory & Detector Preview',
+      trajHint: 'Drag canvas to orbit · orange = source S(i), cyan = detector D(i)',
+      pauseTxt: '⏸ Pause', playTxt: '▶ Orbit',
+      s2FootL: 'Code refs: diffct/geometry.py:142,340,513 · diffct/surfaces.py:18 · diffct/clinical.py:69',
+      s2FootR: 'Toggle "Helical + FFS" & "Curved Cylindrical" to inspect clinical GE/Siemens geometry',
+
+      s3Title: 'Differentiable Geometry Calibration (Exact Siddon Face-Crossing VJP)',
+      s3Sub: 'Inject detector offset & angular jitter to break calibration and watch double-edge ghosting appear. Freeze geometry (standard CT) vs enable diffct VJP to watch scanner poses snap back into alignment!',
+      s3Badge: 'geometry_vjp.py · ∂τ/∂A = (τ−1)/D · ∂τ/∂B = −τ/D',
+      lblCalMode: 'Gradient Switch:', btnCalMute: '🔇 Freeze Geometry (Standard CT)', btnCalEnable: '⚡ Optimize Geometry via VJP (diffct)',
+      btnCalRun: '▶ Run Calibration', btnCalStop: '⏸ Pause', btnCalStep: '+1 Step', btnCalReset: 'Reset Misalignment',
+      calC1H: '1. Live Reconstructed CT Slice', lblErrU: 'Injected Detector Shift Δu (px)', lblErrA: 'Injected Angular Jitter σ_θ (°)',
+      calC2H: '2. Sinogram Residual |A(θ̂,û)x − y|',
+      calNote: 'Bright bands in the sinogram residual drive exact per-view face-crossing gradients back into detector center & view angles.',
+      calC3H: '3. Pose Recovery Trajectory', lblCurU: 'Residual |Δu|', lblCurA: 'Angle RMSE', lblCalPsnr: 'Recon PSNR',
+      calFrozenMsg: '<strong>Geometry Frozen (Muted):</strong> ∂L/∂geom = 0. Without geometry gradients, the misaligned detector offset & angle jitter remain locked, keeping crescent double-edges in the CT slice.',
+      calReadyMsg: '<strong>Ready for VJP Calibration:</strong> Misaligned poses create double-edge ghosting around the skull & dense pins. Click <strong>Run Calibration</strong> to descend on exact Siddon face-crossing gradients!',
+      calRunningMsg: '<strong>Optimizing Geometry via VJP:</strong> Exact face-crossing derivatives pull estimated Δu and per-view angles toward ground truth — watch the double-edge ghosts collapse into sharp pins!',
+      calDoneMsg: '<strong>Calibration Converged!</strong> Detector offset & per-view angle errors collapsed near zero and CT sharpness recovered cleanly.',
+      s3FootL: 'Code refs: diffct/kernels/geometry_vjp.py:1-70 · diffct/surface_gradients.py:10',
+      s3FootR: 'Try "Freeze Geometry" first to see why pose drift cannot be fixed without geometry VJP',
+
+      s4Title: 'Multi-GPU Partitioning, Measured A100 Scaling & Verified Component Table',
+      s4Sub: 'Compare views, space, and hybrid multi-node partitioning from docs/DISTRIBUTED.md alongside real 512³ A100 benchmarks from docs/assets/scaling.json and full source provenance.',
+      s4Badge: '512³ FP32 · A100-SXM-64GB · 360 views · 1024×768',
+      partHead: 'Distributed Ownership & Loss Rules', scaleHead: 'Measured 512³ A100 Wall Time (ms)',
+      scaleParity: 'Multi-GPU parity ≤ 4.4e-7',
+      thMod: 'Module', thOwn: 'Ownership', thRole: 'Core Mechanism & Public APIs', thSpec: 'Verified Specs / Provenance',
+      s4FootL: 'Benchmarks verbatim from docs/assets/scaling.json (diffct 2.4.3, torch 2.10+cu126, A100-SXM-64GB, median of 7 runs)',
+      s4FootR: 'All 8 TLA+ models (TLC + Apalache) pass in formal/tla/'
+    },
+    zh: {
+      brandTitle: 'diffct · 可微 CT 重建交互沙盒',
+      lnkRepo: 'GitHub · sypsyp97/diffct ↗',
+      lnkDocs: '文档 ↗',
+      lnkPaper: '技术报告 (2026) ↗',
+      dots: ['1 · 全景总览', '2 · Siddon 与求解器', '3 · 架构与 3D 轨迹', '4 · 几何标定 VJP', '5 · 多卡扩展与组件表'],
+      viewDeck: '16:9 演示', viewScroll: '全页滚动',
+      themeLight: '浅色', themeDark: '深色',
+      langSwitch: 'EN',
+      s0Title: 'diffct v2.5.3 · 可微 CT 投影算子与几何自标定工作台',
+      s0Sub: '基于 Yipeng Sun 等开源 PyTorch + CUDA CT 重建库（Apache-2.0）的源码级原理沙盒：严格匹配的 Siddon 伴随算子、任意逐视角轨迹、一阶几何梯度、可微解析/迭代求解器与 TLA+ 形式化验证多卡运行时。',
+      s0Badge: '独立原理拆解笔记 · Apache-2.0 · FAU',
+      heroHead: '为什么 diffct 在开源 CT 重建库中独树一帜',
+      heroBody: '传统 CT 工具箱往往写死圆形轨道、使用不严格匹配的伴随算子或冻结几何参数。<strong>diffct</strong> 用同一套逐视角张量协议统一了圆形、螺旋、马鞍、曲面探测器与临床飞焦点扫描——内置<strong>单元常数精确 Siddon 伴随</strong>、<strong>解析几何 VJP 梯度</strong>用于标定，并用 TLA+ 验证了多节点执行协议。',
+      statAdjoint: '伴随误差: 3.0×10⁻⁸ (FP32)',
+      statScale: '8×A100 512³: 6.9× 正投影加速',
+      statTla: '8 套 TLA+ 协议规范',
+      scopeNote: '<strong>归属与仿真边界说明：</strong><code>diffct</code> 由 Yipeng Sun、Linda-Sophie Schneider、Chengze Ye、Andreas Maier 研发开源（<code>sypsyp97/diffct</code>，非本人研发）。第 2、4 页在浏览器中实时运行真正的 2D 单元常数 Siddon 光线追踪、Kak–Slaney FFT 斜坡滤波、CGLS/TV 求解器与跨面几何 VJP（48×48 / 40×40 分辨率）；第 5 页性能数据逐字取自 <code>docs/assets/scaling.json</code>。',
+      ic1T: '1 · 严格匹配 Siddon 伴随算子（A 与 Aᵀ）+ 求解器',
+      ic1P: '正投影与反投影沿完全相同的像素网格弦长积分，保证 <Ax, y> = <x, Aᵀy> 达到机器精度——支撑稳定的 CGLS、SIRT、TV 以及 PyTorch 自动微分（含二阶 Hessian 向量积）。',
+      ic1Btn: '进入手画与重建沙盒 →',
+      ic2T: '2 · 任意逐视角轨迹与参数化曲面探测器',
+      ic2P: '每个视角独立提供 (src, det_center, det_u, det_v) 张量与可选 ParameterizedSurface 偏移。圆形、螺旋、马鞍及 GE/Siemens 临床飞焦点柱面探测器共用同一算子，无需重排（rebinning）。',
+      ic2Btn: '探索架构蓝图与 3D 轨道 →',
+      ic3T: '3 · 一阶几何梯度（可微扫描仪标定）',
+      ic3P: '对 Siddon 射线穿越体素面的交点直接求导（∂τ/∂A = (τ−1)/D，∂τ/∂B = −τ/D），geometry_vjp.py 将弦图残差反传到源/探测器位姿，自动修复双边重影伪影。',
+      ic3Btn: '破坏并修复几何标定 →',
+      ic4T: '4 · 多 GPU 切分与 TLA+ 形式化验证运行时',
+      ic4P: '自动空间/视角分块、磁盘落盘 CGLS（NpyStore）以及 views / space / hybrid 多节点切分，在 8×A100 上 512³ 锥束正投影仅需 81.6 ms，并配套 8 套 TLA+ 并发/内存安全模型。',
+      ic4Btn: '查看多卡扩展与模块清单 →',
+      s0FootL: '源码核实版本：sypsyp97/diffct v2.5.3 (Apache-2.0) · 技术报告：Preprints 202605.1446.v2',
+      s0FootR: '可用键盘 ← / → 翻页，或点顶部标签切换实验',
+
+      s1Title: '实时 Siddon 正投影、精确伴随检验与重建工作台',
+      s1Sub: '直接在体模上手画解剖结构，切换平行束/扇束与稀疏视角，实时对比裸伴随 Aᵀy（不是逆算子！）、Kak–Slaney FBP、CGLS 与 TV 正则迭代重建。',
+      s1Badge: '48×48 网格 · 精确 Siddon · float64 实时算',
+      lblBeam: '射线束：', btnBeamPar: '2D 平行束', btnBeamFan: '2D 扇形束',
+      lblScan: '视角：', btnScanFull: '全视角 (48)', btnScanSparse: '稀疏 (12)', btnScanLim: '有限角 (110°)',
+      lblMethod: '重建器：', btnM_raw: 'Aᵀy（裸伴随）', btnM_ramlak: 'FBP · Ram-Lak', btnM_hann: 'FBP · Hann', btnM_cgls: 'CGLS（精确 Aᵀ）', btnM_tv: 'TV 正则 (Adam)',
+      c1Head: '1. 可手画 CT 体模 x', btnPreShepp: 'Shepp-Logan', btnPreAbd: '腹部切片', btnPreClear: '清空',
+      brBoneT: '骨骼 (1.0)', brSoftT: '软组织 (0.5)', brLesionT: '病灶 (0.24)', brAirT: '空气 (0.0)',
+      lblInspectView: '查看单视角射线路径 #',
+      c2Head: '2. 实时 Siddon 弦图 y = Ax',
+      lblAdjErr: '浏览器伴随误差', lblCudaAdj: '512³ CUDA FP32', lblRayCount: '总射线数',
+      c3Head: '3. 实时重建结果 x̂', btnToggleDiff: '|x̂ − x| 误差图', btnIterRun: '▶ 运行 25 步',
+      lblRelRes: '弦图残差', lblIter: '迭代步数',
+      s1FootL: '源码定位：diffct/kernels/parallel_beam.py:32 · diffct/analytical.py:321 · diffct/solvers.py:135,253',
+      s1FootR: '推荐玩法：切到「稀疏 (12)」对比 裸伴随 vs Ram-Lak vs TV 正则',
+      reconNotes: {
+        raw: '<strong>裸伴随 Aᵀy（不是逆算子！）：</strong>正如 diffct README 强调的，未滤波反投影会留下 1/r 模糊光晕。它用于精确梯度（∇_x ½‖Ax−y‖² = Aᵀ(Ax−y)），而非直接成像。',
+        'fbp-ramlak': '<strong>FBP · Ram-Lak：</strong>用 Kak–Slaney 有限离散斜坡核（h[0]=π/2, h[odd]=-2/(πk²)）做 2 倍零填充 FFT 滤波再加权反投影。全视角锐利，但稀疏/有限角会出现明显条状伪影。',
+        'fbp-hann': '<strong>FBP · Hann 窗：</strong>在频域乘以 0.5·(1 + cos(π·nf)) 衰减高频（analytical.py:304），用轻微边缘柔化换取条状振铃抑制。',
+        cgls: '<strong>CGLS（solvers.py:135）：</strong>依托精确匹配的 Siddon A 与 Aᵀ 构造共轭梯度最小二乘（q=Ap, α=γ/‖q‖², x+=αp, r−=αq, s=Aᵀr），20–25 步显著压制稀疏与有限角伪影。',
+        tv: '<strong>TV 正则 Adam（solvers.py:253）：</strong>最小化 ½‖Ax−y‖²/N_ray + λ·TV(x) 并施加非负约束（x ≥ 0），分段常数先验在稀疏 12 视角下也能强力消除条纹、保住锐利边界！'
+      },
+
+      s2Title: '可点击架构蓝图与逐视角 3D 轨道可视化',
+      s2Sub: '点击 diffct v2.5.3 蓝图中的任意模块查看张量契约、归属与源码行号；切换执行路径或在右侧拖拽旋转 3D 扫描轨道。',
+      s2Badge: '可点击架构 · 三色归属',
+      lblFlowMode: '高亮链路：', btnFlowAll: '全景架构', btnFlowAuto: '正反投影自动微分', btnFlowVjp: '几何标定回传 (VJP)', btnFlowAna: '可微 FBP / FDK', btnFlowDist: '多卡与磁盘扩展',
+      lblOrbit: '3D 轨道：', btnOrbCirc: '圆形轨道', btnOrbHelix: '螺旋 + 飞焦点', btnOrbSaddle: '马鞍轨道',
+      curvedOff: '平面探测器', curvedOn: '柱面曲面探测器',
+      legB: '外部基础依赖（PyTorch、CUDA、DICOM）', legG: 'diffct 核心算子、几何 VJP 与运行时', legP: '解析与迭代重建算法层',
+      kvLblIO: '张量契约', kvLblWhy: '设计理由', kvLblSrc: '源码实证定位',
+      trajHead: '3D 逐视角轨道与探测器预览',
+      trajHint: '拖拽画布旋转视角 · 橙点 = 射线源 S(i)，青框 = 探测器 D(i)',
+      pauseTxt: '⏸ 暂停', playTxt: '▶ 旋转',
+      s2FootL: '源码定位：diffct/geometry.py:142,340,513 · diffct/surfaces.py:18 · diffct/clinical.py:69',
+      s2FootR: '切换「螺旋 + 飞焦点」与「柱面曲面探测器」观察临床 GE/Siemens 几何',
+
+      s3Title: '可微几何标定沙盒（精确 Siddon 跨面 VJP 梯度）',
+      s3Sub: '注入探测器偏移与视角抖动，亲眼看双边月牙伪影出现；切换「冻结几何（传统 CT）」与「开启几何 VJP（diffct）」，看位姿误差实时收敛回零！',
+      s3Badge: 'geometry_vjp.py · ∂τ/∂A = (τ−1)/D · ∂τ/∂B = −τ/D',
+      lblCalMode: '梯度开关：', btnCalMute: '🔇 冻结几何（传统 CT）', btnCalEnable: '⚡ 开启几何 VJP（diffct）',
+      btnCalRun: '▶ 开始自标定', btnCalStop: '⏸ 暂停', btnCalStep: '+1 步', btnCalReset: '重置失准误差',
+      calC1H: '1. 实时重建 CT 切片', lblErrU: '注入探测器平移 Δu（像素）', lblErrA: '注入视角抖动 σ_θ（度）',
+      calC2H: '2. 弦图残差 |A(θ̂,û)x − y|',
+      calNote: '弦图残差中的高亮错位条纹，会通过精确跨面导数直接反传为探测器中心与每视角的梯度。',
+      calC3H: '3. 几何位姿恢复曲线', lblCurU: '残余 |Δu|', lblCurA: '视角 RMSE', lblCalPsnr: '重建 PSNR',
+      calFrozenMsg: '<strong>几何已冻结（静音）：</strong>∂L/∂geom = 0。没有几何梯度时，探测器平移与视角抖动锁死，切片上的双边月牙重影无法消除。',
+      calReadyMsg: '<strong>等待几何 VJP 标定：</strong>几何失准导致颅骨与高密度针出现双边重影。点击<strong>开始自标定</strong>，观察精确跨面梯度把位姿拉回真值！',
+      calRunningMsg: '<strong>几何 VJP 优化中：</strong>精确体素面交点导数正在将 Δu 与逐视角角度拉向真值——注意左侧双边重影正在迅速合拢！',
+      calDoneMsg: '<strong>自标定已收敛！</strong>探测器偏移与视角抖动误差降至接近零，CT 切片边缘完全恢复锐利。',
+      s3FootL: '源码定位：diffct/kernels/geometry_vjp.py:1-70 · diffct/surface_gradients.py:10',
+      s3FootR: '先试「冻结几何」再开「几何 VJP」，一秒看清几何梯度的威力',
+
+      s4Title: '多 GPU 切分策略、A100 实测扩展与源码组件清单',
+      s4Sub: '交互对比 docs/DISTRIBUTED.md 中的 views / space / hybrid 切分与损失缩放规则，以及 docs/assets/scaling.json 的 512³ A100 实测耗时与全模块源码定位。',
+      s4Badge: '512³ FP32 · A100-SXM-64GB · 360 视角 · 1024×768',
+      partHead: '分布式所有权与 Loss 缩放规则', scaleHead: '512³ A100 实测单次耗时 (ms)',
+      scaleParity: '多卡数值一致 ≤ 4.4e-7',
+      thMod: '模块', thOwn: '归属', thRole: '核心机制与公开 API', thSpec: '实测指标 / 源码定位',
+      s4FootL: '性能数据逐字取自 docs/assets/scaling.json（diffct 2.4.3, torch 2.10+cu126, A100-SXM-64GB, 7 次中位数）',
+      s4FootR: 'formal/tla/ 中全部 8 套 TLA+ 协议模型（TLC + Apalache）已通过验证'
+    }
+  };
+
+  /* =========================================================================
+   * 2. SLIDE NAVIGATION, THEME, VIEW MODE & LANGUAGE
+   * ========================================================================= */
+  let currentSlide = 0;
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const dots = Array.from(document.querySelectorAll('.dot-btn'));
+
+  function goSlide(idx, flash = false) {
+    currentSlide = Math.max(0, Math.min(slides.length - 1, idx));
+    slides.forEach((s, i) => s.classList.toggle('current', i === currentSlide));
+    dots.forEach((d, i) => d.classList.toggle('active', i === currentSlide));
+    if (!document.body.classList.contains('deck-mode')) {
+      slides[currentSlide].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    if (flash) {
+      slides[currentSlide].classList.remove('flash');
+      void slides[currentSlide].offsetWidth;
+      slides[currentSlide].classList.add('flash');
+    }
+    if (currentSlide === 2) drawTraj3D();
+    if (currentSlide === 3) drawCalAll();
+  }
+
+  dots.forEach(d => d.addEventListener('click', () => goSlide(Number(d.dataset.slide))));
+  document.getElementById('btnPrev').addEventListener('click', () => goSlide(currentSlide - 1));
+  document.getElementById('btnNext').addEventListener('click', () => goSlide(currentSlide + 1));
+  document.querySelectorAll('[data-jump]').forEach(b => {
+    b.addEventListener('click', () => goSlide(Number(b.dataset.jump), true));
+  });
+  window.addEventListener('keydown', e => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.key === 'ArrowRight') goSlide(currentSlide + 1);
+    if (e.key === 'ArrowLeft') goSlide(currentSlide - 1);
+  });
+
+  document.getElementById('btnViewMode').addEventListener('click', () => {
+    const deck = document.body.classList.toggle('deck-mode');
+    const b = document.getElementById('btnViewMode');
+    b.classList.toggle('active', deck);
+    b.textContent = deck ? I18N[lang].viewDeck : I18N[lang].viewScroll;
+    if (deck) goSlide(currentSlide);
+  });
+
+  document.getElementById('btnTheme').addEventListener('click', () => {
+    const isLight = document.body.classList.toggle('light');
+    document.getElementById('btnTheme').textContent = isLight ? I18N[lang].themeDark : I18N[lang].themeLight;
+    drawTraj3D();
+    renderPartitionDiagram();
+    renderScalingChart();
+  });
+
+  document.getElementById('btnLang').addEventListener('click', () => {
+    lang = lang === 'en' ? 'zh' : 'en';
+    applyLanguage();
+  });
+
+  /* =========================================================================
+   * 3. REAL 2D CELL-CONSTANT SIDDON ENGINE + FFT RAMP + CGLS + TV
+   * ========================================================================= */
+  const N = 48;
+  const N2 = N * N;
+  const NDET = 64;
+  const DET_SP = 1.08;
+  const SID = 95.0;
+  const SDD = 160.0;
+  const FAN_DET_SP = DET_SP * (SDD / SID);
+
+  let beamType = 'parallel';   // 'parallel' | 'fan'
+  let scanType = 'full';       // 'full' | 'sparse' | 'limited'
+  let reconMethod = 'fbp-ramlak';
+  let showDiff = false;
+  let brushVal = 1.0;
+  let inspectView = 6;
+  let phantom = new Float64Array(N2);
+  let sinogram = null;
+  let reconImg = new Float64Array(N2);
+  let iterTimer = null;
+  let iterCount = 0;
+
+  function getAngles(mode, beam) {
+    let count = 48;
+    let maxAng = beam === 'fan' ? Math.PI * 2 : Math.PI;
+    if (mode === 'sparse') count = 12;
+    if (mode === 'limited') { count = 30; maxAng = (110 * Math.PI) / 180; }
+    const arr = new Float64Array(count);
+    for (let i = 0; i < count; i++) arr[i] = (i * maxAng) / count;
+    return arr;
+  }
+
+  function buildRayEndpoints(theta, idet, nDet, beam, detShiftPx = 0) {
+    const uIdx = (idet + 0.5 - nDet * 0.5) + detShiftPx;
+    const c = Math.cos(theta), s = Math.sin(theta);
+    if (beam === 'parallel') {
+      const u = uIdx * DET_SP;
+      // Parallel ray direction (c, s), detector axis (-s, c), span R = 60
+      const R = 60.0;
+      const dx = c, dy = s;
+      const ux = -s, uy = c;
+      const ax = -R * dx + u * ux, ay = -R * dy + u * uy;
+      const bx =  R * dx + u * ux, by =  R * dy + u * uy;
+      return [ax, ay, bx, by];
+    } else {
+      const u = uIdx * FAN_DET_SP;
+      const ax = -SID * c, ay = -SID * s;
+      const detDist = SDD - SID;
+      const bx = detDist * c - u * s;
+      const by = detDist * s + u * c;
+      return [ax, ay, bx, by];
+    }
+  }
+
+  // Exact cell-constant Siddon traversal: calls cb(pixelIdx, chordLength)
+  function siddonTrace(ax, ay, bx, by, gridN, cb) {
+    const dx = bx - ax, dy = by - ay;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-12) return;
+    const dirX = dx / len, dirY = dy / len;
+    const half = gridN * 0.5;
+
+    let tMin = -1e18, tMax = 1e18;
+    if (Math.abs(dirX) > 1e-12) {
+      const tx1 = (-half - ax) / dirX, tx2 = (half - ax) / dirX;
+      tMin = Math.max(tMin, Math.min(tx1, tx2));
+      tMax = Math.min(tMax, Math.max(tx1, tx2));
+    } else if (ax < -half || ax > half) return;
+
+    if (Math.abs(dirY) > 1e-12) {
+      const ty1 = (-half - ay) / dirY, ty2 = (half - ay) / dirY;
+      tMin = Math.max(tMin, Math.min(ty1, ty2));
+      tMax = Math.min(tMax, Math.max(ty1, ty2));
+    } else if (ay < -half || ay > half) return;
+
+    tMin = Math.max(0.0, tMin);
+    tMax = Math.min(len, tMax);
+    if (tMin >= tMax - 1e-9) return;
+
+    const eps = 1e-6;
+    const sx = ax + (tMin + eps) * dirX + half;
+    const sy = ay + (tMin + eps) * dirY + half;
+    let ix = Math.floor(sx), iy = Math.floor(sy);
+    if (ix < 0) ix = 0; if (ix >= gridN) ix = gridN - 1;
+    if (iy < 0) iy = 0; if (iy >= gridN) iy = gridN - 1;
+
+    const stepX = dirX > 0 ? 1 : (dirX < 0 ? -1 : 0);
+    const stepY = dirY > 0 ? 1 : (dirY < 0 ? -1 : 0);
+    const tDeltaX = stepX !== 0 ? Math.abs(1.0 / dirX) : 1e18;
+    const tDeltaY = stepY !== 0 ? Math.abs(1.0 / dirY) : 1e18;
+
+    const nextBx = stepX > 0 ? (ix + 1 - half) : (ix - half);
+    const nextBy = stepY > 0 ? (iy + 1 - half) : (iy - half);
+    let tNextX = stepX !== 0 ? (nextBx - ax) / dirX : 1e18;
+    let tNextY = stepY !== 0 ? (nextBy - ay) / dirY : 1e18;
+
+    let t = tMin;
+    let guard = gridN * 3 + 8;
+    while (t < tMax - 1e-9 && guard-- > 0) {
+      const tEnd = Math.min(tNextX, tNextY, tMax);
+      const dt = tEnd - t;
+      if (dt > 1e-11 && ix >= 0 && ix < gridN && iy >= 0 && iy < gridN) {
+        cb(iy * gridN + ix, dt);
+      }
+      t = tEnd;
+      if (tNextX <= tNextY) {
+        ix += stepX;
+        tNextX += tDeltaX;
+      } else {
+        iy += stepY;
+        tNextY += tDeltaY;
+      }
+    }
+  }
+
+  function forwardProject(img, angles, nDet, beam, gridN = N, detShift = 0) {
+    const nAng = angles.length;
+    const out = new Float64Array(nAng * nDet);
+    for (let ia = 0; ia < nAng; ia++) {
+      const th = angles[ia];
+      const base = ia * nDet;
+      for (let id = 0; id < nDet; id++) {
+        const [ax, ay, bx, by] = buildRayEndpoints(th, id, nDet, beam, detShift);
+        let acc = 0.0;
+        siddonTrace(ax, ay, bx, by, gridN, (idx, dt) => { acc += img[idx] * dt; });
+        out[base + id] = acc;
+      }
+    }
+    return out;
+  }
+
+  function backProject(sino, angles, nDet, beam, gridN = N, detShift = 0) {
+    const nAng = angles.length;
+    const out = new Float64Array(gridN * gridN);
+    for (let ia = 0; ia < nAng; ia++) {
+      const th = angles[ia];
+      const base = ia * nDet;
+      for (let id = 0; id < nDet; id++) {
+        const val = sino[base + id];
+        if (val === 0) continue;
+        const [ax, ay, bx, by] = buildRayEndpoints(th, id, nDet, beam, detShift);
+        siddonTrace(ax, ay, bx, by, gridN, (idx, dt) => { out[idx] += val * dt; });
+      }
+    }
+    return out;
+  }
+
+  // Exact radix-2 FFT for Kak-Slaney discrete Ram-Lak filter (diffct/analytical.py:321)
+  function fft1d(re, im, invert) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) {
+        let t = re[i]; re[i] = re[j]; re[j] = t;
+        t = im[i]; im[i] = im[j]; im[j] = t;
+      }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = (2 * Math.PI / len) * (invert ? 1 : -1);
+      const wlenR = Math.cos(ang), wlenI = Math.sin(ang);
+      for (let i = 0; i < n; i += len) {
+        let wR = 1, wI = 0;
+        for (let j = 0; j < len >> 1; j++) {
+          const uR = re[i + j], uI = im[i + j];
+          const vR = re[i + j + (len >> 1)] * wR - im[i + j + (len >> 1)] * wI;
+          const vI = re[i + j + (len >> 1)] * wI + im[i + j + (len >> 1)] * wR;
+          re[i + j] = uR + vR; im[i + j] = uI + vI;
+          re[i + j + (len >> 1)] = uR - vR; im[i + j + (len >> 1)] = uI - vI;
+          const nwR = wR * wlenR - wI * wlenI;
+          wI = wR * wlenI + wI * wlenR; wR = nwR;
+        }
+      }
+    }
+    if (invert) {
+      for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+    }
+  }
+
+  function rampFilterSinogram(sino, nAng, nDet, spacing, windowType) {
+    let nPad = 1;
+    while (nPad < nDet * 2) nPad <<= 1;
+    const padLeft = (nPad - nDet) >> 1;
+
+    // Kak & Slaney discrete Ram-Lak impulse (analytical.py:377-379)
+    const impR = new Float64Array(nPad), impI = new Float64Array(nPad);
+    impR[0] = Math.PI * 0.5;
+    for (let k = 1; k < nPad; k++) {
+      const lag = Math.min(k, nPad - k);
+      if (lag % 2 === 1) impR[k] = -2.0 / (Math.PI * lag * lag);
+    }
+    fft1d(impR, impI, false);
+
+    const scale = 1.0 / spacing;
+    const filt = new Float64Array(nPad);
+    for (let k = 0; k < nPad; k++) {
+      const f = k <= nPad / 2 ? k / nPad : (nPad - k) / nPad;
+      const nf = Math.min(1.0, 2.0 * f);
+      let win = 1.0;
+      if (windowType === 'hann') win = 0.5 * (1.0 + Math.cos(Math.PI * nf));
+      filt[k] = impR[k] * win * scale;
+    }
+
+    const out = new Float64Array(nAng * nDet);
+    const xR = new Float64Array(nPad), xI = new Float64Array(nPad);
+    for (let ia = 0; ia < nAng; ia++) {
+      xR.fill(0); xI.fill(0);
+      const base = ia * nDet;
+      for (let id = 0; id < nDet; id++) xR[padLeft + id] = sino[base + id];
+      fft1d(xR, xI, false);
+      for (let k = 0; k < nPad; k++) { xR[k] *= filt[k]; xI[k] *= filt[k]; }
+      fft1d(xR, xI, true);
+      for (let id = 0; id < nDet; id++) out[base + id] = xR[padLeft + id];
+    }
+    return out;
+  }
+
+  // Voxel-driven FBP gather (mirrors diffct/analytical.py parallel/fan_weighted_backproject)
+  function analyticalFBP(sino, angles, nDet, beam, windowType, gridN = N, detShiftPx = 0) {
+    const nAng = angles.length;
+    const sp = beam === 'fan' ? FAN_DET_SP : DET_SP;
+    const weighted = new Float64Array(sino.length);
+    if (beam === 'fan') {
+      for (let ia = 0; ia < nAng; ia++) {
+        const base = ia * nDet;
+        for (let id = 0; id < nDet; id++) {
+          const u = (id + 0.5 - nDet * 0.5) * sp;
+          const cosG = SDD / Math.hypot(SDD, u);
+          weighted[base + id] = sino[base + id] * cosG;
+        }
+      }
+    } else {
+      weighted.set(sino);
+    }
+
+    const filtered = rampFilterSinogram(weighted, nAng, nDet, sp, windowType);
+    const out = new Float64Array(gridN * gridN);
+    const half = gridN * 0.5;
+    const dTheta = angles.length > 1 ? Math.abs(angles[1] - angles[0]) : Math.PI;
+    const red = (beam === 'fan' && scanType !== 'limited') ? 0.5 : 1.0;
+    const normFactor = (dTheta * red) / (2.0 * Math.PI);
+
+    for (let iy = 0; iy < gridN; iy++) {
+      const y = iy + 0.5 - half;
+      for (let ix = 0; ix < gridN; ix++) {
+        const x = ix + 0.5 - half;
+        let sum = 0.0;
+        for (let ia = 0; ia < nAng; ia++) {
+          const th = angles[ia];
+          const c = Math.cos(th), s = Math.sin(th);
+          let uCoord = 0.0, wDist = 1.0;
+          if (beam === 'parallel') {
+            const u = -x * s + y * c;
+            uCoord = u / DET_SP + nDet * 0.5 - 0.5 - detShiftPx;
+          } else {
+            const U = SID + x * c + y * s;
+            const V = -x * s + y * c;
+            if (U <= 1.0) continue;
+            const u = (SDD * V) / U;
+            uCoord = u / FAN_DET_SP + nDet * 0.5 - 0.5 - detShiftPx;
+            const ratio = SID / U;
+            wDist = ratio * ratio * (SDD / SID);
+          }
+          const i0 = Math.floor(uCoord);
+          if (i0 >= 0 && i0 < nDet - 1) {
+            const frac = uCoord - i0;
+            const base = ia * nDet;
+            const val = filtered[base + i0] * (1.0 - frac) + filtered[base + i0 + 1] * frac;
+            sum += val * wDist;
+          }
+        }
+        out[iy * gridN + ix] = sum * normFactor;
+      }
+    }
+    return out;
+  }
+
+  // Presets for Slide 2 Phantom
+  function fillEllipse(buf, gridN, cx, cy, rx, ry, angDeg, val, additive = false) {
+    const rad = (angDeg * Math.PI) / 180;
+    const c = Math.cos(rad), s = Math.sin(rad);
+    const half = gridN * 0.5;
+    for (let iy = 0; iy < gridN; iy++) {
+      const y = (iy + 0.5 - half) / half - cy;
+      for (let ix = 0; ix < gridN; ix++) {
+        const x = (ix + 0.5 - half) / half - cx;
+        const xr = x * c + y * s;
+        const yr = -x * s + y * c;
+        if ((xr * xr) / (rx * rx) + (yr * yr) / (ry * ry) <= 1.0) {
+          const idx = iy * gridN + ix;
+          buf[idx] = additive ? Math.max(0, Math.min(1.2, buf[idx] + val)) : val;
+        }
+      }
+    }
+  }
+
+  function loadPhantomPreset(name) {
+    phantom.fill(0);
+    if (name === 'shepp') {
+      fillEllipse(phantom, N, 0, 0, 0.69, 0.90, 0, 1.0, false);
+      fillEllipse(phantom, N, 0, -0.018, 0.62, 0.83, 0, 0.25, false);
+      fillEllipse(phantom, N, 0.22, 0, 0.14, 0.31, -18, 0.04, false);
+      fillEllipse(phantom, N, -0.22, 0, 0.16, 0.38, 18, 0.04, false);
+      fillEllipse(phantom, N, 0, 0.35, 0.21, 0.24, 0, 0.45, false);
+      fillEllipse(phantom, N, 0, -0.1, 0.08, 0.08, 0, 0.72, false);
+      fillEllipse(phantom, N, -0.12, -0.52, 0.07, 0.07, 0, 0.88, false);
+      fillEllipse(phantom, N, 0.12, -0.52, 0.06, 0.08, 0, 0.62, false);
+    } else if (name === 'abdomen') {
+      // Body contour
+      fillEllipse(phantom, N, 0, 0, 0.84, 0.66, 0, 0.42, false);
+      // Spine (dense bone)
+      fillEllipse(phantom, N, 0, 0.36, 0.13, 0.11, 0, 1.0, false);
+      fillEllipse(phantom, N, 0, 0.36, 0.05, 0.04, 0, 0.28, false);
+      // Liver
+      fillEllipse(phantom, N, -0.32, -0.06, 0.30, 0.25, -14, 0.60, false);
+      // Dark liver lesion
+      fillEllipse(phantom, N, -0.35, -0.08, 0.09, 0.08, 0, 0.22, false);
+      // Spleen & Stomach air
+      fillEllipse(phantom, N, 0.38, 0.06, 0.18, 0.20, 12, 0.56, false);
+      fillEllipse(phantom, N, 0.14, -0.22, 0.15, 0.11, 0, 0.05, false);
+      // Aorta (contrast bright)
+      fillEllipse(phantom, N, 0.04, 0.14, 0.065, 0.065, 0, 0.92, false);
+      // Ribs
+      fillEllipse(phantom, N, -0.68, 0.12, 0.05, 0.09, 12, 0.96, false);
+      fillEllipse(phantom, N, 0.68, 0.12, 0.05, 0.09, -12, 0.96, false);
+    }
+    recomputeLab();
+  }
+
+  // Iterative solver state for CGLS & TV
+  let solverState = null;
+
+  function initIterativeSolver() {
+    const angles = getAngles(scanType, beamType);
+    const y = sinogram;
+    if (reconMethod === 'cgls') {
+      const x = new Float64Array(N2);
+      const r = new Float64Array(y);
+      const s = backProject(r, angles, NDET, beamType);
+      const p = new Float64Array(s);
+      let gamma = 0; for (let i = 0; i < N2; i++) gamma += s[i] * s[i];
+      solverState = { type: 'cgls', x, r, s, p, gamma, angles };
+    } else if (reconMethod === 'tv') {
+      const x = new Float64Array(N2);
+      const m = new Float64Array(N2);
+      const v = new Float64Array(N2);
+      solverState = { type: 'tv', x, m, v, step: 0, angles };
+    }
+    iterCount = 0;
+  }
+
+  function stepIterativeSolver() {
+    if (!solverState) initIterativeSolver();
+    const st = solverState;
+    if (st.type === 'cgls') {
+      if (st.gamma < 1e-14) return;
+      const q = forwardProject(st.p, st.angles, NDET, beamType);
+      let denom = 0; for (let i = 0; i < q.length; i++) denom += q[i] * q[i];
+      if (denom < 1e-14) return;
+      const alpha = st.gamma / denom;
+      for (let i = 0; i < N2; i++) st.x[i] += alpha * st.p[i];
+      for (let i = 0; i < q.length; i++) st.r[i] -= alpha * q[i];
+      const s = backProject(st.r, st.angles, NDET, beamType);
+      let nextGamma = 0; for (let i = 0; i < N2; i++) nextGamma += s[i] * s[i];
+      const beta = nextGamma / st.gamma;
+      for (let i = 0; i < N2; i++) st.p[i] = s[i] + beta * st.p[i];
+      st.s = s; st.gamma = nextGamma;
+      reconImg.set(st.x);
+      iterCount++;
+    } else if (st.type === 'tv') {
+      // Data gradient + isotropic TV gradient (diffct/solvers.py:281-290)
+      const Ax = forwardProject(st.x, st.angles, NDET, beamType);
+      const res = new Float64Array(Ax.length);
+      for (let i = 0; i < Ax.length; i++) res[i] = Ax[i] - sinogram[i];
+      const grad = backProject(res, st.angles, NDET, beamType);
+      const invRay = 1.0 / Math.max(Ax.length, 1);
+      for (let i = 0; i < N2; i++) grad[i] *= invRay;
+
+      // Isotropic TV gradient
+      const lam = 0.0028;
+      const eps2 = 1e-5;
+      const tvG = new Float64Array(N2);
+      for (let iy = 0; iy < N; iy++) {
+        for (let ix = 0; ix < N; ix++) {
+          const idx = iy * N + ix;
+          const dx = ix + 1 < N ? st.x[idx + 1] - st.x[idx] : 0;
+          const dy = iy + 1 < N ? st.x[idx + N] - st.x[idx] : 0;
+          const norm = Math.sqrt(dx * dx + dy * dy + eps2);
+          const gx = dx / norm, gy = dy / norm;
+          tvG[idx] -= (gx + gy);
+          if (ix + 1 < N) tvG[idx + 1] += gx;
+          if (iy + 1 < N) tvG[idx + N] += gy;
+        }
+      }
+      st.step++;
+      const lr = 0.09, b1 = 0.9, b2 = 0.999;
+      const bc1 = 1 - Math.pow(b1, st.step), bc2 = 1 - Math.pow(b2, st.step);
+      for (let i = 0; i < N2; i++) {
+        const g = grad[i] + lam * tvG[i];
+        st.m[i] = b1 * st.m[i] + (1 - b1) * g;
+        st.v[i] = b2 * st.v[i] + (1 - b2) * g * g;
+        const mHat = st.m[i] / bc1;
+        const vHat = st.v[i] / bc2;
+        st.x[i] = Math.max(0.0, st.x[i] - lr * mHat / (Math.sqrt(vHat) + 1e-8));
+      }
+      reconImg.set(st.x);
+      iterCount++;
+    }
+  }
+
+  function computeAdjointError(angles) {
+    // Deterministic pseudo-random test pair (x, y) to verify <Ax, y> == <x, A^T y>
+    const x = new Float64Array(N2);
+    for (let i = 0; i < N2; i++) x[i] = Math.sin(i * 12.9898 + 1.23) * 0.5 + 0.5;
+    const y = new Float64Array(angles.length * NDET);
+    for (let i = 0; i < y.length; i++) y[i] = Math.cos(i * 78.233 + 0.77) * 0.5 + 0.5;
+    const Ax = forwardProject(x, angles, NDET, beamType);
+    const ATy = backProject(y, angles, NDET, beamType);
+    let lhs = 0, rhs = 0;
+    for (let i = 0; i < y.length; i++) lhs += Ax[i] * y[i];
+    for (let i = 0; i < N2; i++) rhs += x[i] * ATy[i];
+    return Math.abs(lhs - rhs) / Math.max(Math.abs(lhs), 1e-12);
+  }
+
+  function computePSNR(est, gt) {
+    let mse = 0, peak = 0;
+    for (let i = 0; i < gt.length; i++) {
+      const d = est[i] - gt[i];
+      mse += d * d;
+      if (gt[i] > peak) peak = gt[i];
+    }
+    mse /= gt.length;
+    if (peak < 1e-6) return '--';
+    if (mse < 1e-12) return '60.0 dB';
+    return (10 * Math.log10((peak * peak) / mse)).toFixed(1) + ' dB';
+  }
+
+  function drawGrayCanvas(canvas, arr, w, h, opts = {}) {
+    const ctx = canvas.getContext('2d');
+    const cw = canvas.width, ch = canvas.height;
+    const off = document.createElement('canvas');
+    off.width = w; off.height = h;
+    const octx = off.getContext('2d');
+    const imgData = octx.createImageData(w, h);
+    let vmin = opts.vmin !== undefined ? opts.vmin : 0;
+    let vmax = opts.vmax !== undefined ? opts.vmax : 1;
+    if (opts.autoRange) {
+      vmin = Infinity; vmax = -Infinity;
+      for (let i = 0; i < arr.length; i++) {
+        if (arr[i] < vmin) vmin = arr[i];
+        if (arr[i] > vmax) vmax = arr[i];
+      }
+      if (vmax - vmin < 1e-9) vmax = vmin + 1;
+    }
+    const span = Math.max(vmax - vmin, 1e-9);
+    for (let i = 0; i < w * h; i++) {
+      let t = (arr[i] - vmin) / span;
+      t = Math.max(0, Math.min(1, t));
+      const p = i * 4;
+      if (opts.heat) {
+        // Hot orange-red diff map
+        imgData.data[p] = Math.round(Math.min(255, t * 340));
+        imgData.data[p + 1] = Math.round(Math.max(0, (t - 0.25) * 280));
+        imgData.data[p + 2] = Math.round(Math.max(0, (t - 0.65) * 420));
+        imgData.data[p + 3] = 255;
+      } else if (opts.sino) {
+        // Warm amber-cyan CT sinogram tint
+        imgData.data[p] = Math.round(Math.min(255, t * 255));
+        imgData.data[p + 1] = Math.round(Math.min(255, Math.pow(t, 0.92) * 215));
+        imgData.data[p + 2] = Math.round(Math.min(255, Math.pow(t, 1.35) * 165 + 14));
+        imgData.data[p + 3] = 255;
+      } else {
+        const g = Math.round(t * 255);
+        imgData.data[p] = g; imgData.data[p + 1] = g; imgData.data[p + 2] = g; imgData.data[p + 3] = 255;
+      }
+    }
+    octx.putImageData(imgData, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.drawImage(off, 0, 0, cw, ch);
+  }
+
+  function drawPhantomWithRays(angles) {
+    const cv = document.getElementById('cvPhantom');
+    drawGrayCanvas(cv, phantom, N, N, { vmin: 0, vmax: 1.05 });
+    const ctx = cv.getContext('2d');
+    const cw = cv.width, ch = cv.height;
+    const viewIdx = Math.min(inspectView, angles.length - 1);
+    const th = angles[viewIdx];
+    const scale = cw / N;
+    const cx = cw * 0.5, cy = ch * 0.5;
+
+    // Overlay 9 sample rays for current view
+    ctx.save();
+    ctx.strokeStyle = beamType === 'fan' ? 'rgba(249,115,22,0.52)' : 'rgba(56,189,248,0.48)';
+    ctx.lineWidth = 1.1;
+    for (let k = 0; k < 9; k++) {
+      const id = Math.round((k / 8) * (NDET - 1));
+      const [ax, ay, bx, by] = buildRayEndpoints(th, id, NDET, beamType);
+      ctx.beginPath();
+      ctx.moveTo(cx + ax * scale, cy + ay * scale);
+      ctx.lineTo(cx + bx * scale, cy + by * scale);
+      ctx.stroke();
+    }
+    // Direction indicator arrow
+    const dirX = Math.cos(th), dirY = Math.sin(th);
+    const sx = cx - dirX * (cw * 0.44), sy = cy - dirY * (ch * 0.44);
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath(); ctx.arc(sx, sy, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSinogramView(angles) {
+    const cv = document.getElementById('cvSino');
+    drawGrayCanvas(cv, sinogram, NDET, angles.length, { autoRange: true, sino: true });
+    const ctx = cv.getContext('2d');
+    const viewIdx = Math.min(inspectView, angles.length - 1);
+    const y = ((viewIdx + 0.5) / angles.length) * cv.height;
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cv.width, y); ctx.stroke();
+  }
+
+  function drawReconView(angles) {
+    const cv = document.getElementById('cvRecon');
+    if (showDiff) {
+      const diff = new Float64Array(N2);
+      for (let i = 0; i < N2; i++) diff[i] = Math.abs(reconImg[i] - phantom[i]);
+      drawGrayCanvas(cv, diff, N, N, { vmin: 0, vmax: 0.45, heat: true });
+    } else if (reconMethod === 'raw') {
+      drawGrayCanvas(cv, reconImg, N, N, { autoRange: true });
+    } else {
+      drawGrayCanvas(cv, reconImg, N, N, { vmin: 0, vmax: 1.05 });
+    }
+
+    // Metrics
+    const psnr = reconMethod === 'raw' ? 'N/A (1/r)' : computePSNR(reconImg, phantom);
+    document.getElementById('valPsnr').textContent = psnr;
+    const estSino = forwardProject(reconImg, angles, NDET, beamType);
+    let r2 = 0, y2 = 0;
+    for (let i = 0; i < sinogram.length; i++) {
+      const d = estSino[i] - sinogram[i];
+      r2 += d * d; y2 += sinogram[i] * sinogram[i];
+    }
+    const relRes = y2 > 1e-12 ? Math.sqrt(r2 / y2) : 0;
+    document.getElementById('valRelRes').textContent = relRes.toFixed(3);
+    document.getElementById('valIter').textContent =
+      (reconMethod === 'cgls' || reconMethod === 'tv') ? `${iterCount}` : (lang === 'zh' ? '解析一步' : 'Analytical');
+  }
+
+  function stopIterAnim() {
+    if (iterTimer) { clearInterval(iterTimer); iterTimer = null; }
+  }
+
+  function recomputeLab(runItersNow = true) {
+    stopIterAnim();
+    const angles = getAngles(scanType, beamType);
+    const rng = document.getElementById('rngInspectView');
+    rng.max = String(angles.length - 1);
+    if (inspectView >= angles.length) { inspectView = Math.min(6, angles.length - 1); rng.value = String(inspectView); }
+    const deg = ((angles[inspectView] * 180) / Math.PI).toFixed(0);
+    document.getElementById('valInspectView').textContent = `${inspectView + 1} / ${angles.length} (${deg}°)`;
+
+    sinogram = forwardProject(phantom, angles, NDET, beamType);
+    document.getElementById('sinoShape').textContent = `(${angles.length}, ${NDET})`;
+    document.getElementById('valRayCount').textContent = (angles.length * NDET).toLocaleString();
+    const adjErr = computeAdjointError(angles);
+    document.getElementById('valAdjErr').textContent = adjErr.toExponential(1);
+
+    const isIter = reconMethod === 'cgls' || reconMethod === 'tv';
+    document.getElementById('btnIterRun').style.display = isIter ? 'inline-block' : 'none';
+    document.getElementById('reconExplain').innerHTML = I18N[lang].reconNotes[reconMethod];
+
+    if (reconMethod === 'raw') {
+      reconImg = backProject(sinogram, angles, NDET, beamType);
+      iterCount = 0;
+    } else if (reconMethod === 'fbp-ramlak') {
+      reconImg = analyticalFBP(sinogram, angles, NDET, beamType, 'ram-lak');
+      iterCount = 0;
+    } else if (reconMethod === 'fbp-hann') {
+      reconImg = analyticalFBP(sinogram, angles, NDET, beamType, 'hann');
+      iterCount = 0;
+    } else {
+      initIterativeSolver();
+      const target = runItersNow ? (reconMethod === 'cgls' ? 18 : 28) : 1;
+      for (let k = 0; k < target; k++) stepIterativeSolver();
+    }
+
+    drawPhantomWithRays(angles);
+    drawSinogramView(angles);
+    drawReconView(angles);
+  }
+
+  // Paint interaction on Phantom canvas
+  let painting = false;
+  function paintAt(evt) {
+    const cv = document.getElementById('cvPhantom');
+    const rect = cv.getBoundingClientRect();
+    const px = ((evt.clientX - rect.left) / rect.width) * N;
+    const py = ((evt.clientY - rect.top) / rect.height) * N;
+    const rad = 2.3;
+    for (let iy = Math.max(0, Math.floor(py - rad)); iy <= Math.min(N - 1, Math.ceil(py + rad)); iy++) {
+      for (let ix = Math.max(0, Math.floor(px - rad)); ix <= Math.min(N - 1, Math.ceil(px + rad)); ix++) {
+        if (Math.hypot(ix + 0.5 - px, iy + 0.5 - py) <= rad) {
+          phantom[iy * N + ix] = brushVal;
+        }
+      }
+    }
+    recomputeLab(true);
+  }
+  const cvPh = document.getElementById('cvPhantom');
+  cvPh.addEventListener('pointerdown', e => { painting = true; cvPh.setPointerCapture(e.pointerId); paintAt(e); });
+  cvPh.addEventListener('pointermove', e => { if (painting) paintAt(e); });
+  cvPh.addEventListener('pointerup', () => { painting = false; });
+
+  document.querySelectorAll('#brushRow .swatch-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#brushRow .swatch-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      brushVal = Number(b.dataset.val);
+    });
+  });
+
+  document.querySelectorAll('[data-beam]').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('[data-beam]').forEach(x => x.classList.remove('on-o'));
+      b.classList.add('on-o');
+      beamType = b.dataset.beam;
+      recomputeLab(true);
+    });
+  });
+  document.querySelectorAll('[data-scan]').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('[data-scan]').forEach(x => x.classList.remove('on-c'));
+      b.classList.add('on-c');
+      scanType = b.dataset.scan;
+      recomputeLab(true);
+    });
+  });
+  document.querySelectorAll('[data-method]').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('[data-method]').forEach(x => x.classList.remove('on-o'));
+      b.classList.add('on-o');
+      reconMethod = b.dataset.method;
+      recomputeLab(true);
+    });
+  });
+  document.getElementById('btnPreShepp').addEventListener('click', () => loadPhantomPreset('shepp'));
+  document.getElementById('btnPreAbd').addEventListener('click', () => loadPhantomPreset('abdomen'));
+  document.getElementById('btnPreClear').addEventListener('click', () => { phantom.fill(0); recomputeLab(true); });
+  document.getElementById('btnToggleDiff').addEventListener('click', () => {
+    showDiff = !showDiff;
+    document.getElementById('btnToggleDiff').classList.toggle('on-r', showDiff);
+    drawReconView(getAngles(scanType, beamType));
+  });
+  document.getElementById('btnIterRun').addEventListener('click', () => {
+    if (reconMethod !== 'cgls' && reconMethod !== 'tv') return;
+    stopIterAnim();
+    initIterativeSolver();
+    const angles = getAngles(scanType, beamType);
+    let left = 25;
+    iterTimer = setInterval(() => {
+      stepIterativeSolver();
+      drawReconView(angles);
+      if (--left <= 0) stopIterAnim();
+    }, 60);
+  });
+  document.getElementById('rngInspectView').addEventListener('input', e => {
+    inspectView = Number(e.target.value);
+    const angles = getAngles(scanType, beamType);
+    const deg = ((angles[inspectView] * 180) / Math.PI).toFixed(0);
+    document.getElementById('valInspectView').textContent = `${inspectView + 1} / ${angles.length} (${deg}°)`;
+    drawPhantomWithRays(angles);
+    drawSinogramView(angles);
+  });
+
+  /* =========================================================================
+   * 4. SLIDE 3: ARCHITECTURE INSPECTOR + 3D ORBIT VIEWER
+   * ========================================================================= */
+  const ARCH_NODES = {
+    clinical: {
+      ownerClass: 'b-blue', ownerEn: 'External / Data Bridge', ownerZh: '外部数据桥接',
+      titleEn: 'Clinical CT-PD & Mayo LDCT Loaders', titleZh: '临床 DICOM-CT-PD 与 Mayo 数据桥接',
+      descEn: 'Reads vendor-neutral DICOM-CT-PD raw projection headers & measured focal-spot trajectories (including GE/Siemens flying focal spot offsets) and Mayo LDCT datasets with HU ↔ attenuation conversion.',
+      descZh: '直接解析厂商中立的 DICOM-CT-PD 原始投影与实测飞焦点轨道（GE/Siemens 临床螺旋 CT），并内置 Mayo LDCT 数据发现与 HU ↔ 衰减系数换算。',
+      io: 'ClinicalScan -> projections (views, ch, rows) + ClinicalGeometry(traj, det_shape, surface)',
+      whyEn: 'Bridges real hospital scanner physics directly into diffct without proprietary vendor rebinning.',
+      whyZh: '无需厂商黑盒重排，直接把真实临床螺旋扫描仪物理几何送入可微算子。',
+      src: 'diffct/clinical.py:14,69,198,244 · diffct/mayo.py:30,250'
+    },
+    geometry: {
+      ownerClass: 'b-green', ownerEn: 'diffct Core', ownerZh: 'diffct 核心',
+      titleEn: 'Per-View Trajectories & ParameterizedSurface', titleZh: '逐视角轨迹与参数化曲面探测器',
+      descEn: 'Represents every scan view by explicit ray/source positions, detector centers, and tangent axes (u, v). ParameterizedSurface computes curved cylindrical or custom detector pixel offsets on the fly without materializing huge world-coordinate tables.',
+      descZh: '每个视角用显式源位置、探测器中心与正交轴 (u, v) 描述；ParameterizedSurface 按块实时计算柱面/任意曲面探测器偏移，无需常驻巨大三维坐标表。',
+      io: '3D Cone: (src[V,3], det[V,3], u[V,3], v[V,3]) + sampler(u,v,ids,*params) -> (...,3)',
+      whyEn: 'One unified tensor contract covers circular, helical, saddle, random, and calibrated clinical trajectories.',
+      whyZh: '一套张量格式同时覆盖圆轨、螺旋、马鞍、随机及实测临床轨道，消除几何特判。',
+      src: 'diffct/geometry.py:17,142,340,513 · diffct/surfaces.py:18,83'
+    },
+    projector: {
+      ownerClass: 'b-green', ownerEn: 'diffct Core', ownerZh: 'diffct 核心',
+      titleEn: 'Unified Projector Operator', titleZh: '统一 Projector 算子入口',
+      descEn: 'Single high-level entry point exposing A.project(x) and A.backproject(y) across 2D/3D parallel, fan, and cone beams, handling automatic memory budgeting, tiling, backend routing, and distributed collectives.',
+      descZh: '统一对外暴露 A.project(x) 与 A.backproject(y)，自动统筹 2D/3D 平行/扇/锥束调度、显存预算评估、分块流水线及多卡通信。',
+      io: 'x: (D,H,W) or (H,W) <-> y: (V,U,V_det) or (V,U)',
+      whyEn: 'Decouples solver math from hardware topology: the same CGLS/TV/DL code runs on CPU, 1 GPU, or 2 nodes.',
+      whyZh: '把算法与硬件拓扑彻底解耦：同一份 CGLS/TV/深度学习代码可无缝跑在 CPU、单卡或双节点。',
+      src: 'diffct/operators.py:344 (3,000 lines)'
+    },
+    backends: {
+      ownerClass: 'b-blue', ownerEn: 'External / Portable Runtime', ownerZh: '多后端执行层',
+      titleEn: 'CUDA (Numba) & Portable PyTorch Backends', titleZh: '原生 Numba CUDA 与可移植 PyTorch 后端',
+      descEn: 'Selects high-throughput Numba CUDA kernels on NVIDIA GPUs or falls back cleanly to portable PyTorch ReferenceProjector on CPU, ROCm, and Apple Silicon (MPS), with FP32/FP64 precision discipline.',
+      descZh: 'NVIDIA 显卡走原生 Numba CUDA 核函数，CPU、ROCm 与 Apple Silicon (MPS) 自动走可移植 PyTorch 参考算子，严格守护 FP32/FP64 精度协议。',
+      io: 'backend="auto" | "numba" | "torch" · Native (W,H,D) layout zero-copy view',
+      whyEn: 'Ensures research prototypes run identically on laptops (MPS/CPU) and HPC GPU clusters.',
+      whyZh: '确保研究代码在笔记本（MPS/CPU）与 GPU 集群上行为严格一致。',
+      src: 'diffct/backends.py:107,321 · diffct/utils.py:432'
+    },
+    siddon: {
+      ownerClass: 'b-green', ownerEn: 'diffct Core', ownerZh: 'diffct 核心',
+      titleEn: 'Matched Cell-Constant Siddon Kernels', titleZh: '严格匹配单元常数 Siddon CUDA 核',
+      descEn: 'Computes exact ray-box entry in FP64 (avoiding distant-source FP32 rounding loss), then marches piecewise-constant voxel chords in FP32. Forward and backprojection use the identical chord weights so <Ax,y> = <x,Aᵀy> to 3.0×10⁻⁸.',
+      descZh: '射线进出体素盒先用 FP64 算出高精度入口（防止远源舍入误差），再沿完全一致的网格弦长做正反积分，实测 512³ FP32 伴随误差仅 3.0×10⁻⁸。',
+      io: 'd_volume (W,H,D) <-> d_sino (V,U,V_det) · warp-coalesced atomics on backproject',
+      whyEn: 'Mismatched adjoints cause CGLS divergence and corrupted neural gradients; exact matching guarantees mathematical soundness.',
+      whyZh: '不匹配伴随会导致 CGLS 发散与梯度偏差；严格匹配是可微优化收敛的数学根基。',
+      src: 'diffct/kernels/parallel_beam.py:32 · fan_beam.py · cone_beam.py'
+    },
+    autograd: {
+      ownerClass: 'b-green', ownerEn: 'diffct Core', ownerZh: 'diffct 核心',
+      titleEn: 'PyTorch Autograd Functions & HVP', titleZh: 'PyTorch 自动微分桥与二阶 HVP',
+      descEn: 'Wraps forward & adjoint kernels as custom torch.autograd.Function classes supporting volume gradients, measurement gradients, geometry VJP, and second-order Hessian-vector products (double backward).',
+      descZh: '将正反投影封装为自定义 torch.autograd.Function，支持体素梯度、投影梯度、几何 VJP 以及二阶 Hessian-向量积。',
+      io: 'Parallel/Fan/ConeProjectorFunction & BackprojectorFunction (forward + backward)',
+      whyEn: 'Makes CT physics a native differentiable layer inside any PyTorch training loop or implicit neural representation.',
+      whyZh: '让 CT 物理成像直接成为 PyTorch 神经网络或隐式神经表示中的原生可微层。',
+      src: 'diffct/projectors.py:286,401,518,632,749,874'
+    },
+    geomvjp: {
+      ownerClass: 'b-orange', ownerEn: 'Signature Feature', ownerZh: '核心特色算子',
+      titleEn: 'Exact Discrete Geometry VJP Kernels', titleZh: '精确离散跨面几何 VJP 核函数',
+      descEn: 'Collects pixel jumps c_j = f_before − f_after at each crossed cell face and applies exact derivatives ∂τ/∂A = (τ−1)/D and ∂τ/∂B = −τ/D per ray, atomically accumulating ∂L/∂src, ∂L/∂det_center, ∂L/∂det_u/v, and curved surface parameter gradients.',
+      descZh: '记录射线每次跨像素面的跳变 c_j = f_before − f_after，按 ∂τ/∂A = (τ−1)/D 与 ∂τ/∂B = −τ/D 精确求导并原子累加到每视角的源/探测器/曲面参数梯度。',
+      io: 'grad_sino (V,U[,V_det]) -> (grad_src, grad_det_center, grad_u, grad_v, grad_surf)',
+      whyEn: 'Enables direct gradient-based geometric calibration & trajectory optimization without slow finite differences.',
+      whyZh: '无需昂贵有限差分，直接用一阶梯度完成扫描仪几何自标定与轨道优化。',
+      src: 'diffct/kernels/geometry_vjp.py:1-709 · diffct/surface_gradients.py:10'
+    },
+    analytical: {
+      ownerClass: 'b-purple', ownerEn: 'Analytical Recon', ownerZh: '解析重建层',
+      titleEn: 'Differentiable FBP, FDK & Helical FDK', titleZh: '可微 FBP、FDK 与螺旋 FDK',
+      descEn: 'Provides cosine pre-weights, Parker short-scan redundancy tapers, Kak–Slaney discrete Ram-Lak/Hann/Hamming/Shepp-Logan FFT filters, helical slice-centered 2π view weights, and voxel-driven gather backprojection — all differentiable via analytical_transpose.py.',
+      descZh: '内置余弦预加权、Parker 短扫冗余权重、Kak–Slaney 离散斜坡/窗函数 FFT 滤波、螺旋逐层 2π 视角权重与体素驱动反投影，且全链路可微。',
+      io: 'sinogram -> fbp / fdk / helical_fdk -> volume (trainable filter_response & weights)',
+      whyEn: 'Allows researchers to learn custom reconstruction filters or view weights end-to-end on top of exact analytical physics.',
+      whyZh: '支持研究者在严格解析物理骨架上端到端学习滤波器与冗余权重。',
+      src: 'diffct/analytical.py:185,221,321 · diffct/reconstruction.py:230,277,460'
+    },
+    solvers: {
+      ownerClass: 'b-purple', ownerEn: 'Iterative Recon', ownerZh: '迭代求解层',
+      titleEn: 'CGLS, SIRT & TV-Regularized Solvers', titleZh: 'CGLS、SIRT 与 TV 正则求解器',
+      descEn: 'Production iterative solvers sharing the exact same Projector: Krylov CGLS (with disk-backed cgls_into), row/column-normalized nonnegative SIRT, and Adam + physical isotropic Total Variation with checkpointing and multi-GPU halo exchange.',
+      descZh: '复用同一 Projector 的生产级迭代算法：支持磁盘落盘的 CGLS、行列归一化非负 SIRT，以及带跨卡边界 halo 交换与断点续算的 TV-Adam。',
+      io: 'cgls / sirt / tv_reconstruction(A, y) -> SolverResult(volume, iters, residual_history)',
+      whyEn: 'Handles sparse views, limited angles, and noisy low-dose clinical helical scans where FBP/FDK streaks fail.',
+      whyZh: '在稀疏视角、有限角与低剂量临床螺旋扫描下彻底压制 FBP/FDK 伪影。',
+      src: 'diffct/solvers.py:21,135,205,253,393 · diffct/_solver_tv.py:70'
+    },
+    dist: {
+      ownerClass: 'b-green', ownerEn: 'Scale & Formal Verification', ownerZh: '多卡扩展与形式化验证',
+      titleEn: 'Chunking, Disk State, Multi-Node & TLA+', titleZh: '自动分块、磁盘态、多节点与 TLA+ 验证',
+      descEn: 'Splits volumes or views across GPUs/nodes via NCCL/Gloo (views, space, hybrid partitions), streams oversized scans from NpyStore, and verifies 8 concurrency/memory/abort protocols in TLC + Apalache TLA+.',
+      descZh: '支持 views / space / hybrid 三种多节点切分与 NpyStore 超显存流式重建，并用 TLC + Apalache 对 8 套并发/显存预算/异常中止协议做了形式化模型检验。',
+      io: 'Projector(..., distributed=True, partition="views"|"space"|"hybrid")',
+      whyEn: 'Prevents deadlocks, rank-budget mismatches, and OOMs on large 512³–1024³ multi-node CT reconstructions.',
+      whyZh: '从协议层面杜绝大规模 512³–1024³ 多节点 CT 重建中的死锁、显存预算分歧与 OOM。',
+      src: 'diffct/distribution.py:93,137 · chunking.py · storage.py · formal/tla/README.md'
+    },
+    learned: {
+      ownerClass: 'b-purple', ownerEn: 'Downstream AI / Physics', ownerZh: '下游深度学习集成',
+      titleEn: 'Unrolled Networks & Learnable Filters', titleZh: '展开网络与可学习滤波/权重',
+      descEn: 'Because both iterative Siddon operators and analytical FBP/FDK expose exact PyTorch gradients, diffct plugs directly into learned primal-dual networks, NeRF/3DGS tomography, and self-supervised geometry calibration.',
+      descZh: '由于 Siddon 迭代算子与解析 FBP/FDK 均提供精确 PyTorch 梯度，diffct 可直接嵌入 Learned Primal-Dual、层析 NeRF/3DGS 与自监督几何标定网络。',
+      io: 'nn.Module <-> Projector.project / backproject / fbp / fdk (torch.autograd)',
+      whyEn: 'Unifies classical numerical linear algebra and modern deep learning in one zero-glue PyTorch graph.',
+      whyZh: '在一张原生 PyTorch 计算图内打通经典数值线性代数与现代深度学习。',
+      src: 'diffct/reconstruction.py:460 · diffct/projectors.py:286'
+    }
+  };
+
+  let selectedNode = 'geometry';
+  let activeFlow = 'all';
+
+  function renderInspector() {
+    const d = ARCH_NODES[selectedNode];
+    const isZh = lang === 'zh';
+    document.getElementById('inspTitle').textContent = isZh ? d.titleZh : d.titleEn;
+    const badge = document.getElementById('inspOwner');
+    badge.className = 'badge ' + d.ownerClass;
+    badge.textContent = isZh ? d.ownerZh : d.ownerEn;
+    document.getElementById('inspDesc').textContent = isZh ? d.descZh : d.descEn;
+    document.getElementById('inspIO').textContent = d.io;
+    document.getElementById('inspWhy').textContent = isZh ? d.whyZh : d.whyEn;
+    document.getElementById('inspSrc').textContent = d.src;
+
+    document.querySelectorAll('.svg-node').forEach(n => {
+      n.classList.toggle('sel', n.dataset.node === selectedNode);
+      const flows = (n.dataset.flows || '').split(',');
+      n.classList.toggle('dim', activeFlow !== 'all' && !flows.includes(activeFlow));
+    });
+    document.querySelectorAll('.svg-edge').forEach(e => {
+      const flows = (e.dataset.flows || '').split(',');
+      e.classList.toggle('dim', activeFlow !== 'all' && !flows.includes(activeFlow));
+    });
+  }
+
+  document.querySelectorAll('.svg-node').forEach(n => {
+    n.addEventListener('click', () => { selectedNode = n.dataset.node; renderInspector(); });
+  });
+  document.querySelectorAll('[data-flow]').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('[data-flow]').forEach(x => x.classList.remove('on-o'));
+      b.classList.add('on-o');
+      activeFlow = b.dataset.flow;
+      renderInspector();
+    });
+  });
+
+  // 3D Orbit Viewer on Slide 3
+  let orbitMode = 'circular'; // 'circular' | 'helical' | 'saddle'
+  let curvedDetector = false;
+  let trajPlaying = true;
+  let trajPhase = 0.0;
+  let camYaw = 0.62, camPitch = 0.42;
+
+  function orbitPoint(mode, t) {
+    const a = t * Math.PI * 2;
+    const R = 1.65;
+    if (mode === 'circular') return [R * Math.cos(a), R * Math.sin(a), 0];
+    if (mode === 'helical') {
+      const z = (t - 0.5) * 1.45;
+      // Add subtle flying focal spot alternation (FFS)
+      const ffs = (Math.floor(t * 96) % 2 === 0 ? 0.04 : -0.04);
+      return [(R + ffs) * Math.cos(a * 2), (R + ffs) * Math.sin(a * 2), z + ffs * 0.6];
+    }
+    // Saddle trajectory (diffct/geometry.py:513)
+    return [R * Math.cos(a), R * Math.sin(a), 0.58 * Math.cos(2 * a)];
+  }
+
+  function proj3D(p, cw, ch) {
+    const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
+    const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
+    const x1 = p[0] * cy - p[1] * sy;
+    const y1 = p[0] * sy + p[1] * cy;
+    const z1 = p[2];
+    const y2 = y1 * cp - z1 * sp;
+    const z2 = y1 * sp + z1 * cp;
+    const dist = 5.4;
+    const f = (ch * 0.85) / (dist - y2);
+    return [cw * 0.5 + x1 * f, ch * 0.54 - z2 * f, y2];
+  }
+
+  function drawTraj3D() {
+    const cv = document.getElementById('cvTraj3D');
+    const ctx = cv.getContext('2d');
+    const cw = cv.width, ch = cv.height;
+    ctx.fillStyle = '#03060d';
+    ctx.fillRect(0, 0, cw, ch);
+
+    // Draw central volume wireframe cube [-0.55, 0.55]^3
+    const s = 0.52;
+    const verts = [
+      [-s,-s,-s],[s,-s,-s],[s,s,-s],[-s,s,-s],
+      [-s,-s,s],[s,-s,s],[s,s,s],[-s,s,s]
+    ].map(v => proj3D(v, cw, ch));
+    const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+    ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+    ctx.lineWidth = 1.1;
+    edges.forEach(([a, b]) => {
+      ctx.beginPath(); ctx.moveTo(verts[a][0], verts[a][1]); ctx.lineTo(verts[b][0], verts[b][1]); ctx.stroke();
+    });
+
+    // Draw trajectory path
+    const samples = 140;
+    ctx.strokeStyle = 'rgba(249,115,22,0.75)';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    for (let i = 0; i <= samples; i++) {
+      const p = proj3D(orbitPoint(orbitMode, i / samples), cw, ch);
+      if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+    }
+    ctx.stroke();
+
+    // Active source & opposite detector
+    const src = orbitPoint(orbitMode, trajPhase % 1);
+    const detC = [-src[0] * 0.72, -src[1] * 0.72, -src[2] * 0.35];
+    // Local detector basis (u tangent, v vertical)
+    const dir = [detC[0] - src[0], detC[1] - src[1], detC[2] - src[2]];
+    const dLen = Math.hypot(dir[0], dir[1], dir[2]) || 1;
+    const dn = [dir[0] / dLen, dir[1] / dLen, dir[2] / dLen];
+    let ux = -dn[1], uy = dn[0], uz = 0;
+    const uLen = Math.hypot(ux, uy) || 1;
+    ux /= uLen; uy /= uLen;
+    const vx = dn[1] * uz - dn[2] * uy;
+    const vy = dn[2] * ux - dn[0] * uz;
+    const vz = dn[0] * uy - dn[1] * ux;
+
+    const detGridU = 7, detGridV = 3;
+    const halfU = 0.85, halfV = 0.44;
+    const detPts = [];
+    for (let iv = 0; iv <= detGridV; iv++) {
+      const row = [];
+      const dv = ((iv / detGridV) * 2 - 1) * halfV;
+      for (let iu = 0; iu <= detGridU; iu++) {
+        const frac = (iu / detGridU) * 2 - 1;
+        const du = frac * halfU;
+        // Cylindrical curvature wraps toward source (ParameterizedSurface)
+        const bend = curvedDetector ? -0.34 * (1 - Math.cos(frac * 0.95)) : 0;
+        const wx = detC[0] + du * ux + dv * vx + bend * dn[0];
+        const wy = detC[1] + du * uy + dv * vy + bend * dn[1];
+        const wz = detC[2] + du * uz + dv * vz + bend * dn[2];
+        row.push(proj3D([wx, wy, wz], cw, ch));
+      }
+      detPts.push(row);
+    }
+
+    // Cone rays from source to 4 detector corners
+    const pSrc = proj3D(src, cw, ch);
+    const corners = [detPts[0][0], detPts[0][detGridU], detPts[detGridV][0], detPts[detGridV][detGridU]];
+    ctx.strokeStyle = 'rgba(56,189,248,0.36)';
+    ctx.lineWidth = 1.2;
+    corners.forEach(c => {
+      ctx.beginPath(); ctx.moveTo(pSrc[0], pSrc[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+    });
+
+    // Detector mesh
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.4;
+    for (let iv = 0; iv <= detGridV; iv++) {
+      ctx.beginPath();
+      for (let iu = 0; iu <= detGridU; iu++) {
+        const pt = detPts[iv][iu];
+        if (iu === 0) ctx.moveTo(pt[0], pt[1]); else ctx.lineTo(pt[0], pt[1]);
+      }
+      ctx.stroke();
+    }
+    for (let iu = 0; iu <= detGridU; iu++) {
+      ctx.beginPath();
+      for (let iv = 0; iv <= detGridV; iv++) {
+        const pt = detPts[iv][iu];
+        if (iv === 0) ctx.moveTo(pt[0], pt[1]); else ctx.lineTo(pt[0], pt[1]);
+      }
+      ctx.stroke();
+    }
+
+    // Source dot
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath(); ctx.arc(pSrc[0], pSrc[1], 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+
+    // Label
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '11px ui-monospace, Consolas, monospace';
+    const ffsStr = orbitMode === 'helical' ? ' + FFS' : '';
+    const detStr = curvedDetector ? 'Cylindrical Surface' : 'Flat Panel';
+    ctx.fillText(`S(i) · ${orbitMode.toUpperCase()}${ffsStr}  |  ${detStr}`, 10, 18);
+  }
+
+  let drag3d = false, lastX = 0, lastY = 0;
+  const cvT3 = document.getElementById('cvTraj3D');
+  cvT3.addEventListener('pointerdown', e => { drag3d = true; lastX = e.clientX; lastY = e.clientY; cvT3.setPointerCapture(e.pointerId); });
+  cvT3.addEventListener('pointermove', e => {
+    if (!drag3d) return;
+    camYaw += (e.clientX - lastX) * 0.01;
+    camPitch = Math.max(-1.2, Math.min(1.2, camPitch + (e.clientY - lastY) * 0.01));
+    lastX = e.clientX; lastY = e.clientY;
+    drawTraj3D();
+  });
+  cvT3.addEventListener('pointerup', () => { drag3d = false; });
+
+  document.querySelectorAll('[data-orbit]').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('[data-orbit]').forEach(x => x.classList.remove('on-c'));
+      b.classList.add('on-c');
+      orbitMode = b.dataset.orbit;
+      updateTrajMeta();
+      drawTraj3D();
+    });
+  });
+  document.getElementById('btnToggleCurved').addEventListener('click', () => {
+    curvedDetector = !curvedDetector;
+    const b = document.getElementById('btnToggleCurved');
+    b.classList.toggle('on-p', curvedDetector);
+    b.textContent = curvedDetector ? I18N[lang].curvedOn : I18N[lang].curvedOff;
+    updateTrajMeta();
+    drawTraj3D();
+  });
+  document.getElementById('btnTrajPlay').addEventListener('click', () => {
+    trajPlaying = !trajPlaying;
+    document.getElementById('btnTrajPlay').textContent = trajPlaying ? I18N[lang].pauseTxt : I18N[lang].playTxt;
+  });
+  function updateTrajMeta() {
+    const det = curvedDetector ? (lang === 'zh' ? '柱面曲面' : 'Curved') : (lang === 'zh' ? '平面' : 'Flat');
+    document.getElementById('trajMeta').textContent = `${orbitMode} · ${det}`;
+  }
+
+  setInterval(() => {
+    if (trajPlaying && (currentSlide === 2 || !document.body.classList.contains('deck-mode'))) {
+      trajPhase = (trajPhase + 0.006) % 1;
+      drawTraj3D();
+    }
+  }, 45);
+
+  /* =========================================================================
+   * 5. SLIDE 4: DIFFERENTIABLE GEOMETRY CALIBRATION (EXACT SIDDON FACE VJP)
+   * ========================================================================= */
+  const CN = 40;
+  const CNDET = 56;
+  const CANG = 36;
+  const calTrueImg = new Float64Array(CN * CN);
+  const calTrueAngles = new Float64Array(CANG);
+  for (let i = 0; i < CANG; i++) calTrueAngles[i] = (i * Math.PI) / CANG;
+
+  // Anti-aliased asymmetric calibration phantom (elliptical skull + 3 sharp landmarks)
+  function fillSmoothEllipse(buf, gridN, cx, cy, rx, ry, angDeg, val) {
+    const rad = (angDeg * Math.PI) / 180;
+    const c = Math.cos(rad), s = Math.sin(rad);
+    const half = gridN * 0.5;
+    for (let iy = 0; iy < gridN; iy++) {
+      const y = (iy + 0.5 - half) / half - cy;
+      for (let ix = 0; ix < gridN; ix++) {
+        const x = (ix + 0.5 - half) / half - cx;
+        const xr = x * c + y * s;
+        const yr = -x * s + y * c;
+        const r = Math.hypot(xr / rx, yr / ry);
+        const idx = iy * gridN + ix;
+        if (r <= 0.90) buf[idx] = val;
+        else if (r < 1.08) {
+          const t = (1.08 - r) / 0.18;
+          const w = t * t * (3 - 2 * t);
+          buf[idx] = buf[idx] * (1 - w) + val * w;
+        }
+      }
+    }
+  }
+
+  fillSmoothEllipse(calTrueImg, CN, 0, 0, 0.80, 0.64, 15, 0.90);
+  fillSmoothEllipse(calTrueImg, CN, 0, 0, 0.68, 0.52, 15, 0.22);
+  fillSmoothEllipse(calTrueImg, CN, -0.34, -0.14, 0.14, 0.12, 0, 1.0);
+  fillSmoothEllipse(calTrueImg, CN,  0.34, -0.08, 0.13, 0.11, 0, 0.96);
+  fillSmoothEllipse(calTrueImg, CN,  0.04,  0.26, 0.16, 0.12, -18, 0.92);
+  fillSmoothEllipse(calTrueImg, CN, -0.08, -0.04, 0.22, 0.14, 22, 0.52);
+
+  const calTrueSino = forwardProject(calTrueImg, calTrueAngles, CNDET, 'parallel', CN, 0);
+
+  let calInjectU = 2.4;
+  let calInjectDeg = 3.5;
+  let calEstU = 2.4;
+  let calEstAngles = new Float64Array(CANG);
+  let calFreezeGeom = false;
+  let calStep = 0;
+  let calHist = [];
+  let calTimer = null;
+
+  // Deterministic jitter pattern so slider changes feel repeatable
+  const jitterSeed = new Float64Array(CANG);
+  for (let i = 0; i < CANG; i++) jitterSeed[i] = Math.sin(i * 2.71828 + 0.5) * 0.72 + Math.cos(i * 5.13) * 0.55;
+
+  function resetCalibration() {
+    if (calTimer) { clearInterval(calTimer); calTimer = null; updateCalRunBtn(); }
+    calEstU = calInjectU;
+    for (let i = 0; i < CANG; i++) {
+      calEstAngles[i] = calTrueAngles[i] + ((calInjectDeg * jitterSeed[i]) * Math.PI) / 180;
+    }
+    calStep = 0;
+    calHist = [];
+    recordCalMetrics();
+    drawCalAll();
+  }
+
+  // Exact face-crossing Siddon Geometry VJP + Gauss-Newton curvature (diffct/kernels/geometry_vjp.py:5-15)
+  function siddonParallelGeometryVJP(img, angles, detShift, gradSino) {
+    let gradU = 0.0, hessU = 0.0;
+    const gradTheta = new Float64Array(angles.length);
+    const hessTheta = new Float64Array(angles.length);
+    const half = CN * 0.5;
+
+    for (let ia = 0; ia < angles.length; ia++) {
+      const th = angles[ia];
+      const c = Math.cos(th), s = Math.sin(th);
+      const dirX = c, dirY = s;
+      const uVecX = -s, uVecY = c;
+      const base = ia * CNDET;
+
+      for (let id = 0; id < CNDET; id++) {
+        const gs = gradSino[base + id];
+        if (Math.abs(gs) < 1e-12) continue;
+        const uPhys = (id + 0.5 - CNDET * 0.5 + detShift) * DET_SP;
+        const pntX = uPhys * uVecX, pntY = uPhys * uVecY;
+
+        let tMin = -1e18, tMax = 1e18;
+        let entAxis = 0, extAxis = 0;
+        if (Math.abs(dirX) > 1e-12) {
+          const tx1 = (-half - pntX) / dirX, tx2 = (half - pntX) / dirX;
+          const lo = Math.min(tx1, tx2), hi = Math.max(tx1, tx2);
+          if (lo > tMin) { tMin = lo; entAxis = 0; }
+          if (hi < tMax) { tMax = hi; extAxis = 0; }
+        } else if (pntX < -half || pntX > half) continue;
+
+        if (Math.abs(dirY) > 1e-12) {
+          const ty1 = (-half - pntY) / dirY, ty2 = (half - pntY) / dirY;
+          const lo = Math.min(ty1, ty2), hi = Math.max(ty1, ty2);
+          if (lo > tMin) { tMin = lo; entAxis = 1; }
+          if (hi < tMax) { tMax = hi; extAxis = 1; }
+        } else if (pntY < -half || pntY > half) continue;
+
+        if (tMin >= tMax - 1e-9) continue;
+
+        const eps = 1e-6;
+        const sx = pntX + (tMin + eps) * dirX + half;
+        const sy = pntY + (tMin + eps) * dirY + half;
+        let ix = Math.max(0, Math.min(CN - 1, Math.floor(sx)));
+        let iy = Math.max(0, Math.min(CN - 1, Math.floor(sy)));
+
+        const stepX = dirX > 0 ? 1 : (dirX < 0 ? -1 : 0);
+        const stepY = dirY > 0 ? 1 : (dirY < 0 ? -1 : 0);
+        const tDeltaX = stepX !== 0 ? Math.abs(1.0 / dirX) : 1e18;
+        const tDeltaY = stepY !== 0 ? Math.abs(1.0 / dirY) : 1e18;
+        let tNextX = stepX !== 0 ? ((stepX > 0 ? ix + 1 - half : ix - half) - pntX) / dirX : 1e18;
+        let tNextY = stepY !== 0 ? ((stepY > 0 ? iy + 1 - half : iy - half) - pntY) / dirY : 1e18;
+
+        let cxSum = 0, cySum = 0, ctxSum = 0, ctySum = 0;
+        let curVal = img[iy * CN + ix];
+        if (entAxis === 0) { cxSum += -curVal; ctxSum += -curVal * tMin; }
+        else { cySum += -curVal; ctySum += -curVal * tMin; }
+
+        let t = tMin;
+        let guard = CN * 3 + 8;
+        while (t < tMax - 1e-9 && guard-- > 0) {
+          const hitX = tNextX <= tNextY;
+          const tFace = Math.min(tNextX, tNextY);
+          if (tFace >= tMax - 1e-9) {
+            if (extAxis === 0) { cxSum += curVal; ctxSum += curVal * tMax; }
+            else { cySum += curVal; ctySum += curVal * tMax; }
+            break;
+          }
+          if (hitX) { ix += stepX; tNextX += tDeltaX; }
+          else { iy += stepY; tNextY += tDeltaY; }
+          const nextVal = (ix >= 0 && ix < CN && iy >= 0 && iy < CN) ? img[iy * CN + ix] : 0.0;
+          const jump = curVal - nextVal;
+          if (hitX) { cxSum += jump; ctxSum += jump * tFace; }
+          else { cySum += jump; ctySum += jump * tFace; }
+          curVal = nextVal;
+          t = tFace;
+        }
+
+        const dpDpx = Math.abs(dirX) > 1e-7 ? -cxSum / dirX : 0;
+        const dpDpy = Math.abs(dirY) > 1e-7 ? -cySum / dirY : 0;
+        const dpDdx = Math.abs(dirX) > 1e-7 ? -ctxSum / dirX : 0;
+        const dpDdy = Math.abs(dirY) > 1e-7 ? -ctySum / dirY : 0;
+
+        const dpDu = (dpDpx * uVecX + dpDpy * uVecY) * DET_SP;
+        const dpDth = dpDpx * (-uPhys * c) + dpDpy * (-uPhys * s) + dpDdx * (-s) + dpDdy * c;
+
+        gradU += gs * dpDu;
+        hessU += dpDu * dpDu;
+        gradTheta[ia] += gs * dpDth;
+        hessTheta[ia] += dpDth * dpDth;
+      }
+    }
+    return { gradU, hessU, gradTheta, hessTheta };
+  }
+
+  function recordCalMetrics() {
+    const estSino = forwardProject(calTrueImg, calEstAngles, CNDET, 'parallel', CN, calEstU);
+    let loss = 0;
+    for (let i = 0; i < estSino.length; i++) {
+      const d = estSino[i] - calTrueSino[i];
+      loss += 0.5 * d * d;
+    }
+    let aSq = 0;
+    for (let i = 0; i < CANG; i++) {
+      const d = ((calEstAngles[i] - calTrueAngles[i]) * 180) / Math.PI;
+      aSq += d * d;
+    }
+    const aRmse = Math.sqrt(aSq / CANG);
+    calHist.push({ step: calStep, uErr: Math.abs(calEstU), aRmse, loss });
+  }
+
+  function stepCalibration() {
+    if (calFreezeGeom) {
+      calStep++;
+      recordCalMetrics();
+      drawCalAll();
+      return;
+    }
+    const estSino = forwardProject(calTrueImg, calEstAngles, CNDET, 'parallel', CN, calEstU);
+    const gradSino = new Float64Array(estSino.length);
+    for (let i = 0; i < estSino.length; i++) gradSino[i] = estSino[i] - calTrueSino[i];
+    const { gradU, hessU, gradTheta, hessTheta } = siddonParallelGeometryVJP(calTrueImg, calEstAngles, calEstU, gradSino);
+
+    calStep++;
+    // Damped Gauss-Newton step on exact Siddon face-crossing VJP
+    const du = Math.max(-0.55, Math.min(0.55, -0.85 * gradU / (hessU + 10.0)));
+    calEstU += du;
+    if (Math.abs(du) < 0.25 || calStep > 5) {
+      for (let i = 0; i < CANG; i++) {
+        const da = Math.max(-0.04, Math.min(0.04, -0.80 * gradTheta[i] / (hessTheta[i] + 10.0)));
+        calEstAngles[i] += da;
+      }
+    }
+
+    recordCalMetrics();
+    drawCalAll();
+  }
+
+  function drawCalAll() {
+    // Reconstruct true measured sinogram using CURRENT estimated geometry (shows double-edge ghosting healing!)
+    const recon = analyticalFBP(calTrueSino, calEstAngles, CNDET, 'parallel', 'hann', CN, calEstU);
+    drawGrayCanvas(document.getElementById('cvCalRecon'), recon, CN, CN, { vmin: 0, vmax: 1.05 });
+
+    // Residual sinogram
+    const estSino = forwardProject(calTrueImg, calEstAngles, CNDET, 'parallel', CN, calEstU);
+    const res = new Float64Array(estSino.length);
+    let loss = 0;
+    for (let i = 0; i < estSino.length; i++) {
+      const d = estSino[i] - calTrueSino[i];
+      res[i] = Math.abs(d);
+      loss += 0.5 * d * d;
+    }
+    drawGrayCanvas(document.getElementById('cvCalRes'), res, CNDET, CANG, { vmin: 0, vmax: 5.5, heat: true });
+
+    const last = calHist[calHist.length - 1] || { uErr: Math.abs(calEstU), aRmse: calInjectDeg, loss };
+    document.getElementById('calLossTag').textContent = `Loss: ${loss.toFixed(1)}`;
+    document.getElementById('calStepTag').textContent = `Step ${calStep}`;
+    document.getElementById('valCurU').textContent = `${last.uErr.toFixed(2)} px`;
+    document.getElementById('valCurA').textContent = `${last.aRmse.toFixed(2)}°`;
+    document.getElementById('valCalPsnr').textContent = computePSNR(recon, calTrueImg);
+
+    // Status message
+    const box = document.getElementById('calStatusBox');
+    if (calFreezeGeom) box.innerHTML = I18N[lang].calFrozenMsg;
+    else if (calStep === 0) box.innerHTML = I18N[lang].calReadyMsg;
+    else if (last.uErr < 0.08 && last.aRmse < 0.40) box.innerHTML = I18N[lang].calDoneMsg;
+    else box.innerHTML = I18N[lang].calRunningMsg;
+
+    drawCalChart();
+  }
+
+  function drawCalChart() {
+    const cv = document.getElementById('cvCalChart');
+    const ctx = cv.getContext('2d');
+    const cw = cv.width, ch = cv.height;
+    ctx.fillStyle = '#03060d';
+    ctx.fillRect(0, 0, cw, ch);
+
+    const padL = 36, padR = 14, padT = 24, padB = 26;
+    const pw = cw - padL - padR, ph = ch - padT - padB;
+
+    // Grid
+    ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+    ctx.lineWidth = 1;
+    for (let k = 0; k <= 4; k++) {
+      const y = padT + (ph * k) / 4;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+    }
+
+    const maxStep = Math.max(30, calHist.length - 1);
+    const maxU = Math.max(3.2, Math.abs(calInjectU) * 1.15);
+    const maxA = Math.max(4.5, calInjectDeg * 1.2);
+
+    // Plot |Δu| (orange)
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    calHist.forEach((h, i) => {
+      const x = padL + (i / maxStep) * pw;
+      const y = padT + ph * (1 - Math.min(1, h.uErr / maxU));
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // Plot Angle RMSE (cyan)
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    calHist.forEach((h, i) => {
+      const x = padL + (i / maxStep) * pw;
+      const y = padT + ph * (1 - Math.min(1, h.aRmse / maxA));
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // Legend & axes
+    ctx.font = '11px ui-monospace, Consolas, monospace';
+    ctx.fillStyle = '#f97316'; ctx.fillText('— |Δu| (px)', padL + 4, 15);
+    ctx.fillStyle = '#38bdf8'; ctx.fillText('— Angle RMSE (°)', padL + 100, 15);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('0', 16, padT + ph + 4);
+    ctx.fillText('max', 6, padT + 4);
+    ctx.fillText(`iter 0 → ${maxStep}`, padL + pw - 84, ch - 7);
+  }
+
+  function updateCalModeButtons() {
+    document.getElementById('btnCalMute').classList.toggle('on-r', calFreezeGeom);
+    document.getElementById('btnCalEnable').classList.toggle('on-o', !calFreezeGeom);
+  }
+  function updateCalRunBtn() {
+    document.getElementById('btnCalRun').textContent = calTimer ? I18N[lang].btnCalStop : I18N[lang].btnCalRun;
+  }
+
+  document.getElementById('btnCalMute').addEventListener('click', () => { calFreezeGeom = true; updateCalModeButtons(); drawCalAll(); });
+  document.getElementById('btnCalEnable').addEventListener('click', () => { calFreezeGeom = false; updateCalModeButtons(); drawCalAll(); });
+  document.getElementById('btnCalStep').addEventListener('click', () => stepCalibration());
+  document.getElementById('btnCalReset').addEventListener('click', () => resetCalibration());
+  document.getElementById('btnCalRun').addEventListener('click', () => {
+    if (calTimer) { clearInterval(calTimer); calTimer = null; updateCalRunBtn(); return; }
+    let left = 26;
+    calTimer = setInterval(() => {
+      stepCalibration();
+      const last = calHist[calHist.length - 1];
+      if (--left <= 0 || (!calFreezeGeom && last.uErr < 0.03 && last.aRmse < 0.35 && calStep >= 18)) {
+        clearInterval(calTimer); calTimer = null; updateCalRunBtn();
+      }
+    }, 75);
+    updateCalRunBtn();
+  });
+  document.getElementById('rngErrU').addEventListener('input', e => {
+    calInjectU = Number(e.target.value);
+    document.getElementById('valErrU').textContent = `${calInjectU >= 0 ? '+' : ''}${calInjectU.toFixed(1)} px`;
+    resetCalibration();
+  });
+  document.getElementById('rngErrA').addEventListener('input', e => {
+    calInjectDeg = Number(e.target.value);
+    document.getElementById('valErrA').textContent = `${calInjectDeg.toFixed(1)}°`;
+    resetCalibration();
+  });
+
+  /* =========================================================================
+   * 6. SLIDE 5: MULTI-GPU PARTITIONING + A100 SCALING + REFERENCE TABLE
+   * ========================================================================= */
+  let activePart = 'views';
+
+  const PART_INFO = {
+    views: {
+      en: '<strong>partition="views" (default):</strong> Volume is replicated across ranks; views are sharded evenly. Forward produces local sinogram shards; backprojection NCCL-AllReduces partial volumes. Data loss sums local view terms.',
+      zh: '<strong>partition="views"（默认）：</strong>体数据在各卡复制，视角均匀切分。正投影输出各自视角分片，反投影通过 NCCL AllReduce 汇总体素梯度；数据项按本地视角求和。'
+    },
+    space: {
+      en: '<strong>partition="space" (volumes > 1 GPU):</strong> Volume slabs are owned exclusively along axis 0; rays are replicated. Forward sums slab ray contributions via NCCL; backprojection updates only owned slabs with zero volume AllReduce! Replicated ray losses divide by world_size.',
+      zh: '<strong>partition="space"（体数据超单卡显存）：</strong>体素沿第 0 轴按块独占，射线全局复制。正投影跨卡求和各块射线贡献，反投影只写本卡体素块无需体素汇总；复制射线损失除以 world_size。'
+    },
+    hybrid: {
+      en: '<strong>partition="hybrid" (2D grid view_ranks × space_ranks):</strong> Combines view sharding and spatial slabs on a 2D process grid. Volumes replicate across view ranks, rays across space ranks, and TV exchanges neighbor boundary halos.',
+      zh: '<strong>partition="hybrid"（二维进程网格 view_ranks × space_ranks）：</strong>同时切分视角与体素空间，体数据在视角维复制、射线在空间维复制，TV 正则自动做相邻面 halo 通信。'
+    }
+  };
+
+  function renderPartitionDiagram() {
+    const svg = document.getElementById('partSvg');
+    let html = '';
+    const colors = ['#f97316', '#38bdf8', '#34d399', '#a78bfa'];
+    if (activePart === 'views') {
+      html += `<text x="16" y="22" fill="#e6edf7" font-size="12" font-weight="800">4 Ranks · Sharded Views (360 / 4 = 90 views each)</text>`;
+      for (let r = 0; r < 4; r++) {
+        const x = 16 + r * 134;
+        html += `<rect x="${x}" y="34" width="122" height="126" rx="8" fill="#0f172a" stroke="${colors[r]}" stroke-width="1.6"/>`;
+        html += `<text x="${x + 61}" y="52" text-anchor="middle" fill="${colors[r]}" font-size="11" font-weight="800">Rank ${r}</text>`;
+        html += `<rect x="${x + 12}" y="62" width="98" height="32" rx="5" fill="rgba(148,163,184,0.16)" stroke="#64748b"/>`;
+        html += `<text x="${x + 61}" y="82" text-anchor="middle" fill="#cbd5e1" font-size="10">Full Vol (replicated)</text>`;
+        html += `<rect x="${x + 12}" y="104" width="98" height="24" rx="5" fill="${colors[r]}" fill-opacity="0.22" stroke="${colors[r]}"/>`;
+        html += `<text x="${x + 61}" y="120" text-anchor="middle" fill="#e6edf7" font-size="10">Views [${r*90}:${(r+1)*90}]</text>`;
+        html += `<text x="${x + 61}" y="148" text-anchor="middle" fill="#94a3b8" font-size="9.5">Aᵀ → NCCL AllReduce</text>`;
+      }
+    } else if (activePart === 'space') {
+      html += `<text x="16" y="22" fill="#e6edf7" font-size="12" font-weight="800">4 Ranks · Owned Spatial Slabs (e.g. 1024³ → 256×1024² each)</text>`;
+      for (let r = 0; r < 4; r++) {
+        const x = 16 + r * 134;
+        html += `<rect x="${x}" y="34" width="122" height="126" rx="8" fill="#0f172a" stroke="${colors[r]}" stroke-width="1.6"/>`;
+        html += `<text x="${x + 61}" y="52" text-anchor="middle" fill="${colors[r]}" font-size="11" font-weight="800">Rank ${r}</text>`;
+        html += `<rect x="${x + 12}" y="62" width="98" height="32" rx="5" fill="${colors[r]}" fill-opacity="0.24" stroke="${colors[r]}"/>`;
+        html += `<text x="${x + 61}" y="82" text-anchor="middle" fill="#e6edf7" font-size="10">Slab Z[${r*256}:${(r+1)*256}]</text>`;
+        html += `<rect x="${x + 12}" y="104" width="98" height="24" rx="5" fill="rgba(148,163,184,0.16)" stroke="#64748b"/>`;
+        html += `<text x="${x + 61}" y="120" text-anchor="middle" fill="#cbd5e1" font-size="10">All Rays (SUM)</text>`;
+        html += `<text x="${x + 61}" y="148" text-anchor="middle" fill="#94a3b8" font-size="9.5">A → SUM · Aᵀ local</text>`;
+      }
+    } else {
+      html += `<text x="16" y="22" fill="#e6edf7" font-size="12" font-weight="800">2×2 Hybrid Grid · partition_grid=(2 view_ranks, 2 space_ranks)</text>`;
+      const labels = ['V0 · Slab0', 'V0 · Slab1', 'V1 · Slab0', 'V1 · Slab1'];
+      for (let r = 0; r < 4; r++) {
+        const col = r % 2, row = Math.floor(r / 2);
+        const x = 22 + col * 265, y = 34 + row * 66;
+        html += `<rect x="${x}" y="${y}" width="246" height="56" rx="8" fill="#0f172a" stroke="${colors[r]}" stroke-width="1.6"/>`;
+        html += `<text x="${x + 12}" y="${y + 22}" fill="${colors[r]}" font-size="11" font-weight="800">Rank ${r} (${labels[r]})</text>`;
+        html += `<text x="${x + 12}" y="${y + 40}" fill="#cbd5e1" font-size="10">A SUM across space · Aᵀ SUM across views · TV halo</text>`;
+      }
+    }
+    svg.innerHTML = html;
+    document.getElementById('partDesc').innerHTML = PART_INFO[activePart][lang];
+  }
+
+  function renderScalingChart() {
+    // Verbatim numbers from docs/assets/scaling.json
+    const groups = [
+      { name: lang === 'zh' ? '正投影 Forward' : 'Forward project()', vals: [566.79, 150.76, 81.58], sp: ['1.0×', '3.8×', '6.9×'] },
+      { name: lang === 'zh' ? '伴随 Adjoint' : 'Adjoint backproject()', vals: [1060.77, 279.37, 224.04], sp: ['1.0×', '3.8×', '4.7×'] },
+      { name: lang === 'zh' ? 'CGLS / 步' : 'CGLS / iter', vals: [1753.73, 468.09, 337.39], sp: ['1.0×', '3.7×', '5.2×'] }
+    ];
+    const barCols = ['#64748b', '#38bdf8', '#f97316'];
+    const labels = ['1 GPU', '4 GPUs (1 node)', '8 GPUs (2 nodes)'];
+    const maxV = 1850;
+    let html = '';
+    // Legend
+    labels.forEach((l, i) => {
+      const lx = 14 + i * 145;
+      html += `<rect x="${lx}" y="10" width="10" height="10" rx="2" fill="${barCols[i]}"/>`;
+      html += `<text x="${lx + 15}" y="19" fill="#cbd5e1" font-size="10.5">${l}</text>`;
+    });
+
+    groups.forEach((g, gi) => {
+      const gy = 36 + gi * 53;
+      html += `<text x="14" y="${gy + 10}" fill="#e6edf7" font-size="11" font-weight="700">${g.name}</text>`;
+      g.vals.forEach((v, bi) => {
+        const by = gy + 15 + bi * 11;
+        const bw = Math.max(6, (v / maxV) * 290);
+        html += `<rect x="14" y="${by}" width="${bw.toFixed(1)}" height="8.5" rx="2" fill="${barCols[bi]}"/>`;
+        html += `<text x="${(20 + bw).toFixed(1)}" y="${by + 7.5}" fill="#cbd5e1" font-size="9.5" font-family="ui-monospace,Consolas,monospace">${v.toFixed(1)} ms (${g.sp[bi]})</text>`;
+      });
+    });
+    document.getElementById('scaleSvg').innerHTML = html;
+  }
+
+  const REF_ROWS = [
+    {
+      mod: 'Projector & Operators', ownClass: 'b-green', ownEn: 'diffct Core', ownZh: 'diffct 核心',
+      roleEn: 'project(), backproject(), auto-chunking, multi-GPU dispatch & autograd HVP',
+      roleZh: 'project() / backproject()、自动分块、多卡调度与二阶 HVP 自动微分',
+      spec: 'diffct/operators.py:344 · projectors.py:286'
+    },
+    {
+      mod: 'Matched Siddon Kernels', ownClass: 'b-green', ownEn: 'diffct Core', ownZh: 'diffct 核心',
+      roleEn: 'FP64 ray entry + FP32 cell-constant chord marching (2D/3D parallel, fan, cone)',
+      roleZh: 'FP64 入口求交 + FP32 单元常数弦长遍历（2D/3D 平行/扇/锥束）',
+      spec: 'Adjoint err 3.03×10⁻⁸ · kernels/*_beam.py'
+    },
+    {
+      mod: 'Geometry VJP & Surfaces', ownClass: 'b-orange', ownEn: 'Signature', ownZh: '核心特色',
+      roleEn: 'Exact face-crossing ∂p/∂geom (src, det, u, v) + ParameterizedSurface cylindrical offsets',
+      roleZh: '精确跨面导数 ∂p/∂geom（源/探测器/轴）+ ParameterizedSurface 柱面偏移',
+      spec: 'kernels/geometry_vjp.py:1 · surfaces.py:18'
+    },
+    {
+      mod: 'Differentiable FBP / FDK', ownClass: 'b-purple', ownEn: 'Analytical', ownZh: '解析重建',
+      roleEn: 'fbp(), fdk(), helical_fdk(), Kak–Slaney ramp_filter_1d(), parker_weights(), learnable filters',
+      roleZh: 'fbp / fdk / helical_fdk、Kak–Slaney 斜坡滤波、Parker 权重与可学习滤波',
+      spec: 'analytical.py:185,221,321 · reconstruction.py:230,460'
+    },
+    {
+      mod: 'Iterative Solvers', ownClass: 'b-purple', ownEn: 'Iterative', ownZh: '迭代求解',
+      roleEn: 'cgls(), cgls_into() (disk-backed), nonnegative sirt(), tv_reconstruction() with halo exchange',
+      roleZh: 'cgls、磁盘落盘 cgls_into、非负 sirt 与带跨卡 halo 交换的 tv_reconstruction',
+      spec: 'solvers.py:135,205,253,393 · _solver_tv.py:70'
+    },
+    {
+      mod: 'Clinical & Mayo I/O', ownClass: 'b-blue', ownEn: 'Data Bridge', ownZh: '临床数据',
+      roleEn: 'DICOM-CT-PD helical reader (flying focal spot, GE 888×64 L213) & Mayo 2016/2020 loaders',
+      roleZh: 'DICOM-CT-PD 临床螺旋数据读取（飞焦点、GE 888×64 L213）与 Mayo 加载器',
+      spec: 'clinical.py:14,198 · mayo.py:30,250'
+    },
+    {
+      mod: 'Distributed & Formal TLA+', ownClass: 'b-green', ownEn: 'Verified Runtime', ownZh: '形式化运行时',
+      roleEn: 'views/space/hybrid NCCL/Gloo partitions + 8 TLA+ specs checked by TLC 1.7.4 & Apalache 0.62.4',
+      roleZh: 'views/space/hybrid 多节点切分 + 8 套 TLA+ 协议经 TLC 1.7.4 与 Apalache 0.62.4 检验',
+      spec: 'distribution.py:137 · formal/tla/README.md'
+    }
+  ];
+
+  function renderRefTable() {
+    const isZh = lang === 'zh';
+    document.getElementById('refTableBody').innerHTML = REF_ROWS.map(r => `
+      <tr>
+        <td><strong>${r.mod}</strong></td>
+        <td><span class="badge ${r.ownClass}">${isZh ? r.ownZh : r.ownEn}</span></td>
+        <td>${isZh ? r.roleZh : r.roleEn}</td>
+        <td class="mono">${r.spec}</td>
+      </tr>
+    `).join('');
+  }
+
+  document.querySelectorAll('[data-part]').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('[data-part]').forEach(x => x.classList.remove('on-o'));
+      b.classList.add('on-o');
+      activePart = b.dataset.part;
+      renderPartitionDiagram();
+    });
+  });
+
+  /* =========================================================================
+   * 7. APPLY LANGUAGE & INITIAL BOOT
+   * ========================================================================= */
+  function applyLanguage() {
+    const t = I18N[lang];
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    const textIds = [
+      'brandTitle','lnkRepo','lnkDocs','lnkPaper','s0Title','s0Sub','s0Badge','heroHead',
+      'statAdjoint','statScale','statTla','ic1T','ic1P','ic1Btn','ic2T','ic2P','ic2Btn',
+      'ic3T','ic3P','ic3Btn','ic4T','ic4P','ic4Btn','s0FootL','s0FootR',
+      's1Title','s1Sub','s1Badge','lblBeam','btnBeamPar','btnBeamFan','lblScan','btnScanFull','btnScanSparse','btnScanLim',
+      'lblMethod','btnM_raw','btnM_ramlak','btnM_hann','btnM_cgls','btnM_tv',
+      'c1Head','btnPreShepp','btnPreAbd','btnPreClear','brBoneT','brSoftT','brLesionT','brAirT','lblInspectView',
+      'c2Head','lblAdjErr','lblCudaAdj','lblRayCount','c3Head','btnToggleDiff','btnIterRun','lblRelRes','lblIter','s1FootL','s1FootR',
+      's2Title','s2Sub','s2Badge','lblFlowMode','btnFlowAll','btnFlowAuto','btnFlowVjp','btnFlowAna','btnFlowDist',
+      'lblOrbit','btnOrbCirc','btnOrbHelix','btnOrbSaddle','legB','legG','legP','kvLblIO','kvLblWhy','kvLblSrc',
+      'trajHead','trajHint','s2FootL','s2FootR',
+      's3Title','s3Sub','s3Badge','lblCalMode','btnCalMute','btnCalEnable','btnCalStep','btnCalReset',
+      'calC1H','lblErrU','lblErrA','calC2H','calNote','calC3H','lblCurU','lblCurA','lblCalPsnr','s3FootL','s3FootR',
+      's4Title','s4Sub','s4Badge','partHead','scaleHead','scaleParity','thMod','thOwn','thRole','thSpec','s4FootL','s4FootR'
+    ];
+    textIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && t[id] !== undefined) el.textContent = t[id];
+    });
+    document.getElementById('heroBody').innerHTML = t.heroBody;
+    document.getElementById('scopeNote').innerHTML = t.scopeNote;
+    dots.forEach((d, i) => { d.textContent = t.dots[i]; });
+    document.getElementById('btnLang').textContent = t.langSwitch;
+    document.getElementById('btnViewMode').textContent = document.body.classList.contains('deck-mode') ? t.viewDeck : t.viewScroll;
+    document.getElementById('btnTheme').textContent = document.body.classList.contains('light') ? t.themeDark : t.themeLight;
+    document.getElementById('btnToggleCurved').textContent = curvedDetector ? t.curvedOn : t.curvedOff;
+    document.getElementById('btnTrajPlay').textContent = trajPlaying ? t.pauseTxt : t.playTxt;
+    document.getElementById('reconExplain').innerHTML = t.reconNotes[reconMethod];
+    updateCalRunBtn();
+    updateTrajMeta();
+    renderInspector();
+    renderPartitionDiagram();
+    renderScalingChart();
+    renderRefTable();
+    drawCalAll();
+  }
+
+  // Boot everything
+  loadPhantomPreset('abdomen');
+  resetCalibration();
+  updateCalModeButtons();
+  applyLanguage();
+  drawTraj3D();
+})();
+</script>
+</body>
+</html>
