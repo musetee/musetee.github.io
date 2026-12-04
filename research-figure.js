@@ -24,11 +24,6 @@
       eq: 'p(β, α) = ∫ μ(x(l)) dl',
     },
     {
-      id: 'synthesis',
-      caption: 'One synthetic anatomy mapped through explicit CT, T1, and T2 physics priors to guide faithful multimodal synthesis.',
-      eq: 'I(x) = f_θ(P_phys(a(x)), z_t)',
-    },
-    {
       id: 'mri',
       caption: 'Golden-angle radial k-space acquisition (111.25°) coupled with Bloch relaxation curves for multicontrast MRI reconstruction.',
       eq: 'S = ρ (1 − e^(−TR/T1)) e^(−TE/T2)',
@@ -37,6 +32,11 @@
       id: 'registration',
       caption: 'Diffeomorphic deformation mesh φ(x) aligning moving anatomy while live Jacobian analysis flags local folding risk.',
       eq: 'φ(x) = x + u(x),   det J_φ > 0',
+    },
+    {
+      id: 'synthesis',
+      caption: 'One synthetic anatomy mapped through explicit CT, T1, and T2 physics priors to guide faithful multimodal synthesis.',
+      eq: 'I(x) = f_θ(P_phys(a(x)), z_t)',
     },
   ];
 
@@ -1195,9 +1195,9 @@
     ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, cssW, cssH);
     if (activeIdx === 0) drawCT(simTime, cssW, cssH);
-    else if (activeIdx === 1) drawSynthesis(simTime, cssW, cssH);
-    else if (activeIdx === 2) drawMRI(simTime, cssW, cssH);
-    else drawRegistration(simTime, cssW, cssH);
+    else if (activeIdx === 1) drawMRI(simTime, cssW, cssH);
+    else if (activeIdx === 2) drawRegistration(simTime, cssW, cssH);
+    else drawSynthesis(simTime, cssW, cssH);
   }
 
   function tick(now) {
