@@ -1,0 +1,3008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clinical AI &amp; Data Science Statistics Lab · Interactive Evaluation Sandbox</title>
+<style>
+  :root {
+    --bg: #080d18;
+    --panel: #10182b;
+    --panel-2: #17223b;
+    --surface: #0b1222;
+    --border: #253453;
+    --text: #e8eef8;
+    --text-soft: #cbd5e1;
+    --muted: #8ea1c2;
+    --sky: #38bdf8;
+    --emerald: #34d399;
+    --rose: #f43f5e;
+    --amber: #f59e0b;
+    --violet: #a78bfa;
+    --shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    --canvas-bg: #070c17;
+    --grid-line: rgba(148, 163, 184, 0.14);
+  }
+  body.light {
+    --bg: #f5f4f0;
+    --panel: #ffffff;
+    --panel-2: #eef2f7;
+    --surface: #f8fafc;
+    --border: #d5dde8;
+    --text: #162032;
+    --text-soft: #334155;
+    --muted: #5a677d;
+    --sky: #0284c7;
+    --emerald: #059669;
+    --rose: #e11d48;
+    --amber: #d97706;
+    --violet: #7c3aed;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --canvas-bg: #0b1220;
+    --grid-line: rgba(148, 163, 184, 0.18);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.5;
+  }
+  code, .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  /* Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 8px;
+  }
+  .tb-left, .tb-center, .tb-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .home-link { text-decoration: none; color: var(--muted); font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--panel-2); }
+  .home-link:hover { color: var(--text); border-color: var(--sky); }
+  .brand { font-weight: 800; font-size: 13.5px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 7px; }
+  .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--sky); box-shadow: 0 0 10px var(--sky); }
+  .pill {
+    background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 999px; font-size: 11.8px; font-weight: 700;
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .pill:hover { color: var(--text); border-color: var(--sky); }
+  .pill.active { background: var(--sky); color: #ffffff; border-color: var(--sky); }
+  .tbtn {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 8px; font-size: 11.8px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .tbtn:hover { border-color: var(--sky); }
+  .tbtn.active { background: var(--sky); color: #ffffff; border-color: var(--sky); }
+  .tbtn.danger.active { background: var(--rose); border-color: var(--rose); color: #ffffff; }
+  .tbtn.warn.active { background: var(--amber); border-color: var(--amber); color: #090d16; }
+
+  /* Stage & Slides */
+  .stage-shell { max-width: 1440px; margin: 0 auto; padding: 14px 18px 36px; }
+  body.deck-mode .stage-shell {
+    min-height: calc(100vh - 50px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 12px 18px 20px;
+  }
+  .slide {
+    width: 100%; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; padding: 16px 20px; box-shadow: var(--shadow);
+    margin-bottom: 18px;
+  }
+  body.deck-mode .slide {
+    display: none; max-width: 1380px; min-height: min(760px, calc(100vh - 90px));
+    margin-bottom: 0; flex-direction: column; justify-content: space-between;
+  }
+  body.deck-mode .slide.current { display: flex; }
+
+  .slide-head {
+    display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+    gap: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 10px;
+  }
+  .slide-head h1, .slide-head h2 { margin: 0; font-size: 19px; line-height: 1.25; }
+  .slide-sub { margin: 3px 0 0; font-size: 12.6px; color: var(--muted); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11.2px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--panel-2); color: var(--text-soft);
+    white-space: nowrap;
+  }
+  .b-sky { border-color: rgba(56,189,248,0.45); color: var(--sky); background: rgba(56,189,248,0.1); }
+  .b-emerald { border-color: rgba(52,211,153,0.45); color: var(--emerald); background: rgba(52,211,153,0.1); }
+  .b-rose { border-color: rgba(244,63,94,0.45); color: var(--rose); background: rgba(244,63,94,0.1); }
+  .b-amber { border-color: rgba(245,158,11,0.45); color: var(--amber); background: rgba(245,158,11,0.1); }
+  .b-violet { border-color: rgba(167,139,250,0.45); color: var(--violet); background: rgba(167,139,250,0.1); }
+
+  /* Layout Grids */
+  .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; align-items: stretch; }
+  .grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: stretch; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .card-title {
+    font-size: 13px; font-weight: 800; color: var(--text);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .ctrl-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 12px; margin-bottom: 10px;
+  }
+  .ctrl-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ctrl-label { font-size: 11.8px; font-weight: 700; color: var(--muted); }
+  .sep { width: 1px; height: 20px; background: var(--border); margin: 0 2px; }
+
+  canvas {
+    width: 100%; display: block; border-radius: 10px;
+    background: var(--canvas-bg); border: 1px solid var(--border);
+    touch-action: none;
+  }
+  .drag-hint {
+    font-size: 11.5px; color: var(--sky); font-weight: 600;
+  }
+
+  /* Intuition Strip */
+  .intuition-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+  .icard {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 9px 12px; font-size: 12.2px;
+  }
+  .icard strong { display: block; font-size: 12.6px; margin-bottom: 2px; color: var(--sky); }
+
+  /* Flowing SVG */
+  .flow { fill: none; stroke-width: 2.3; stroke-linecap: round; }
+  .flow.anim { stroke-dasharray: 6 6; animation: dash 1.2s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset: -24; } }
+  .node-g { cursor: pointer; transition: transform 0.15s ease; }
+  .node-g rect { transition: all 0.15s ease; }
+  .node-g:hover rect { stroke: var(--sky); stroke-width: 2.2; }
+  .node-g.selected rect { stroke: var(--sky); stroke-width: 2.6; filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.55)); }
+
+  /* Searchable Term Bank */
+  .search-input {
+    width: 100%; padding: 7px 11px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+    font-size: 12.6px; outline: none;
+  }
+  .search-input:focus { border-color: var(--sky); }
+  .term-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    max-height: 220px; overflow-y: auto; padding-right: 4px;
+  }
+  .term-chip {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px;
+    padding: 7px 9px; cursor: pointer; text-align: left; color: var(--text);
+    transition: all 0.15s ease; display: flex; flex-direction: column; gap: 2px;
+  }
+  .term-chip:hover { border-color: var(--sky); transform: translateY(-1px); }
+  .term-chip .t-name { font-size: 12.2px; font-weight: 800; color: var(--sky); }
+  .term-chip .t-sub { font-size: 11px; color: var(--text-soft); line-height: 1.3; }
+  .term-chip .t-src { font-size: 10.2px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  /* Confusion Matrix */
+  .cm-grid {
+    display: grid; grid-template-columns: 74px 1fr 1fr; gap: 6px; align-items: stretch;
+    font-size: 12px;
+  }
+  .cm-hdr {
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-size: 11px; font-weight: 700; color: var(--muted); padding: 4px;
+  }
+  .cm-cell {
+    border-radius: 10px; padding: 9px 10px; border: 2px solid transparent;
+    background: var(--panel-2); transition: all 0.16s ease; text-align: center;
+  }
+  .cm-cell .cm-k { font-size: 11.2px; font-weight: 800; }
+  .cm-cell .cm-v { font-size: 22px; font-weight: 900; line-height: 1.15; margin: 2px 0; }
+  .cm-cell .cm-d { font-size: 10.6px; color: var(--muted); }
+  .cm-tp { border-color: rgba(52,211,153,0.35); }
+  .cm-tp .cm-k, .cm-tp .cm-v { color: var(--emerald); }
+  .cm-fn { border-color: rgba(244,63,94,0.45); }
+  .cm-fn .cm-k, .cm-fn .cm-v { color: var(--rose); }
+  .cm-fp { border-color: rgba(245,158,11,0.4); }
+  .cm-fp .cm-k, .cm-fp .cm-v { color: var(--amber); }
+  .cm-tn { border-color: rgba(56,189,248,0.35); }
+  .cm-tn .cm-k, .cm-tn .cm-v { color: var(--sky); }
+  .cm-cell.hl-num { box-shadow: 0 0 0 3px var(--emerald); transform: scale(1.03); }
+  .cm-cell.hl-den { box-shadow: 0 0 0 3px var(--amber); }
+  .cm-cell.hl-both { box-shadow: 0 0 0 3px var(--emerald), inset 0 0 0 2px var(--amber); transform: scale(1.03); }
+
+  .metric-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .m-pill {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px;
+    padding: 7px 9px; cursor: pointer; transition: all 0.14s ease;
+  }
+  .m-pill:hover, .m-pill.active { border-color: var(--sky); background: rgba(56,189,248,0.12); }
+  .m-pill .mp-top { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+  .m-pill .mp-name { font-size: 11.6px; font-weight: 800; }
+  .m-pill .mp-val { font-size: 15px; font-weight: 900; color: var(--sky); font-variant-numeric: tabular-nums; }
+  .m-pill .mp-f { font-size: 10.6px; color: var(--muted); }
+
+  /* Conveyor belt (Slide 2) */
+  .belt { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; }
+  .b-item {
+    border-radius: 8px; padding: 5px 4px; text-align: center; cursor: pointer;
+    border: 1.5px solid var(--border); background: var(--panel-2);
+    transition: all 0.14s ease; user-select: none;
+  }
+  .b-item:hover { transform: translateY(-2px); border-color: var(--sky); }
+  .b-item.released { background: rgba(56,189,248,0.14); border-color: rgba(56,189,248,0.55); }
+  .b-item.pos { border-color: var(--rose); }
+  .b-item.pos.released { background: rgba(244,63,94,0.28); border-color: var(--rose); box-shadow: 0 0 8px rgba(244,63,94,0.35); }
+  .b-item .bi-dot { width: 10px; height: 10px; border-radius: 50%; margin: 0 auto 3px; }
+  .b-item.neg .bi-dot { background: var(--emerald); }
+  .b-item.pos .bi-dot { background: var(--rose); }
+  .b-item .bi-sc { font-size: 10.4px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .b-item .bi-tag { font-size: 9.5px; color: var(--muted); }
+
+  /* KPI Strip & Hook */
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .kpi {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px;
+    padding: 7px 10px;
+  }
+  .kpi .kl { font-size: 10.8px; color: var(--muted); font-weight: 700; }
+  .kpi .kv { font-size: 18px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .kpi .ks { font-size: 10.6px; color: var(--text-soft); }
+
+  .hook-box {
+    background: rgba(56, 189, 248, 0.09); border-left: 3.5px solid var(--sky);
+    border-radius: 0 9px 9px 0; padding: 8px 12px; font-size: 12.4px; color: var(--text-soft);
+  }
+  .hook-box strong { color: var(--text); }
+  .warn-box {
+    background: rgba(244, 63, 94, 0.10); border-left: 3.5px solid var(--rose);
+    border-radius: 0 9px 9px 0; padding: 8px 12px; font-size: 12.2px; color: var(--text-soft);
+  }
+  .ok-box {
+    background: rgba(52, 211, 153, 0.10); border-left: 3.5px solid var(--emerald);
+    border-radius: 0 9px 9px 0; padding: 8px 12px; font-size: 12.2px; color: var(--text-soft);
+  }
+
+  /* Subtabs (Slide 5) */
+  .subtabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .subpane { display: none; }
+  .subpane.active { display: block; }
+
+  /* Tables */
+  table.mini { width: 100%; border-collapse: collapse; font-size: 11.8px; }
+  table.mini th, table.mini td {
+    padding: 5px 7px; border-bottom: 1px solid var(--border); text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+  table.mini th { color: var(--muted); font-weight: 700; font-size: 11px; }
+
+  .range-wrap { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+  input[type="range"] { accent-color: var(--sky); cursor: pointer; }
+
+  .slide-foot {
+    margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 8px; font-size: 11.5px; color: var(--muted);
+  }
+
+  @media (max-width: 960px) {
+    .grid-2, .grid-2-eq, .grid-3, .intuition-row, .kpi-row { grid-template-columns: 1fr; }
+    .term-grid { grid-template-columns: repeat(2, 1fr); }
+    .belt { grid-template-columns: repeat(6, 1fr); }
+    body.deck-mode .stage-shell { display: block; min-height: auto; }
+    body.deck-mode .slide { display: flex; min-height: auto; margin-bottom: 16px; }
+  }
+</style>
+</head>
+<body class="deck-mode">
+
+<header class="topbar">
+  <div class="tb-left">
+    <a class="home-link" href="../">← musetee.org</a>
+    <div class="brand"><span class="brand-dot"></span><span data-i18n="brand">临床 AI 统计沙盒</span></div>
+  </div>
+  <nav class="tb-center" aria-label="Slide navigation">
+    <button type="button" class="pill active" data-slide="0" data-i18n="nav0">0 总图速查</button>
+    <button type="button" class="pill" data-slide="1" data-i18n="nav1">1 混淆矩阵·ROC</button>
+    <button type="button" class="pill" data-slide="2" data-i18n="nav2">2 AUROC·AURC</button>
+    <button type="button" class="pill" data-slide="3" data-i18n="nav3">3 分组CV·LOCO</button>
+    <button type="button" class="pill" data-slide="4" data-i18n="nav4">4 校准·Brier·ECE</button>
+    <button type="button" class="pill" data-slide="5" data-i18n="nav5">5 Bootstrap·检验</button>
+  </nav>
+  <div class="tb-right">
+    <button type="button" class="tbtn" id="btnPrev" title="Previous">←</button>
+    <button type="button" class="tbtn" id="btnNext" title="Next">→</button>
+    <button type="button" class="tbtn" id="btnView" data-i18n="btnScroll">全页滚动</button>
+    <button type="button" class="tbtn" id="btnLang">EN</button>
+    <button type="button" class="tbtn" id="btnTheme" data-i18n="btnLight">浅色</button>
+  </div>
+</header>
+
+<main class="stage-shell">
+
+<!-- ==================== SLIDE 0: OVERVIEW & SEARCH ==================== -->
+<section class="slide current" id="slide-0">
+  <div>
+    <div class="slide-head">
+      <div>
+        <h1 data-i18n="s0Title">一眼看穿：临床 AI 论文里的 20 个统计术语都在哪一环？</h1>
+        <p class="slide-sub" data-i18n="s0Sub">所有算例均基于纯合成教学数据，数学公式严格按临床 AI 与生物统计标准定义实时计算。点击节点或下方词条直达动手沙盒。</p>
+      </div>
+      <span class="badge b-emerald" data-i18n="s0Badge">纯合成教学数据 · 精确公式实时算</span>
+    </div>
+
+    <div class="intuition-row">
+      <div class="icard">
+        <strong data-i18n="ic1T">① 排序 vs 切线（别再混 AUC 和 Sens）</strong>
+        <span data-i18n="ic1D">AUROC/AURC 只看打分排队顺序；TP/FP/Sens/Spec 取决于你把红线切在哪里。</span>
+      </div>
+      <div class="icard">
+        <strong data-i18n="ic2T">② 防泄漏 vs 真泛化（Grouped CV &amp; LOCO）</strong>
+        <span data-i18n="ic2D">同人不能跨折，阈值必须内层选；换新医院（LOCO）时排名常稳，但固定阈值会漂。</span>
+      </div>
+      <div class="icard">
+        <strong data-i18n="ic3T">③ 概率准不准 + 差异是不是蒙的</strong>
+        <span data-i18n="ic3D">Brier/ECE 查概率水分；整群 Bootstrap、置换检验+Holm、McNemar/AC1 防假结论。</span>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom: 12px;">
+      <div class="card">
+        <div class="card-title">
+          <span data-i18n="pipeTitle">动态评估流水线蓝图（点击任意环节透视原理与核心公式）</span>
+          <span class="badge b-sky" data-i18n="pipeHint">可点击节点</span>
+        </div>
+        <svg id="pipeSvg" viewBox="0 0 760 220" width="100%" height="210" role="img" aria-label="Evaluation statistics pipeline">
+          <defs>
+            <marker id="arrSky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L9,5 L0,9 Z" fill="#38bdf8"/>
+            </marker>
+            <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L9,5 L0,9 Z" fill="#f59e0b"/>
+            </marker>
+            <marker id="arrViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L9,5 L0,9 Z" fill="#a78bfa"/>
+            </marker>
+          </defs>
+          <!-- Flowing edges -->
+          <path class="flow anim" d="M 155 62 L 210 62" stroke="#38bdf8" marker-end="url(#arrSky)"/>
+          <path class="flow anim" d="M 350 62 L 405 62" stroke="#38bdf8" marker-end="url(#arrSky)"/>
+          <path class="flow anim" d="M 555 62 L 605 62" stroke="#38bdf8" marker-end="url(#arrSky)"/>
+          <path class="flow anim" d="M 280 96 C 280 142, 200 142, 200 148" stroke="#f59e0b" marker-end="url(#arrAmber)"/>
+          <path class="flow anim" d="M 480 96 L 480 148" stroke="#a78bfa" marker-end="url(#arrViolet)"/>
+          <path class="flow anim" d="M 280 176 L 385 176" stroke="#f59e0b" marker-end="url(#arrAmber)"/>
+          <path class="flow anim" d="M 575 176 L 615 176 C 675 176, 675 128, 675 100" stroke="#a78bfa" marker-end="url(#arrViolet)"/>
+
+          <!-- Nodes -->
+          <g class="node-g selected" data-node="split" tabindex="0">
+            <rect x="12" y="24" width="142" height="72" rx="11" fill="#17223b" stroke="#38bdf8" stroke-width="1.6"/>
+            <text x="83" y="48" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="800" id="svgN1a">① 数据切分</text>
+            <text x="83" y="67" text-anchor="middle" fill="#e8eef8" font-size="11" font-weight="700" id="svgN1b">Grouped CV · LOCO</text>
+            <text x="83" y="84" text-anchor="middle" fill="#8ea1c2" font-size="10" id="svgN1c">同人不跨折 / 留一中心</text>
+          </g>
+
+          <g class="node-g" data-node="score" tabindex="0">
+            <rect x="212" y="24" width="138" height="72" rx="11" fill="#17223b" stroke="#334155" stroke-width="1.5"/>
+            <text x="281" y="48" text-anchor="middle" fill="#34d399" font-size="11.5" font-weight="800" id="svgN2a">② 连续打分 p</text>
+            <text x="281" y="67" text-anchor="middle" fill="#e8eef8" font-size="11" font-weight="700" id="svgN2b">OOF Prob [0, 1]</text>
+            <text x="281" y="84" text-anchor="middle" fill="#8ea1c2" font-size="10" id="svgN2c">训练折预处理 + L2拟合</text>
+          </g>
+
+          <g class="node-g" data-node="rank" tabindex="0">
+            <rect x="407" y="24" width="148" height="72" rx="11" fill="#17223b" stroke="#334155" stroke-width="1.5"/>
+            <text x="481" y="48" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="800" id="svgN3a">③ 排序评估</text>
+            <text x="481" y="67" text-anchor="middle" fill="#e8eef8" font-size="11" font-weight="700" id="svgN3b">AUROC · AURC · c₀</text>
+            <text x="481" y="84" text-anchor="middle" fill="#8ea1c2" font-size="10" id="svgN3c">不依赖固定阈值</text>
+          </g>
+
+          <g class="node-g" data-node="infer" tabindex="0">
+            <rect x="607" y="24" width="142" height="72" rx="11" fill="#17223b" stroke="#334155" stroke-width="1.5"/>
+            <text x="678" y="48" text-anchor="middle" fill="#f43f5e" font-size="11.5" font-weight="800" id="svgN6a">⑥ 统计推断</text>
+            <text x="678" y="67" text-anchor="middle" fill="#e8eef8" font-size="11" font-weight="700" id="svgN6b">CI · Perm · Holm</text>
+            <text x="678" y="84" text-anchor="middle" fill="#8ea1c2" font-size="10" id="svgN6c">McNemar · ICC · AC1</text>
+          </g>
+
+          <g class="node-g" data-node="thresh" tabindex="0">
+            <rect x="108" y="148" width="172" height="62" rx="11" fill="#17223b" stroke="#334155" stroke-width="1.5"/>
+            <text x="194" y="170" text-anchor="middle" fill="#f59e0b" font-size="11.5" font-weight="800" id="svgN4a">④ 阈值切分工作点</text>
+            <text x="194" y="188" text-anchor="middle" fill="#e8eef8" font-size="11" font-weight="700" id="svgN4b">TP·FP·TN·FN / Sens·Spec</text>
+            <text x="194" y="203" text-anchor="middle" fill="#8ea1c2" font-size="10" id="svgN4c">PPV · NPV · Skip Rate</text>
+          </g>
+
+          <g class="node-g" data-node="calib" tabindex="0">
+            <rect x="387" y="148" width="188" height="62" rx="11" fill="#17223b" stroke="#334155" stroke-width="1.5"/>
+            <text x="481" y="170" text-anchor="middle" fill="#a78bfa" font-size="11.5" font-weight="800" id="svgN5a">⑤ 概率校准体检</text>
+            <text x="481" y="188" text-anchor="middle" fill="#e8eef8" font-size="11" font-weight="700" id="svgN5b">Brier · Fold Null · ECE</text>
+            <text x="481" y="203" text-anchor="middle" fill="#8ea1c2" font-size="10" id="svgN5c">Calibration Slope &amp; Intercept</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="card" id="inspCard">
+        <div class="card-title">
+          <span id="inspTitle">① 数据切分：Grouped CV &amp; LOCO</span>
+          <span class="badge b-sky" id="inspRole">防泄漏基座</span>
+        </div>
+        <div id="inspPlain" style="font-size:12.6px; color:var(--text-soft);"></div>
+        <div style="font-size:11.6px; color:var(--muted);">
+          <strong data-i18n="inspCodeLbl">核心公式 / 算法：</strong>
+          <code id="inspCode" style="color:var(--emerald);"></code>
+        </div>
+        <div class="hook-box" id="inspTrap"></div>
+        <div style="margin-top:auto; display:flex; justify-content:flex-end;">
+          <button type="button" class="tbtn active" id="inspJumpBtn" data-i18n="inspJump">打开对应动手沙盒 →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span data-i18n="dictTitle">极速搜词：输入任何模糊的缩写（如 AUC / LOCO / FP / ECE / Holm / AURC / AC1 / McNemar）</span>
+        <span class="badge" id="termCount">20 terms</span>
+      </div>
+      <input type="text" id="termSearch" class="search-input" placeholder="输入关键词过滤：AUC、TP、FP、Sensitivity、NPV、LOCO、AURC、ECE、Brier、Bootstrap、Holm、McNemar、ICC、AC1..." data-i18n-placeholder="searchPh">
+      <div class="term-grid" id="termGrid"></div>
+    </div>
+  </div>
+  <div class="slide-foot">
+    <span data-i18n="s0Foot">提示：键盘 ← / → 切页；悬停或拖动任意画布中的红线/圆点立即看到数学变化。</span>
+    <span>Slide 1 / 6</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 1: CONFUSION MATRIX & ROC ==================== -->
+<section class="slide" id="slide-1">
+  <div>
+    <div class="slide-head">
+      <div>
+        <h2 data-i18n="s1Title">混淆矩阵与阈值天平：TP · FP · TN · FN · Sens · Spec · PPV · NPV · ROC</h2>
+        <p class="slide-sub" data-i18n="s1Sub">左右拖动红色阈值线 t，观察 80 例合成样本如何在四象限切换——并亲眼确认：ROC 曲线下的面积（AUROC）纹丝不动！</p>
+      </div>
+      <span class="badge b-amber mono">Confusion Matrix · Operating-Point Threshold</span>
+    </div>
+
+    <div class="ctrl-bar">
+      <div class="ctrl-group">
+        <span class="ctrl-label" data-i18n="s1PresetLbl">场景预设：</span>
+        <button type="button" class="tbtn active" data-s1-preset="normal" data-i18n="s1Pre1">标准分离 (40% 正类)</button>
+        <button type="button" class="tbtn" data-s1-preset="hard" data-i18n="s1Pre2">困难重叠 (AUC≈0.74)</button>
+        <button type="button" class="tbtn warn" data-s1-preset="rare" data-i18n="s1Pre3">低患病率陷阱 (10% 正类)</button>
+      </div>
+      <span class="sep"></span>
+      <div class="ctrl-group">
+        <button type="button" class="tbtn" id="s1BtnSens90" data-i18n="s1Sens90">锁定 Sens ≥ 90%</button>
+        <button type="button" class="tbtn" id="s1BtnYouden" data-i18n="s1Youden">Youden 平衡点</button>
+        <button type="button" class="tbtn" id="s1BtnPlay" data-i18n="btnPlay">▶ 扫阈值动画</button>
+      </div>
+      <span class="sep"></span>
+      <div class="range-wrap">
+        <span class="ctrl-label">t = <strong id="s1ThreshVal" class="mono" style="color:var(--rose);">0.42</strong></span>
+        <input type="range" id="s1ThreshSlider" min="0.02" max="0.98" step="0.01" value="0.42">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="card">
+          <div class="card-title">
+            <span data-i18n="s1DistT">模型打分分布（直接用鼠标在画布上左右拖红色阈值线！）</span>
+            <span class="drag-hint" data-i18n="s1DragHint">↔ 鼠标拖拽红线</span>
+          </div>
+          <canvas id="s1DistCanvas" width="720" height="215"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title">
+            <span data-i18n="s1RocT">联动 ROC 曲线（横轴 FPR = 1 − Spec，纵轴 TPR = Sens）</span>
+            <span class="badge b-sky" id="s1AucBadge">AUROC = 0.850</span>
+          </div>
+          <canvas id="s1RocCanvas" width="720" height="190"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span data-i18n="s1CmT">活体 2×2 混淆矩阵（悬停下方任意指标，高亮其分子与分母！）</span>
+          <span class="badge" id="s1NBadge">N = 80</span>
+        </div>
+        <div class="cm-grid">
+          <div class="cm-hdr"></div>
+          <div class="cm-hdr" data-i18n="cmPredPos">预测：需干预 (score ≥ t)</div>
+          <div class="cm-hdr" data-i18n="cmPredNeg">预测：放行 (score &lt; t)</div>
+
+          <div class="cm-hdr" data-i18n="cmTruePos">真实：阳性 (y = 1)</div>
+          <div class="cm-cell cm-tp" id="cellTP">
+            <div class="cm-k">TP (True Pos)</div>
+            <div class="cm-v" id="valTP">0</div>
+            <div class="cm-d" data-i18n="cmTpD">抓对了</div>
+          </div>
+          <div class="cm-cell cm-fn" id="cellFN">
+            <div class="cm-k">FN (False Neg)</div>
+            <div class="cm-v" id="valFN">0</div>
+            <div class="cm-d" data-i18n="cmFnD">漏网之鱼（最危险）</div>
+          </div>
+
+          <div class="cm-hdr" data-i18n="cmTrueNeg">真实：阴性 (y = 0)</div>
+          <div class="cm-cell cm-fp" id="cellFP">
+            <div class="cm-k">FP (False Pos)</div>
+            <div class="cm-v" id="valFP">0</div>
+            <div class="cm-d" data-i18n="cmFpD">虚惊一场（多做工）</div>
+          </div>
+          <div class="cm-cell cm-tn" id="cellTN">
+            <div class="cm-k">TN (True Neg)</div>
+            <div class="cm-v" id="valTN">0</div>
+            <div class="cm-d" data-i18n="cmTnD">正确放行（省工作）</div>
+          </div>
+        </div>
+
+        <div class="metric-list" id="s1MetricList">
+          <div class="m-pill active" data-hl="sens">
+            <div class="mp-top"><span class="mp-name" data-i18n="mSens">Sensitivity 灵敏度 (TPR)</span><span class="mp-val" id="mSensVal">—</span></div>
+            <div class="mp-f mono">TP / (TP + FN)</div>
+          </div>
+          <div class="m-pill" data-hl="spec">
+            <div class="mp-top"><span class="mp-name" data-i18n="mSpec">Specificity 特异度 (TNR)</span><span class="mp-val" id="mSpecVal">—</span></div>
+            <div class="mp-f mono">TN / (TN + FP)</div>
+          </div>
+          <div class="m-pill" data-hl="ppv">
+            <div class="mp-top"><span class="mp-name" data-i18n="mPpv">PPV 阳性预测值 (Precision)</span><span class="mp-val" id="mPpvVal">—</span></div>
+            <div class="mp-f mono">TP / (TP + FP)</div>
+          </div>
+          <div class="m-pill" data-hl="npv">
+            <div class="mp-top"><span class="mp-name" data-i18n="mNpv">NPV 阴性预测值 (放行把握)</span><span class="mp-val" id="mNpvVal">—</span></div>
+            <div class="mp-f mono">TN / (TN + FN)</div>
+          </div>
+          <div class="m-pill" data-hl="skip">
+            <div class="mp-top"><span class="mp-name" data-i18n="mSkip">Skipped 跳过人工检查率</span><span class="mp-val" id="mSkipVal">—</span></div>
+            <div class="mp-f mono">(TN + FN) / N</div>
+          </div>
+          <div class="m-pill" data-hl="miss">
+            <div class="mp-top"><span class="mp-name" data-i18n="mMiss">Missed-All 全队列漏判率</span><span class="mp-val" id="mMissVal">—</span></div>
+            <div class="mp-f mono">FN / N</div>
+          </div>
+        </div>
+
+        <div class="hook-box" id="s1ExplainBox"></div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-foot">
+    <span data-i18n="s1Foot">口诀：绿框 = 分子，黄框 = 分母。切到「低患病率陷阱」看看为什么 Sens/Spec 不变，PPV 却腰斩！</span>
+    <span>Slide 2 / 6</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 2: AUROC vs AURC & COVERAGE ==================== -->
+<section class="slide" id="slide-2">
+  <div>
+    <div class="slide-head">
+      <div>
+        <h2 data-i18n="s2Title">排序双雄：AUROC（全局秩胜率）vs. AURC &amp; 零漏放覆盖率 c₀</h2>
+        <p class="slide-sub" data-i18n="s2Sub">同样是给案例按风险从低到高排队：点击任意传送带胶囊翻转其正/负标签，体验「头部一颗暗雷」为何让 AUROC 几乎没动，却让 AURC 与 c₀ 瞬间炸裂。</p>
+      </div>
+      <span class="badge b-sky mono">Mann-Whitney U (AUROC) · Selective Risk (AURC &amp; c₀)</span>
+    </div>
+
+    <div class="ctrl-bar">
+      <div class="ctrl-group">
+        <button type="button" class="tbtn active" data-s2-preset="clean" data-i18n="s2Pre1">理想排序（低分全安全）</button>
+        <button type="button" class="tbtn danger" data-s2-preset="frontmine" data-i18n="s2Pre2">头部暗雷（第 2 位是漏雷）</button>
+        <button type="button" class="tbtn warn" data-s2-preset="ties" data-i18n="s2Pre3">平分并列（Reject-first 保守规则）</button>
+      </div>
+      <span class="sep"></span>
+      <div class="range-wrap">
+        <span class="ctrl-label" data-i18n="s2CovLbl">自动放行前 k 例：</span>
+        <input type="range" id="s2CovSlider" min="1" max="24" step="1" value="12">
+        <strong id="s2CovVal" class="mono" style="color:var(--sky);">12 / 24 (50%)</strong>
+      </div>
+      <span class="sep"></span>
+      <button type="button" class="tbtn" id="s2DuelBtn" data-i18n="s2Duel">🎲 抽一对做 AUROC 秩对决</button>
+      <button type="button" class="tbtn" id="s2DuelPlay" data-i18n="s2DuelAuto">▶ 连抽 200 对验收敛</button>
+    </div>
+
+    <div class="card" style="margin-bottom:10px;">
+      <div class="card-title">
+        <span data-i18n="s2BeltT">24 例按风险得分升序排队（左=最安全优先自动放行，右=最危险留人工；点击任意胶囊翻转红/绿标签！）</span>
+        <span class="badge b-rose" id="s2BeltRisk">当前放行风险 = 0.0%</span>
+      </div>
+      <div class="belt" id="s2Belt"></div>
+    </div>
+
+    <div class="grid-2-eq">
+      <div class="card">
+        <div class="card-title">
+          <span data-i18n="s2Utitle">AUROC 真正含义：随机抽 1 红 + 1 绿，红分 &gt; 绿分的概率</span>
+          <span class="badge b-sky" id="s2AurocBadge">AUROC = 0.900</span>
+        </div>
+        <canvas id="s2DuelCanvas" width="600" height="210"></canvas>
+        <div class="hook-box" id="s2DuelNote"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span data-i18n="s2AurcT">Risk–Coverage 曲线：AURC（阴影面积越小越好）与零雷覆盖率 c₀</span>
+          <span class="badge b-emerald" id="s2AurcBadge">AURC = 0.052 · c₀ = 50%</span>
+        </div>
+        <canvas id="s2AurcCanvas" width="600" height="210"></canvas>
+        <div class="hook-box" id="s2AurcNote"></div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-foot">
+    <span data-i18n="s2Foot">平分并列（Ties）规则：AUROC 平分计 0.5；AURC 与 c₀ 按保守规则排 Reject=1 在前（不捡便宜）。</span>
+    <span>Slide 3 / 6</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 3: GROUPED CV, NESTED THRESHOLD & LOCO ==================== -->
+<section class="slide" id="slide-3">
+  <div>
+    <div class="slide-head">
+      <div>
+        <h2 data-i18n="s3Title">数据防泄漏与跨中心泛化：Grouped CV · 嵌套阈值 · LOCO（留一中心）</h2>
+        <p class="slide-sub" data-i18n="s3Sub">一边「静音拆件」亲眼看数据泄漏怎么造出虚高分数；一边跑 LOCO 留一中心，看懂为何「排名（AUC）很稳，固定阈值（Sensitivity）却可能翻车」。</p>
+      </div>
+      <span class="badge b-violet mono">Subject-Grouped CV · Nested Cutoff · LOCO</span>
+    </div>
+
+    <div class="ctrl-bar">
+      <div class="ctrl-group">
+        <button type="button" class="tbtn active" id="s3ModeCv" data-i18n="s3TabCv">模式 A · 分组 CV &amp; 泄漏静音开关</button>
+        <button type="button" class="tbtn" id="s3ModeLoco" data-i18n="s3TabLoco">模式 B · LOCO 留一中心偏移实验室</button>
+      </div>
+      <span class="sep"></span>
+      <div class="ctrl-group" id="s3CvControls">
+        <button type="button" class="tbtn danger" id="s3MuteGroup" data-i18n="s3MuteGrp">🔇 拆掉受试者分组（允许同人跨折）</button>
+        <button type="button" class="tbtn danger" id="s3MuteNested" data-i18n="s3MuteNest">🔇 拆掉内层嵌套阈值（偷看测试折）</button>
+      </div>
+      <div class="ctrl-group" id="s3LocoControls" style="display:none;">
+        <span class="ctrl-label" data-i18n="s3HoldLbl">留出测试中心：</span>
+        <button type="button" class="tbtn active" data-loco="0">Center A</button>
+        <button type="button" class="tbtn" data-loco="1">Center B</button>
+        <button type="button" class="tbtn" data-loco="2">Center C</button>
+        <button type="button" class="tbtn" data-loco="3">Center D</button>
+        <button type="button" class="tbtn" id="s3LocoPlay" data-i18n="s3LocoAnim">▶ 轮播 4 中心</button>
+        <div class="range-wrap">
+          <span class="ctrl-label" data-i18n="s3ShiftLbl">外中心偏移 Δ：</span>
+          <input type="range" id="s3ShiftSlider" min="-0.28" max="0.28" step="0.02" value="-0.22">
+          <strong id="s3ShiftVal" class="mono" style="color:var(--amber);">-0.22</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mode A: CV Leakage Simulator -->
+    <div id="s3PaneCv" class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span data-i18n="s3CvGraphT">12 名受试者 × 每人 2 次扫描（连线 = 同一个人；蓝色 = 训练折，黄色 = 测试折）</span>
+          <span class="badge b-emerald" id="s3LeakBadge">零泄漏 · 诚实外层 OOF</span>
+        </div>
+        <canvas id="s3CvCanvas" width="720" height="330"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-title"><span data-i18n="s3CvDiagT">防泄漏体检账本（拆件立刻现形）</span></div>
+        <div class="kpi-row" style="grid-template-columns:1fr 1fr;">
+          <div class="kpi">
+            <div class="kl" data-i18n="s3KpiAuc">观测 AUC（影子真值 0.79）</div>
+            <div class="kv" id="s3ObsAuc" style="color:var(--emerald);">0.79</div>
+            <div class="ks" id="s3ObsAucSub">与真实泛化一致</div>
+          </div>
+          <div class="kpi">
+            <div class="kl" data-i18n="s3KpiSens">测试折 Sens（目标 ≥ 90%）</div>
+            <div class="kv" id="s3ObsSens" style="color:var(--sky);">89.5%</div>
+            <div class="ks" id="s3ObsSensSub">内层 5 折独立定阈值</div>
+          </div>
+        </div>
+        <div id="s3CvStatusBox" class="ok-box"></div>
+        <div class="hook-box" data-i18n="s3NestedHook">
+          <strong>嵌套交叉验证（Nested CV）一句话：</strong>外层测试折是「高考真题」，不仅训练模型不能看，连<strong>挑阈值 t</strong> 都只能在训练折内部再切 5 折（内层 OOF 阈值选择）去模拟挑选，否则就是考前偷看标准答案。
+        </div>
+      </div>
+    </div>
+
+    <!-- Mode B: LOCO Simulator -->
+    <div id="s3PaneLoco" class="grid-2" style="display:none;">
+      <div class="card">
+        <div class="card-title">
+          <span data-i18n="s3LocoCanvasT">LOCO 留一中心得分分布：3 中心训练定死阈值 t → 投射到从未见过的第 4 中心</span>
+          <span class="badge b-amber" id="s3LocoCenterTag">Train: B+C+D → Test: A</span>
+        </div>
+        <canvas id="s3LocoCanvas" width="720" height="330"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-title"><span data-i18n="s3LocoReadT">LOCO 关键读法：排名泛化 ≠ 阈值泛化</span></div>
+        <div class="kpi-row" style="grid-template-columns:1fr 1fr;">
+          <div class="kpi">
+            <div class="kl">LOCO AUROC</div>
+            <div class="kv" id="s3LocoAuc" style="color:var(--emerald);">0.842</div>
+            <div class="ks" data-i18n="s3LocoAucNote">只看相对排序（抗整体平移）</div>
+          </div>
+          <div class="kpi">
+            <div class="kl" data-i18n="s3LocoT">迁移固定阈值 t</div>
+            <div class="kv" id="s3LocoTVal" style="color:var(--amber);">0.41</div>
+            <div class="ks" data-i18n="s3LocoTNote">仅由其余 3 个训练中心锁定</div>
+          </div>
+          <div class="kpi">
+            <div class="kl">LOCO Sensitivity</div>
+            <div class="kv" id="s3LocoSens" style="color:var(--rose);">64.0%</div>
+            <div class="ks" id="s3LocoSensSub">得分左移导致漏抓飙升！</div>
+          </div>
+          <div class="kpi">
+            <div class="kl">LOCO Specificity</div>
+            <div class="kv" id="s3LocoSpec" style="color:var(--sky);">84.0%</div>
+            <div class="ks" id="s3LocoSpecSub">得分右移则会大量误杀</div>
+          </div>
+        </div>
+        <div id="s3LocoVerdict" class="warn-box"></div>
+        <div class="hook-box" data-i18n="s3LocoHook">
+          <strong>读论文必背：</strong>如果一个模型 <code>LOCO AUC</code> 依然很高（如 &gt;0.80），说明它学到的物理/影像排序规律跨医院成立；但 <code>LOCO Sensitivity</code> 掉下来，往往只是因为新医院的扫描仪/灰度分布让整体打分平移了一截——新中心上岗前需要少量本地数据重校阈值！
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-foot">
+    <span data-i18n="s3Foot">临床多中心评估标准：按受试者整群、按中心×阳性分层做重复 K 折交叉验证；LOCO 轮流整院留出测试。</span>
+    <span>Slide 4 / 6</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 4: CALIBRATION, BRIER, ECE ==================== -->
+<section class="slide" id="slide-4">
+  <div>
+    <div class="slide-head">
+      <div>
+        <h2 data-i18n="s4Title">概率靠谱吗？校准曲线 · Brier Score · Fold Null · ECE · 斜率与截距</h2>
+        <p class="slide-sub" data-i18n="s4Sub">AUROC 只管谁排前面，不管『预测 80% 概率』是不是真的 80% 阳性。拖动斜率/截距或在画布上拖温度手柄，亲眼看 4 种校准病症。</p>
+      </div>
+      <span class="badge b-violet mono">Brier Score · Base-Rate Null · 10-Bin ECE · Logistic Calibration</span>
+    </div>
+
+    <div class="ctrl-bar">
+      <div class="ctrl-group">
+        <button type="button" class="tbtn active" data-s4-preset="good" data-i18n="s4Pre1">✅ 校准良好</button>
+        <button type="button" class="tbtn danger" data-s4-preset="over" data-i18n="s4Pre2">🔥 过度自信 (斜率 &lt; 1)</button>
+        <button type="button" class="tbtn warn" data-s4-preset="under" data-i18n="s4Pre3">🧊 过于保守 (斜率 &gt; 1)</button>
+        <button type="button" class="tbtn" data-s4-preset="shift" data-i18n="s4Pre4">⬆️ 整体高估 (截距 &lt; 0)</button>
+      </div>
+      <span class="sep"></span>
+      <div class="range-wrap">
+        <span class="ctrl-label" data-i18n="s4SharpLbl">自信度 (温度倒数)：</span>
+        <input type="range" id="s4TempSlider" min="0.4" max="2.4" step="0.05" value="1.0">
+        <strong id="s4TempVal" class="mono">1.00</strong>
+      </div>
+      <div class="range-wrap">
+        <span class="ctrl-label" data-i18n="s4BiasLbl">系统偏移 (logit)：</span>
+        <input type="range" id="s4BiasSlider" min="-1.5" max="1.5" step="0.05" value="0.0">
+        <strong id="s4BiasVal" class="mono">0.00</strong>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span data-i18n="s4RelT">10-Bin 可靠性校准图（红条 = 各分箱的 |预测均值 − 真实阳性率|）</span>
+          <span class="drag-hint" data-i18n="s4DragHint">↕ 在画布上下拖拽改变偏移，左右改变斜率</span>
+        </div>
+        <canvas id="s4RelCanvas" width="720" height="340"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span data-i18n="s4DiagT">四项校准体检表（实时精确求解）</span>
+          <span class="badge b-emerald" id="s4VerdictBadge">校准良好</span>
+        </div>
+        <div class="kpi-row" style="grid-template-columns:1fr 1fr;">
+          <div class="kpi">
+            <div class="kl">Brier Score <span class="mono">mean((p−y)²)</span></div>
+            <div class="kv" id="s4Brier" style="color:var(--sky);">0.145</div>
+            <div class="ks" id="s4NullNote">Fold Null 基准: 0.240</div>
+          </div>
+          <div class="kpi">
+            <div class="kl">ECE (10-bin)</div>
+            <div class="kv" id="s4Ece" style="color:var(--emerald);">0.028</div>
+            <div class="ks" data-i18n="s4EceSub">≤ 0.12 良好，越接近 0 越好</div>
+          </div>
+          <div class="kpi">
+            <div class="kl" data-i18n="s4SlopeK">Calibration Slope (理想 = 1.0)</div>
+            <div class="kv" id="s4Slope" style="color:var(--violet);">1.01</div>
+            <div class="ks" id="s4SlopeHint" data-i18n="s4SlopeHint">拟合 logit(y) = a + b·logit(p)</div>
+          </div>
+          <div class="kpi">
+            <div class="kl" data-i18n="s4IntK">Calibration Intercept (理想 = 0.0)</div>
+            <div class="kv" id="s4Intercept" style="color:var(--amber);">0.00</div>
+            <div class="ks" id="s4IntHint" data-i18n="s4IntHint">&lt;0 预测偏高，&gt;0 预测偏低</div>
+          </div>
+        </div>
+        <canvas id="s4BrierCanvas" width="520" height="105"></canvas>
+        <div class="hook-box" id="s4HookBox"></div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-foot">
+    <span data-i18n="s4Foot">注意：单纯做单调拉伸/平移（温度缩放）几乎不改变 AUROC，但会让 Brier 和 ECE 天差地别！</span>
+    <span>Slide 5 / 6</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 5: INFERENCE, BOOTSTRAP, PERM+HOLM, AGREEMENT ==================== -->
+<section class="slide" id="slide-5">
+  <div>
+    <div class="slide-head">
+      <div>
+        <h2 data-i18n="s5Title">统计推断与一致性：整群 Bootstrap CI · 非劣效 · 置换+Holm · McNemar · ICC · Gwet AC1</h2>
+        <p class="slide-sub" data-i18n="s5Sub">三个实战子沙盒：分辨「真有差异」还是「样本小蒙对了」，以及为何极度不平衡阅片必须用 Gwet's AC1 替代 Cohen's κ。</p>
+      </div>
+      <span class="badge b-rose mono">Cluster Bootstrap · Holm-Bonferroni · Exact McNemar · Gwet's AC1</span>
+    </div>
+
+    <div class="ctrl-bar">
+      <div class="subtabs">
+        <button type="button" class="tbtn active" data-s5-tab="boot" data-i18n="s5Tab1">A · 整群 Bootstrap CI 与非劣效 (−0.05)</button>
+        <button type="button" class="tbtn" data-s5-tab="perm" data-i18n="s5Tab2">B · 置换检验 + Holm 多重比较防火墙</button>
+        <button type="button" class="tbtn" data-s5-tab="agree" data-i18n="s5Tab3">C · McNemar · ICC · Gwet AC1 vs κ 悖论</button>
+      </div>
+    </div>
+
+    <!-- Subpane A: Bootstrap & Non-inferiority -->
+    <div class="subpane active" id="s5PaneBoot">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            <span data-i18n="s5BootT">受试者整群 Bootstrap 差值分布（Δ = 新简化模型 − 基准完整模型）</span>
+            <div class="ctrl-group">
+              <button type="button" class="tbtn active" data-ni-preset="pass" data-i18n="s5NiPass">通过：不劣于</button>
+              <button type="button" class="tbtn warn" data-ni-preset="inconc" data-i18n="s5NiInc">跨界：不确定</button>
+              <button type="button" class="tbtn danger" data-ni-preset="fail" data-i18n="s5NiFail">驳回：显著更差</button>
+              <button type="button" class="tbtn" id="s5BootPlay" data-i18n="s5BootRun">▶ 播放 600 次重抽样</button>
+            </div>
+          </div>
+          <canvas id="s5BootCanvas" width="720" height="295"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title">
+            <span data-i18n="s5NiCardT">非劣效（Non-Inferiority）三态裁决规则</span>
+            <span class="badge b-emerald" id="s5NiBadge">Supported · 不劣于</span>
+          </div>
+          <div class="kpi-row" style="grid-template-columns:1fr 1fr;">
+            <div class="kpi">
+              <div class="kl" data-i18n="s5DeltaK">配对差值 Δ</div>
+              <div class="kv" id="s5DeltaVal" style="color:var(--sky);">+0.012</div>
+            </div>
+            <div class="kpi">
+              <div class="kl">95% CI (2.5% – 97.5%)</div>
+              <div class="kv" id="s5CiVal" style="font-size:15px;">[−0.024, +0.046]</div>
+            </div>
+          </div>
+          <div id="s5NiBox" class="ok-box"></div>
+          <div class="hook-box" data-i18n="s5BootHook">
+            <strong>为什么要「按受试者整群」重抽（Cluster Bootstrap）？</strong>同一名受试者的 2–3 次扫描高度相关，如果按单次扫描独立重抽，会假装自己有 2–3 倍独立样本，把 95% CI 算得虚窄、制造假显著！
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subpane B: Permutation + Holm -->
+    <div class="subpane" id="s5PanePerm">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            <span data-i18n="s5PermT">置换检验（Permutation Test）：打乱标签生长的「纯靠蒙」零分布</span>
+            <div class="ctrl-group">
+              <button type="button" class="tbtn active" data-perm-preset="nullfp" data-i18n="s5PermFp">无真差异（看假阳性 p=0.02 怎么被 Holm 拦下）</button>
+              <button type="button" class="tbtn" data-perm-preset="real" data-i18n="s5PermReal">存在真实中心差异（Holm 后依然显著）</button>
+              <button type="button" class="tbtn" id="s5PermPlay" data-i18n="s5PermRun">▶ 洗牌 2000 次</button>
+            </div>
+          </div>
+          <canvas id="s5PermCanvas" width="720" height="290"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title">
+            <span data-i18n="s5HolmT">Holm-Bonferroni 阶梯校正表（4 中心 C(4,2) = 6 组两两对比）</span>
+            <span class="badge b-violet mono">Step-Down Holm</span>
+          </div>
+          <table class="mini">
+            <thead>
+              <tr>
+                <th data-i18n="hPair">对比组</th>
+                <th data-i18n="hRawP">原始 p</th>
+                <th data-i18n="hMult">秩乘数</th>
+                <th data-i18n="hAdjP">Holm 校正 p</th>
+                <th data-i18n="hVer">结论</th>
+              </tr>
+            </thead>
+            <tbody id="s5HolmBody"></tbody>
+          </table>
+          <div class="hook-box" id="s5PermHook"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subpane C: McNemar, ICC, Gwet AC1 -->
+    <div class="subpane" id="s5PaneAgree">
+      <div class="grid-2-eq">
+        <div class="card">
+          <div class="card-title">
+            <span data-i18n="s5McT">精确 McNemar 检验 &amp; 受试者内聚集 ICC(1,1)</span>
+            <span class="badge b-amber mono">Exact Binomial · One-Way ANOVA</span>
+          </div>
+          <div class="ctrl-group" style="margin-bottom:4px;">
+            <button type="button" class="tbtn active" data-mc-preset="sym" data-i18n="s5McSym">来回互换（up=5, down=4 → p=1.0）</button>
+            <button type="button" class="tbtn danger" data-mc-preset="drift" data-i18n="s5McDrift">单向漂移（up=11, down=1 → p&lt;0.01）</button>
+          </div>
+          <div class="grid-2-eq" style="gap:8px;">
+            <div class="kpi">
+              <div class="kl" data-i18n="mcUpK">0→1 变差 (up)</div>
+              <div class="range-wrap">
+                <input type="range" id="mcUpSlider" min="0" max="20" step="1" value="5" style="width:100%;">
+                <strong id="mcUpVal" class="mono">5</strong>
+              </div>
+            </div>
+            <div class="kpi">
+              <div class="kl" data-i18n="mcDnK">1→0 变好 (down)</div>
+              <div class="range-wrap">
+                <input type="range" id="mcDnSlider" min="0" max="20" step="1" value="4" style="width:100%;">
+                <strong id="mcDnVal" class="mono">4</strong>
+              </div>
+            </div>
+          </div>
+          <div class="kpi-row" style="grid-template-columns:1fr 1fr 1fr;">
+            <div class="kpi">
+              <div class="kl" data-i18n="mcDiscK">状态改变对数</div>
+              <div class="kv" id="mcDiscVal" style="color:var(--amber);">9 / 30</div>
+            </div>
+            <div class="kpi">
+              <div class="kl">Exact McNemar p</div>
+              <div class="kv" id="mcPVal" style="color:var(--sky);">1.000</div>
+            </div>
+            <div class="kpi">
+              <div class="kl" data-i18n="mcIccK">ICC(1,1) <span class="mono">聚集度</span></div>
+              <div class="kv" id="mcIccVal" style="color:var(--violet);">0.38</div>
+            </div>
+          </div>
+          <div class="hook-box" id="s5McHook"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span data-i18n="s5Ac1T">阅片员一致性：为什么高偏态数据用 Gwet's AC1 不用 Cohen's κ？</span>
+            <span class="badge b-emerald mono">Gwet's AC1 vs. Cohen's κ</span>
+          </div>
+          <div class="ctrl-group" style="margin-bottom:4px;">
+            <button type="button" class="tbtn" data-ac-preset="bal" data-i18n="s5AcBal">均衡 50/50（两者一致）</button>
+            <button type="button" class="tbtn danger active" data-ac-preset="paradox" data-i18n="s5AcPara">⚡ 高一致悖论（94% 都选 Pass）</button>
+          </div>
+          <div class="range-wrap">
+            <span class="ctrl-label" data-i18n="s5PrevLbl">阳性占比（不平衡程度）：</span>
+            <input type="range" id="acPrevSlider" min="5" max="50" step="1" value="6" style="flex:1;">
+            <strong id="acPrevVal" class="mono">6%</strong>
+          </div>
+          <canvas id="s5Ac1Canvas" width="540" height="160"></canvas>
+          <div class="hook-box" id="s5Ac1Hook"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-foot">
+    <span data-i18n="s5Foot">公式核实：p_perm = (hits+1)/(N+1)；Holm = cummax(p_(r)·(m−r+1))；Gwet AC1 = (p_a − 2p(1−p)) / (1 − 2p(1−p))。</span>
+    <span>Slide 6 / 6</span>
+  </div>
+</section>
+
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // ===================== SEEDED RNG & CORE MATH =====================
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function randn(rng) {
+    let u = 0, v = 0;
+    while (u === 0) u = rng();
+    while (v === 0) v = rng();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const sigmoid = (z) => 1 / (1 + Math.exp(-z));
+  const logit = (p) => { const c = clamp(p, 1e-6, 1 - 1e-6); return Math.log(c / (1 - c)); };
+
+  // Exact tie-aware Mann-Whitney AUROC (exact Mann-Whitney U)
+  function calcAuroc(scores, labels) {
+    const pos = [], neg = [];
+    for (let i = 0; i < scores.length; i++) {
+      if (labels[i] === 1) pos.push(scores[i]);
+      else neg.push(scores[i]);
+    }
+    if (!pos.length || !neg.length) return NaN;
+    let sum = 0;
+    for (let i = 0; i < pos.length; i++) {
+      for (let j = 0; j < neg.length; j++) {
+        if (pos[i] > neg[j]) sum += 1;
+        else if (pos[i] === neg[j]) sum += 0.5;
+      }
+    }
+    return sum / (pos.length * neg.length);
+  }
+
+  // Exact confusion matrix (exact 2x2 confusion metrics)
+  function calcConfusion(scores, labels, t) {
+    let tp = 0, fn = 0, fp = 0, tn = 0;
+    for (let i = 0; i < scores.length; i++) {
+      const pred = scores[i] >= t ? 1 : 0;
+      if (labels[i] === 1) { if (pred) tp++; else fn++; }
+      else { if (pred) fp++; else tn++; }
+    }
+    const n = scores.length;
+    return {
+      tp, fn, fp, tn, n,
+      sens: (tp + fn) ? tp / (tp + fn) : NaN,
+      spec: (tn + fp) ? tn / (tn + fp) : NaN,
+      ppv: (tp + fp) ? tp / (tp + fp) : NaN,
+      npv: (tn + fn) ? tn / (tn + fn) : NaN,
+      skipped: n ? (tn + fn) / n : NaN,
+      missedAll: n ? fn / n : NaN,
+    };
+  }
+
+  // Exact highest threshold achieving sensitivity >= target (exact highest cutoff meeting target sensitivity)
+  function findTargetThreshold(scores, labels, target) {
+    const uniq = Array.from(new Set(scores)).sort((a, b) => b - a);
+    const nPos = labels.reduce((s, v) => s + v, 0);
+    if (!nPos) return 0.5;
+    for (let i = 0; i < uniq.length; i++) {
+      const t = uniq[i];
+      let tp = 0;
+      for (let j = 0; j < scores.length; j++) {
+        if (labels[j] === 1 && scores[j] >= t) tp++;
+      }
+      if (tp / nPos >= target) return t;
+    }
+    return uniq[uniq.length - 1];
+  }
+
+  // Exact AURC & c_k (exact selective risk-coverage with reject-first tie-breaker)
+  function calcAurc(items) {
+    const sorted = items.slice().sort((a, b) => (a.score !== b.score ? a.score - b.score : b.y - a.y));
+    const n = sorted.length;
+    const risks = [];
+    let cum = 0;
+    let maxZero = 0;
+    for (let i = 0; i < n; i++) {
+      cum += sorted[i].y;
+      risks.push(cum / (i + 1));
+      if (cum === 0) maxZero = i + 1;
+    }
+    const aurc = risks.reduce((s, v) => s + v, 0) / n;
+    return { sorted, risks, aurc, c0Count: maxZero, c0Frac: maxZero / n };
+  }
+
+  // Exact 10-bin ECE (exact 10-bin ECE)
+  function calcEceAndBins(probs, labels) {
+    const bins = Array.from({ length: 10 }, (_, b) => ({ b, sumP: 0, sumY: 0, n: 0 }));
+    for (let i = 0; i < probs.length; i++) {
+      const b = Math.min(Math.floor(probs[i] * 10), 9);
+      bins[b].sumP += probs[i];
+      bins[b].sumY += labels[i];
+      bins[b].n += 1;
+    }
+    let absSum = 0;
+    bins.forEach((bn) => {
+      if (bn.n > 0) {
+        bn.meanP = bn.sumP / bn.n;
+        bn.meanY = bn.sumY / bn.n;
+        absSum += Math.abs(bn.sumP - bn.sumY);
+      } else {
+        bn.meanP = (bn.b + 0.5) / 10;
+        bn.meanY = NaN;
+      }
+    });
+    return { ece: absSum / probs.length, bins };
+  }
+
+  // Logistic calibration fit: logit(P(y=1)) = a + b * logit(p) via Newton-Raphson
+  function fitCalibration(probs, labels) {
+    const xs = probs.map((p) => logit(p));
+    let a = 0, b = 1;
+    for (let it = 0; it < 18; it++) {
+      let g0 = 0, g1 = 0, h00 = 1e-6, h01 = 0, h11 = 1e-6;
+      for (let i = 0; i < xs.length; i++) {
+        const mu = sigmoid(a + b * xs[i]);
+        const w = Math.max(mu * (1 - mu), 1e-7);
+        const r = mu - labels[i];
+        g0 += r; g1 += r * xs[i];
+        h00 += w; h01 += w * xs[i]; h11 += w * xs[i] * xs[i];
+      }
+      const det = h00 * h11 - h01 * h01;
+      if (Math.abs(det) < 1e-12) break;
+      const da = (h11 * g0 - h01 * g1) / det;
+      const db = (-h01 * g0 + h00 * g1) / det;
+      a -= clamp(da, -2, 2);
+      b -= clamp(db, -2, 2);
+      if (Math.abs(da) + Math.abs(db) < 1e-6) break;
+    }
+    return { intercept: a, slope: b };
+  }
+
+  // Exact Holm-Bonferroni (exact step-down Holm-Bonferroni)
+  function calcHolm(pvals) {
+    const m = pvals.length;
+    const idx = pvals.map((_, i) => i).sort((a, b) => pvals[a] - pvals[b]);
+    const out = new Array(m);
+    const mult = new Array(m);
+    let runningMax = 0;
+    for (let r = 0; r < m; r++) {
+      const k = m - r;
+      const val = Math.min(1, pvals[idx[r]] * k);
+      runningMax = Math.max(runningMax, val);
+      out[idx[r]] = runningMax;
+      mult[idx[r]] = k;
+    }
+    return { adj: out, mult };
+  }
+
+  // Exact two-sided binomial p-value for McNemar
+  function logFact(n) {
+    let s = 0;
+    for (let i = 2; i <= n; i++) s += Math.log(i);
+    return s;
+  }
+  function binomPmf(k, n) {
+    return Math.exp(logFact(n) - logFact(k) - logFact(n - k) - n * Math.LN2);
+  }
+  function exactMcNemar(up, down) {
+    const n = up + down;
+    if (n === 0) return 1.0;
+    const pObs = binomPmf(up, n);
+    let sum = 0;
+    for (let k = 0; k <= n; k++) {
+      const pk = binomPmf(k, n);
+      if (pk <= pObs + 1e-12) sum += pk;
+    }
+    return Math.min(1, sum);
+  }
+
+  // Exact Gwet AC1 vs Cohen Kappa for 2 raters (exact Gwet's AC1 vs Cohen's kappa)
+  function calcAgreement2Raters(n11, n10, n01, n00) {
+    const n = n11 + n10 + n01 + n00;
+    const pa = (n11 + n00) / n;
+    const p1 = (n11 + n10) / n;
+    const p2 = (n11 + n01) / n;
+    const peKappa = p1 * p2 + (1 - p1) * (1 - p2);
+    const kappa = Math.abs(1 - peKappa) < 1e-12 ? NaN : (pa - peKappa) / (1 - peKappa);
+    const pBar = (p1 + p2) / 2;
+    const peAc1 = 2 * pBar * (1 - pBar);
+    const ac1 = Math.abs(1 - peAc1) < 1e-12 ? NaN : (pa - peAc1) / (1 - peAc1);
+    return { pa, kappa, ac1, peKappa, peAc1 };
+  }
+
+  // ===================== I18N DICTIONARY =====================
+  const I18N = {
+    zh: {
+      brand: "临床 AI 统计沙盒",
+      brandTag: "10秒术语直觉召回",
+      nav0: "0 总图速查", nav1: "1 混淆矩阵·ROC", nav2: "2 AUROC·AURC",
+      nav3: "3 分组CV·LOCO", nav4: "4 校准·Brier·ECE", nav5: "5 Bootstrap·检验",
+      btnScroll: "全页滚动", btnDeck: "16:9 分页", btnLight: "浅色", btnDark: "深色",
+      s0Title: "一眼看穿：临床 AI 论文里的 20 个统计术语都在哪一环？",
+      s0Sub: "所有算例均基于纯合成教学数据，数学公式严格按临床 AI 与生物统计标准定义实时计算。点击节点或下方词条直达动手沙盒。",
+      s0Badge: "纯合成教学数据 · 精确公式实时算",
+      ic1T: "① 排序 vs 切线（别再混 AUC 和 Sens）",
+      ic1D: "AUROC/AURC 只看打分排队顺序；TP/FP/Sens/Spec 取决于你把红线切在哪里。",
+      ic2T: "② 防泄漏 vs 真泛化（Grouped CV & LOCO）",
+      ic2D: "同人不能跨折，阈值必须内层选；换新医院（LOCO）时排名常稳，但固定阈值会漂。",
+      ic3T: "③ 概率准不准 + 差异是不是蒙的",
+      ic3D: "Brier/ECE 查概率水分；整群 Bootstrap、置换检验+Holm、McNemar/AC1 防假结论。",
+      pipeTitle: "动态评估流水线蓝图（点击任意环节透视原理与核心公式）",
+      pipeHint: "可点击节点",
+      inspCodeLbl: "核心公式 / 算法：", inspJump: "打开对应动手沙盒 →",
+      dictTitle: "极速搜词：输入任何模糊的缩写（如 AUC / LOCO / FP / ECE / Holm / AURC / AC1 / McNemar）",
+      searchPh: "输入关键词过滤：AUC、TP、FP、Sensitivity、NPV、LOCO、AURC、ECE、Brier、Bootstrap、Holm、McNemar、ICC、AC1...",
+      s0Foot: "提示：键盘 ← / → 切页；悬停或拖动任意画布中的红线/圆点立即看到数学变化。",
+      svgN1a: "① 数据切分", svgN1b: "Grouped CV · LOCO", svgN1c: "同人不跨折 / 留一中心",
+      svgN2a: "② 连续打分 p", svgN2b: "OOF Prob [0, 1]", svgN2c: "训练折预处理 + L2拟合",
+      svgN3a: "③ 排序评估", svgN3b: "AUROC · AURC · c₀", svgN3c: "不依赖固定阈值",
+      svgN4a: "④ 阈值切分工作点", svgN4b: "TP·FP·TN·FN / Sens·Spec", svgN4c: "PPV · NPV · Skip Rate",
+      svgN5a: "⑤ 概率校准体检", svgN5b: "Brier · Fold Null · ECE", svgN5c: "Calibration Slope & Intercept",
+      svgN6a: "⑥ 统计推断", svgN6b: "CI · Perm · Holm", svgN6c: "McNemar · ICC · AC1",
+
+      s1Title: "混淆矩阵与阈值天平：TP · FP · TN · FN · Sens · Spec · PPV · NPV · ROC",
+      s1Sub: "左右拖动红色阈值线 t，观察 80 例合成样本如何在四象限切换——并亲眼确认：ROC 曲线下的面积（AUROC）纹丝不动！",
+      s1PresetLbl: "场景预设：",
+      s1Pre1: "标准分离 (40% 正类)", s1Pre2: "困难重叠 (AUC≈0.74)", s1Pre3: "低患病率陷阱 (10% 正类)",
+      s1Sens90: "锁定 Sens ≥ 90%", s1Youden: "Youden 平衡点", btnPlay: "▶ 扫阈值动画", btnStop: "⏹ 停止",
+      s1DistT: "模型打分分布（直接用鼠标在画布上左右拖红色阈值线！）",
+      s1DragHint: "↔ 鼠标拖拽红线",
+      s1RocT: "联动 ROC 曲线（横轴 FPR = 1 − Spec，纵轴 TPR = Sens）",
+      s1CmT: "活体 2×2 混淆矩阵（悬停下方任意指标，高亮其分子与分母！）",
+      cmPredPos: "预测：需干预 (score ≥ t)", cmPredNeg: "预测：放行 (score < t)",
+      cmTruePos: "真实：阳性 (y = 1)", cmTrueNeg: "真实：阴性 (y = 0)",
+      cmTpD: "抓对了", cmFnD: "漏网之鱼（最危险）", cmFpD: "虚惊一场（多做工）", cmTnD: "正确放行（省工作）",
+      mSens: "Sensitivity 灵敏度 (TPR)", mSpec: "Specificity 特异度 (TNR)",
+      mPpv: "PPV 阳性预测值 (Precision)", mNpv: "NPV 阴性预测值 (放行把握)",
+      mSkip: "Skipped 跳过人工检查率", mMiss: "Missed-All 全队列漏判率",
+      s1Foot: "口诀：绿框 = 分子，黄框 = 分母。切到「低患病率陷阱」看看为什么 Sens/Spec 不变，PPV 却腰斩！",
+
+      s2Title: "排序双雄：AUROC（全局秩胜率）vs. AURC & 零漏放覆盖率 c₀",
+      s2Sub: "同样是给案例按风险从低到高排队：点击任意传送带胶囊翻转其正/负标签，体验「头部一颗暗雷」为何让 AUROC 几乎没动，却让 AURC 与 c₀ 瞬间炸裂。",
+      s2Pre1: "理想排序（低分全安全）", s2Pre2: "头部暗雷（第 2 位是漏雷）", s2Pre3: "平分并列（Reject-first 保守规则）",
+      s2CovLbl: "自动放行前 k 例：", s2Duel: "🎲 抽一对做 AUROC 秩对决", s2DuelAuto: "▶ 连抽 200 对验收敛",
+      s2BeltT: "24 例按风险得分升序排队（左=最安全优先自动放行，右=最危险留人工；点击任意胶囊翻转红/绿标签！）",
+      s2Utitle: "AUROC 真正含义：随机抽 1 红 + 1 绿，红分 > 绿分的概率",
+      s2AurcT: "Risk–Coverage 曲线：AURC（阴影面积越小越好）与零雷覆盖率 c₀",
+      s2Foot: "平分并列（Ties）规则：AUROC 平分计 0.5；AURC 与 c₀ 按保守规则排 Reject=1 在前（不捡便宜）。",
+
+      s3Title: "数据防泄漏与跨中心泛化：Grouped CV · 嵌套阈值 · LOCO（留一中心）",
+      s3Sub: "一边「静音拆件」亲眼看数据泄漏怎么造出虚高分数；一边跑 LOCO 留一中心，看懂为何「排名（AUC）很稳，固定阈值（Sensitivity）却可能翻车」。",
+      s3TabCv: "模式 A · 分组 CV & 泄漏静音开关", s3TabLoco: "模式 B · LOCO 留一中心偏移实验室",
+      s3MuteGrp: "🔇 拆掉受试者分组（允许同人跨折）", s3MuteNest: "🔇 拆掉内层嵌套阈值（偷看测试折）",
+      s3HoldLbl: "留出测试中心：", s3LocoAnim: "▶ 轮播 4 中心", s3ShiftLbl: "外中心偏移 Δ：",
+      s3CvGraphT: "12 名受试者 × 每人 2 次扫描（连线 = 同一个人；蓝色 = 训练折，黄色 = 测试折）",
+      s3CvDiagT: "防泄漏体检账本（拆件立刻现形）",
+      s3KpiAuc: "观测 AUC（影子真值 0.79）", s3KpiSens: "测试折 Sens（目标 ≥ 90%）",
+      s3NestedHook: "<strong>嵌套交叉验证（Nested CV）一句话：</strong>外层测试折是「高考真题」，不仅训练模型不能看，连<strong>挑阈值 t</strong> 都只能在训练折内部再切 5 折（内层 OOF 阈值选择）去模拟挑选，否则就是考前偷看标准答案。",
+      s3LocoCanvasT: "LOCO 留一中心得分分布：3 中心训练定死阈值 t → 投射到从未见过的第 4 中心",
+      s3LocoReadT: "LOCO 关键读法：排名泛化 ≠ 阈值泛化",
+      s3LocoAucNote: "只看相对排序（抗整体平移）", s3LocoT: "迁移固定阈值 t", s3LocoTNote: "仅由其余 3 个训练中心锁定",
+      s3LocoHook: "<strong>读论文必背：</strong>如果一个模型 <code>LOCO AUC</code> 依然很高（如 >0.80），说明它学到的物理/影像排序规律跨医院成立；但 <code>LOCO Sensitivity</code> 掉下来，往往只是因为新医院的扫描仪/灰度分布让整体打分平移了一截——新中心上岗前需要少量本地数据重校阈值！",
+      s3Foot: "临床多中心评估标准：按受试者整群、按中心×阳性分层做重复 K 折交叉验证；LOCO 轮流整院留出测试。",
+
+      s4Title: "概率靠谱吗？校准曲线 · Brier Score · Fold Null · ECE · 斜率与截距",
+      s4Sub: "AUROC 只管谁排前面，不管『预测 80% 概率』是不是真的 80% 阳性。拖动斜率/截距或在画布上拖温度手柄，亲眼看 4 种校准病症。",
+      s4Pre1: "✅ 校准良好", s4Pre2: "🔥 过度自信 (斜率 < 1)", s4Pre3: "🧊 过于保守 (斜率 > 1)", s4Pre4: "⬆️ 整体高估 (截距 < 0)",
+      s4SharpLbl: "自信度 (温度倒数)：", s4BiasLbl: "系统偏移 (logit)：",
+      s4RelT: "10-Bin 可靠性校准图（红条 = 各分箱的 |预测均值 − 真实阳性率|）",
+      s4DragHint: "↕ 上下拖拽调偏移，左右拖拽调自信度",
+      s4DiagT: "四项校准体检表（实时精确求解）",
+      s4EceSub: "≤ 0.12 良好，越接近 0 越好",
+      s4SlopeK: "Calibration Slope (理想 = 1.0)", s4SlopeHint: "拟合 logit(y) = a + b·logit(p)", s4IntK: "Calibration Intercept (理想 = 0.0)", s4IntHint: "<0 预测偏高，>0 预测偏低",
+      s4Foot: "注意：单纯做单调拉伸/平移（温度缩放）几乎不改变 AUROC，但会让 Brier 和 ECE 天差地别！",
+
+      s5Title: "统计推断与一致性：整群 Bootstrap CI · 非劣效 · 置换+Holm · McNemar · ICC · Gwet AC1",
+      s5Sub: "三个实战子沙盒：分辨「真有差异」还是「样本小蒙对了」，以及为何极度不平衡阅片必须用 Gwet's AC1 替代 Cohen's κ。",
+      s5Tab1: "A · 整群 Bootstrap CI 与非劣效 (−0.05)",
+      s5Tab2: "B · 置换检验 + Holm 多重比较防火墙",
+      s5Tab3: "C · McNemar · ICC · Gwet AC1 vs κ 悖论",
+      s5BootT: "受试者整群 Bootstrap 差值分布（Δ = 新简化模型 − 基准完整模型）",
+      s5NiPass: "通过：不劣于", s5NiInc: "跨界：不确定", s5NiFail: "驳回：显著更差",
+      s5BootRun: "▶ 播放 600 次重抽样", s5NiCardT: "非劣效（Non-Inferiority）三态裁决规则",
+      s5DeltaK: "配对差值 Δ",
+      s5BootHook: "<strong>为什么要「按受试者整群」重抽（Cluster Bootstrap）？</strong>同一名受试者的 2–3 次扫描高度相关，如果按单次扫描独立重抽，会假装自己有 2–3 倍独立样本，把 95% CI 算得虚窄、制造假显著！",
+      s5PermT: "置换检验（Permutation Test）：打乱标签生长的「纯靠蒙」零分布",
+      s5PermFp: "无真差异（看假阳性 p=0.02 怎么被 Holm 拦下）", s5PermReal: "存在真实中心差异（Holm 后依然显著）",
+      s5PermRun: "▶ 洗牌 2000 次", s5HolmT: "Holm-Bonferroni 阶梯校正表（4 中心 C(4,2) = 6 组两两对比）",
+      hPair: "对比组", hRawP: "原始 p", hMult: "秩乘数", hAdjP: "Holm 校正 p", hVer: "结论",
+      s5McT: "精确 McNemar 检验 & 受试者内聚集 ICC(1,1)",
+      s5McSym: "来回互换（up=5, down=4 → p=1.0）", s5McDrift: "单向漂移（up=11, down=1 → p<0.01）",
+      mcUpK: "0→1 变差 (up)", mcDnK: "1→0 变好 (down)", mcDiscK: "状态改变对数", mcIccK: "ICC(1,1) <span class=\"mono\">聚集度</span>",
+      s5Ac1T: "阅片员一致性：为什么高偏态数据用 Gwet's AC1 不用 Cohen's κ？",
+      s5AcBal: "均衡 50/50（两者一致）", s5AcPara: "⚡ 高一致悖论（94% 都选 Pass）",
+      s5PrevLbl: "阳性占比（不平衡程度）：",
+      s5Foot: "公式核实：p_perm = (hits+1)/(N+1)；Holm = cummax(p_(r)·(m−r+1))；Gwet AC1 = (p_a − 2p(1−p)) / (1 − 2p(1−p))。",
+    },
+    en: {
+      brand: "Clinical AI Stats Lab",
+      brandTag: "10s Term Recall",
+      nav0: "0 Map & Search", nav1: "1 Confusion & ROC", nav2: "2 AUROC vs AURC",
+      nav3: "3 Grouped CV & LOCO", nav4: "4 Calib · Brier · ECE", nav5: "5 Bootstrap & Tests",
+      btnScroll: "Scroll View", btnDeck: "16:9 Deck", btnLight: "Light", btnDark: "Dark",
+      s0Title: "At a Glance: Where All 20 Clinical AI Stats Terms Live in One Pipeline",
+      s0Sub: "100% synthetic teaching data powered by exact live biostatistics & clinical ML evaluation formulas. Click any pipeline stage or term chip to jump straight into its sandbox.",
+      s0Badge: "Synthetic Teaching Data · Exact Live Math",
+      ic1T: "1. Ranking vs. Cutoff (Never Mix AUC & Sens)",
+      ic1D: "AUROC/AURC judge score ordering only; TP/FP/Sens/Spec depend on where you slice the threshold.",
+      ic2T: "2. Anti-Leakage vs. Generalization (CV & LOCO)",
+      ic2D: "Never split one subject across folds; pick thresholds inside training folds; in LOCO, ranking holds while fixed cutoffs drift.",
+      ic3T: "3. Honest Probabilities + Real vs. Lucky Gaps",
+      ic3D: "Brier/ECE audit probability honesty; Cluster Bootstrap, Permutation+Holm, McNemar & Gwet AC1 guard against false claims.",
+      pipeTitle: "Interactive Evaluation Pipeline (Click any stage to inspect its role & math)",
+      pipeHint: "Clickable Nodes",
+      inspCodeLbl: "Core methods: ", inspJump: "Open Interactive Sandbox ->",
+      dictTitle: "Instant Term Search: Type any acronym (AUC / LOCO / FP / ECE / Holm / AURC / AC1 / McNemar)",
+      searchPh: "Filter terms: AUC, TP, FP, Sensitivity, NPV, LOCO, AURC, ECE, Brier, Bootstrap, Holm, McNemar, ICC, AC1...",
+      s0Foot: "Tip: Use Left / Right arrow keys to flip slides; drag lines or click dots directly on any canvas.",
+      svgN1a: "1. Data Split", svgN1b: "Grouped CV · LOCO", svgN1c: "Subject-grouped / Leave-center",
+      svgN2a: "2. Score p", svgN2b: "OOF Prob [0, 1]", svgN2c: "Train-fold scale + L2 fit",
+      svgN3a: "3. Ranking", svgN3b: "AUROC · AURC · c0", svgN3c: "Threshold-free ordering",
+      svgN4a: "4. Cutoff Point", svgN4b: "TP·FP·TN·FN / Sens·Spec", svgN4c: "PPV · NPV · Skip Rate",
+      svgN5a: "5. Calibration", svgN5b: "Brier · Fold Null · ECE", svgN5c: "Calibration Slope & Intercept",
+      svgN6a: "6. Inference", svgN6b: "CI · Perm · Holm", svgN6c: "McNemar · ICC · AC1",
+
+      s1Title: "Confusion Matrix & Threshold Seesaw: TP · FP · TN · FN · Sens · Spec · PPV · NPV · ROC",
+      s1Sub: "Drag the red threshold line t left/right across 80 synthetic cases to see all 4 cells shift — while the area under the ROC curve (AUROC) never budges!",
+      s1PresetLbl: "Preset:",
+      s1Pre1: "Clean Separation (40% Pos)", s1Pre2: "Hard Overlap (AUC~0.74)", s1Pre3: "Low Prevalence Trap (10% Pos)",
+      s1Sens90: "Lock Sens >= 90%", s1Youden: "Youden Balance", btnPlay: "Play Sweep", btnStop: "Stop",
+      s1DistT: "Score Distribution (Drag the red threshold line directly on canvas!)",
+      s1DragHint: "<-> Drag red line",
+      s1RocT: "Linked ROC Curve (X: FPR = 1 - Spec, Y: TPR = Sens)",
+      s1CmT: "Live 2x2 Confusion Matrix (Hover any metric below to light up its numerator & denominator!)",
+      cmPredPos: "Pred: Flagged (score >= t)", cmPredNeg: "Pred: Released (score < t)",
+      cmTruePos: "Truth: Positive (y = 1)", cmTrueNeg: "Truth: Negative (y = 0)",
+      cmTpD: "Caught positive", cmFnD: "Missed positive (risky)", cmFpD: "False alarm (extra work)", cmTnD: "Safe skip (work saved)",
+      mSens: "Sensitivity (TPR / Recall)", mSpec: "Specificity (TNR)",
+      mPpv: "PPV (Precision)", mNpv: "NPV (Release Safety)",
+      mSkip: "Skipped / Released Rate", mMiss: "Missed-All Cohort Rate",
+      s1Foot: "Memory hook: Green border = numerator, Amber border = denominator. Try 'Low Prevalence Trap' to see PPV crash while Sens/Spec stay put!",
+
+      s2Title: "Ranking Twins: AUROC (Global Pairwise Win Rate) vs. AURC & Zero-Reject Coverage c0",
+      s2Sub: "Both rank cases from safest to riskiest. Click any capsule on the belt to flip Pos/Neg and watch ONE early false-low mine destroy c0 & AURC while barely touching AUROC.",
+      s2Pre1: "Clean Ranking (Safe First)", s2Pre2: "Early Mine (Rank #2 is Pos)", s2Pre3: "Tied Scores (Reject-First Rule)",
+      s2CovLbl: "Auto-release first k:", s2Duel: "Draw 1 Pair (AUROC Duel)", s2DuelAuto: "Play 200 Duels",
+      s2BeltT: "24 Cases Sorted Ascending by Risk (Left = Auto-release first, Right = Escalate; click any capsule to flip label!)",
+      s2Utitle: "What AUROC Really Means: P(score(random Pos) > score(random Neg))",
+      s2AurcT: "Risk-Coverage Curve: AURC (Smaller Area = Better) & Zero-Reject Coverage c0",
+      s2Foot: "Tie-breaking: AUROC credits ties 0.5; AURC & c0 order Reject=1 first (worst-case conservative rule).",
+
+      s3Title: "Anti-Leakage & Site Shift: Grouped CV · Nested Threshold · LOCO (Leave-One-Center-Out)",
+      s3Sub: "Mute anti-leakage safeguards to watch fake inflated AUC appear; then run LOCO to see why ranking (AUC) generalizes even when a fixed threshold breaks on a new site.",
+      s3TabCv: "Mode A · Grouped CV & Leakage Mutes", s3TabLoco: "Mode B · LOCO Site-Shift Lab",
+      s3MuteGrp: "Mute Subject Grouping (Split Same Person)", s3MuteNest: "Mute Inner Threshold (Peek Test Fold)",
+      s3HoldLbl: "Held-out Center:", s3LocoAnim: "Cycle 4 Centers", s3ShiftLbl: "Site Score Shift:",
+      s3CvGraphT: "12 Subjects x 2 Scans Each (Lines = Same Subject; Blue = Train Fold, Amber = Test Fold)",
+      s3CvDiagT: "Anti-Leakage Audit Ledger (Mute a guard to expose bias)",
+      s3KpiAuc: "Observed AUC (True Shadow 0.79)", s3KpiSens: "Outer Test Sens (Target >= 90%)",
+      s3NestedHook: "<strong>Nested CV in one line:</strong> The outer test fold is the sealed exam. Neither model weights nor the <strong>decision threshold t</strong> may peek at it — pick t via inner 5-fold OOF inside training (inner OOF threshold selection).",
+      s3LocoCanvasT: "LOCO Score Distribution: Fixed Threshold t from 3 Train Sites -> Applied to Unseen 4th Site",
+      s3LocoReadT: "Key LOCO Takeaway: Ranking Generalization != Cutoff Generalization",
+      s3LocoAucNote: "Pure ordering (shift-invariant)", s3LocoT: "Frozen Cutoff t", s3LocoTNote: "Locked on 3 train sites only",
+      s3LocoHook: "<strong>Paper-reading rule:</strong> High <code>LOCO AUC</code> (>0.80) proves the underlying signal generalizes across hospitals. If <code>LOCO Sensitivity</code> drops, scores simply shifted on the new scanner — recalibrate t locally before deployment.",
+      s3Foot: "Multi-center clinical ML standard: subject-grouped, site x label stratified repeated K-fold CV; LOCO holds out one entire center.",
+
+      s4Title: "Are Probabilities Honest? Calibration Curve · Brier · Fold Null · ECE · Slope & Intercept",
+      s4Sub: "AUROC only checks ordering, not whether '80% predicted risk' actually fails 80% of the time. Drag directly on the reliability canvas or pick 4 classic failure modes.",
+      s4Pre1: "Well Calibrated", s4Pre2: "Overconfident (Slope < 1)", s4Pre3: "Underconfident (Slope > 1)", s4Pre4: "Over-predicting (Intercept < 0)",
+      s4SharpLbl: "Confidence (1/Temp):", s4BiasLbl: "Logit Shift:",
+      s4RelT: "10-Bin Reliability Diagram (Red bars = |mean pred - observed rate| per bin)",
+      s4DragHint: "Drag vertically for shift, horizontally for sharpness",
+      s4DiagT: "4-Metric Calibration Checkup (Exact Live Fit)",
+      s4EceSub: "<= 0.12 good; 0 is perfect",
+      s4SlopeK: "Calibration Slope (Ideal = 1.0)", s4SlopeHint: "Fit logit(y) = a + b*logit(p)", s4IntK: "Calibration Intercept (Ideal = 0.0)", s4IntHint: "<0 over-predicting, >0 under-predicting",
+      s4Foot: "Key insight: Monotonic scaling/shifting leaves AUROC unchanged yet radically changes Brier & ECE.",
+
+      s5Title: "Statistical Inference & Agreement: Cluster Bootstrap · Non-Inferiority · Perm+Holm · McNemar · ICC · AC1",
+      s5Sub: "Three focused labs: tell real gains from small-sample luck, and see why Gwet's AC1 beats Cohen's kappa under heavy class imbalance.",
+      s5Tab1: "A · Cluster Bootstrap CI & Non-Inferiority (-0.05)",
+      s5Tab2: "B · Permutation Test + Holm Firewall",
+      s5Tab3: "C · McNemar · ICC · Gwet AC1 vs Kappa Paradox",
+      s5BootT: "Subject-Cluster Bootstrap Delta Distribution (Delta = Simpler Model - Reference Model)",
+      s5NiPass: "Supported (Non-inferior)", s5NiInc: "Inconclusive (Crosses -0.05)", s5NiFail: "Refuted (Worse)",
+      s5BootRun: "Play 600 Resamples", s5NiCardT: "Non-Inferiority 3-State Decision Rule",
+      s5DeltaK: "Paired Delta",
+      s5BootHook: "<strong>Why resample WHOLE SUBJECTS (cluster bootstrap)?</strong> Repeated scans of one person are correlated. Scan-level resampling pretends you have 2-3x independent subjects, producing artificially narrow CIs and false significance.",
+      s5PermT: "Permutation Test: Null Distribution Built by Shuffling Group Labels",
+      s5PermFp: "No Real Gap (Watch Holm Catch Lucky p=0.02)", s5PermReal: "Real Site Effect (Survives Holm)",
+      s5PermRun: "Shuffle 2000x", s5HolmT: "Holm-Bonferroni Step-Down Table (4 Sites -> C(4,2) = 6 Pairs)",
+      hPair: "Contrast", hRawP: "Raw p", hMult: "Rank Mult", hAdjP: "Holm p", hVer: "Verdict",
+      s5McT: "Exact McNemar Test & Subject Clustering ICC(1,1)",
+      s5McSym: "Balanced Swaps (up=5, down=4 -> p=1.0)", s5McDrift: "One-Way Drift (up=11, down=1 -> p<0.01)",
+      mcUpK: "0->1 Worsened (up)", mcDnK: "1->0 Improved (down)", mcDiscK: "Discordant Pairs", mcIccK: "ICC(1,1) <span class=\"mono\">Clustering</span>",
+      s5Ac1T: "Rater Agreement: Why Gwet's AC1 Instead of Cohen's Kappa?",
+      s5AcBal: "Balanced 50/50 (Both Match)", s5AcPara: "High-Agreement Paradox (94% Pass)",
+      s5PrevLbl: "Positive Prevalence (Imbalance):",
+      s5Foot: "Verified formulas: p_perm = (hits+1)/(N+1); Holm = cummax(p_(r)*(m-r+1)); Gwet AC1 = (pa - 2p(1-p))/(1 - 2p(1-p)).",
+    }
+  };
+
+  // ===================== PIPELINE NODES & 20-TERM BANK =====================
+  const PIPE_NODES = {
+    split: {
+      slide: 3, sub: "cv",
+      zh: {
+        title: "① 数据切分：Grouped CV & LOCO", role: "防泄漏基座",
+        plain: "先决定「拿谁训、拿谁测」。同一受试者的多次扫描必须绑在同一折（Grouped CV）；评估新医院泛化时则整院留出（LOCO）。",
+        code: "StratifiedGroupKFold(site × y) · Leave-One-Center-Out (LOCO)",
+        trap: "<strong>最常见翻车：</strong>按扫描而不是按人随机切分，同一个人左手进训练、右手进测试，AUC 立刻虚高 0.10+。"
+      },
+      en: {
+        title: "1. Data Split: Grouped CV & LOCO", role: "Leakage Guard",
+        plain: "Decide who trains and who tests first. All scans from one subject stay together (Grouped CV); hold out an entire hospital for LOCO.",
+        code: "StratifiedGroupKFold(site × y) · Leave-One-Center-Out (LOCO)",
+        trap: "<strong>Classic pitfall:</strong> Random scan-level splitting leaks the same anatomy into train & test, inflating AUC by +0.10."
+      }
+    },
+    score: {
+      slide: 3, sub: "cv",
+      zh: {
+        title: "② 连续打分：训练折预处理 + OOF 概率", role: "模型输出",
+        plain: "缺失值中位数填补、标准化均值/方差、L2 逻辑回归系数全部只在训练折拟合，再预测从未见过的测试折，拼出全队列 Out-of-Fold (OOF) 打分。",
+        code: "Train-fold median impute + z-score · L2 Logistic OOF probabilities",
+        trap: "<strong>防偷看细节：</strong>连缺失值填补的中位数和标准化均值都必须只用训练折算，绝不能先全表标准化再切折。"
+      },
+      en: {
+        title: "2. Continuous Score: Train-Fold Preprocess + OOF", role: "Model Output",
+        plain: "Imputation medians, z-score mean/SD, and L2 logistic weights fit strictly on train folds, then score unseen test folds to form Out-of-Fold (OOF) predictions.",
+        code: "Train-fold median impute + z-score · L2 Logistic OOF probabilities",
+        trap: "<strong>Subtle leak:</strong> Computing global mean/SD across all rows before splitting leaks test distribution into training."
+      }
+    },
+    rank: {
+      slide: 2, sub: null,
+      zh: {
+        title: "③ 排序评估：AUROC · AURC · 覆盖率 c₀", role: "阈值无关",
+        plain: "不切固定阈值，先看打分排队好不好。AUROC 看全局红绿对决胜率；AURC 与 c₀ 看「按最自信顺序自动放行」时的累积漏错风险。",
+        code: "Mann-Whitney U (tie=0.5) · AURC = mean_k(cumErr/k) · Prefix Coverage c₀",
+        trap: "<strong>别混淆方向：</strong>AUROC 越大越好（1 满分，0.5 抛硬币）；AURC 是风险面积，<strong>越小越好</strong>（0 满分）。"
+      },
+      en: {
+        title: "3. Ranking: AUROC · AURC · Coverage c0", role: "Threshold-Free",
+        plain: "Evaluate ordering before picking a cutoff. AUROC is global Pos>Neg win rate; AURC & c0 measure cumulative risk when auto-releasing safest cases first.",
+        code: "Mann-Whitney U (tie=0.5) · AURC = mean_k(cumErr/k) · Prefix Coverage c₀",
+        trap: "<strong>Watch the direction:</strong> Higher AUROC is better (1.0 ideal); lower AURC is better (0.0 ideal)."
+      }
+    },
+    thresh: {
+      slide: 1, sub: null,
+      zh: {
+        title: "④ 工作点裁决：TP · FP · TN · FN · Sens · Spec · PPV · NPV", role: "上线切线",
+        plain: "临床分诊必须落刀切一个阈值 t（如内层 5 折锁定目标 Sens ≥ 90%），才能算出实际会抓多少（Sens）、放行省多少人工（Skipped）以及漏网几个（FN）。",
+        code: "Inner-CV Sens ≥ 90% cutoff · TP/FP/TN/FN · PPV/NPV · Skipped=(TN+FN)/N",
+        trap: "<strong>两大口径陷阱：</strong>① 省去人工检查 = (TN+FN)/N（包含漏判），不是 TN/N；② 患病率一低，PPV 暴跌但 Sens/Spec 不变。"
+      },
+      en: {
+        title: "4. Operating Point: TP·FP·TN·FN / Sens·Spec·PPV·NPV", role: "Decision Cutoff",
+        plain: "Deployment requires cutting at threshold t (e.g. inner-CV Sens >= 90%) to count hits, misses, and how much manual review is actually skipped.",
+        code: "Inner-CV Sens ≥ 90% cutoff · TP/FP/TN/FN · PPV/NPV · Skipped=(TN+FN)/N",
+        trap: "<strong>Two traps:</strong> (1) Real skipped workload is (TN+FN)/N (includes misses), not TN/N; (2) low prevalence crushes PPV even at high Sens/Spec."
+      }
+    },
+    calib: {
+      slide: 4, sub: null,
+      zh: {
+        title: "⑤ 概率校准：Brier · Fold Null · ECE · 斜率与截距", role: "概率诚信",
+        plain: "检验模型吐出的概率数字值不值得信。Brier 看均方误差并和只猜均值的 Fold Null 对比；ECE 按 10 桶算平均偏差；斜率 < 1 说明过度自信。",
+        code: "Brier = mean((p−y)²) vs p̄(1−p̄) · 10-bin ECE · logit(y) = a + b·logit(p)",
+        trap: "<strong>核心直觉：</strong>高 AUROC 不代表概率准！把所有分数整体加 0.2，AUROC 完全不变，但概率校准立刻崩坏。"
+      },
+      en: {
+        title: "5. Calibration: Brier · Fold Null · ECE · Slope & Intercept", role: "Probability Honesty",
+        plain: "Check whether predicted probabilities match observed frequencies. Brier vs Fold Null tests skill over base rate; ECE averages 10-bin error; slope < 1 means overconfidence.",
+        code: "Brier = mean((p−y)²) vs p̄(1−p̄) · 10-bin ECE · logit(y) = a + b·logit(p)",
+        trap: "<strong>Key intuition:</strong> High AUROC never guarantees calibrated probabilities — shifting every score up leaves AUROC intact while ruining ECE."
+      }
+    },
+    infer: {
+      slide: 5, sub: "boot",
+      zh: {
+        title: "⑥ 统计推断与一致性：CI · 非劣效 · 置换+Holm · McNemar · AC1", role: "防假阳性",
+        plain: "给每个数字装上不确定度护栏：按受试者整群 Bootstrap 算 95% CI 与非劣效；多组对比用置换检验 + Holm 校正；重复/双阅片用 McNemar、ICC 与 Gwet AC1。",
+        code: "Subject-cluster Bootstrap CI · Perm p=(hits+1)/(N+1) · Holm · McNemar · Gwet AC1",
+        trap: "<strong>核心防坑：</strong>p 大不等于「没差异」，只说明证据不够；95% CI 不跨 -0.05 才算通过非劣效检验。"
+      },
+      en: {
+        title: "6. Inference & Agreement: CI · Non-Inferiority · Perm+Holm · AC1", role: "Guardrails",
+        plain: "Quantify uncertainty and beat multiple-testing luck: subject-cluster Bootstrap CIs, permutation + Holm step-down, exact McNemar, ICC, and Gwet AC1.",
+        code: "Subject-cluster Bootstrap CI · Perm p=(hits+1)/(N+1) · Holm · McNemar · Gwet AC1",
+        trap: "<strong>Key guard:</strong> Large p means 'insufficient evidence', never 'proof of equivalence'. Non-inferiority requires CI lower bound >= -0.05."
+      }
+    }
+  };
+
+  const TERMS = [
+    { key: "AUROC / AUC", kw: "auc auroc roc mann whitney 排序 面积", slide: 1, zh: "随机抽1正1负，正分更高的概率（与阈值无关）", en: "P(score(Pos) > score(Neg)); threshold-free ranking", src: "Mann-Whitney U" },
+    { key: "TP / FP / TN / FN", kw: "tp fp tn fn confusion matrix 混淆矩阵 漏判 误报", slide: 1, zh: "四象限人数：抓对/误报/放对/漏网", en: "4 counts: Hit / False Alarm / Safe Skip / Miss", src: "2×2 Confusion" },
+    { key: "Sensitivity (TPR)", kw: "sensitivity recall tpr 灵敏度 召回 漏抓", slide: 1, zh: "TP/(TP+FN)：真阳性里抓到了多少（别漏雷）", en: "TP/(TP+FN): fraction of true positives caught", src: "TPR = TP/(TP+FN)" },
+    { key: "Specificity (TNR)", kw: "specificity tnr 特异度 误杀 放行", slide: 1, zh: "TN/(TN+FP)：真阴性里正确放行了多少", en: "TN/(TN+FP): fraction of negatives rightly skipped", src: "2×2 Confusion" },
+    { key: "PPV / NPV", kw: "ppv npv precision 阳性预测值 阴性预测值 患病率", slide: 1, zh: "报阳性多准(PPV)、放行多稳(NPV)，受患病率影响极大", en: "Predictive accuracy of flag (PPV) & skip (NPV); prevalence-dependent", src: "2×2 Confusion" },
+    { key: "Skipped vs Spared", kw: "skip skipped spared 省去 人工检查 漏判", slide: 1, zh: "实际跳过检查=(TN+FN)/N（含漏判）；纯正确省去=TN/N", en: "Skipped=(TN+FN)/N (includes FN); Spared=TN/N", src: "2×2 Confusion" },
+    { key: "AURC", kw: "aurc risk coverage 选择性预测 放行风险 曲线面积", slide: 2, zh: "按最稳优先放行的平均累积出错率（越低越好）", en: "Area Under Risk-Coverage curve (lower is better)", src: "Risk-Coverage" },
+    { key: "Coverage c₀ (c_k)", kw: "coverage c0 ck max rejects 零漏放 覆盖率", slide: 2, zh: "在允许 ≤k 个漏雷前提下最多能自动放行多少比例", en: "Max auto-released fraction with <=k missed rejects", src: "Prefix Coverage" },
+    { key: "Grouped Stratified CV", kw: "cv kfold grouped stratified 分组 交叉验证 泄漏 oof", slide: 3, sub: "cv", zh: "同一受试者锁进同一折 + 按中心×阳性分层切折", en: "Keep all scans of a subject in one fold; stratify by site x y", src: "StratifiedGroupKFold" },
+    { key: "Nested CV (Inner t)", kw: "nested inner threshold 嵌套 阈值 防泄漏", slide: 3, sub: "cv", zh: "只在训练折内再切 5 折定阈值，绝不偷看外层测试折", en: "Pick threshold t via inner 5-fold OOF inside training only", src: "Nested CV" },
+    { key: "LOCO (Leave-One-Center-Out)", kw: "loco leave one center out 留一中心 跨中心 医院 泛化 偏移", slide: 3, sub: "loco", zh: "留一中心：3 中心训练、整院留出测试；常出现 AUC 稳但阈值漂", en: "Train on K-1 sites, test unseen site; ranking vs cutoff shift", src: "Cross-Site Split" },
+    { key: "Brier & Fold Null", kw: "brier null score 均方误差 校准 基准", slide: 4, zh: "mean((p−y)²)，必须明显低于只猜训练均值的 Fold Null", en: "mean((p-y)^2); must beat constant-base-rate Fold Null", src: "mean((p−y)²)" },
+    { key: "ECE (10-bin)", kw: "ece expected calibration error 期望校准误差 分箱", slide: 4, zh: "把概率分 10 桶，加权平均 |预测均值 − 真实阳性率|", en: "Weighted 10-bin average of |mean pred - observed rate|", src: "10-Bin ECE" },
+    { key: "Calib Slope / Intercept", kw: "calibration slope intercept 斜率 截距 过度自信", slide: 4, zh: "斜率<1 过度自信，>1 保守；截距<0 整体高估风险", en: "Slope<1 overconfident; Intercept<0 systematic overestimate", src: "Logistic Calib" },
+    { key: "Cluster Bootstrap 95% CI", kw: "bootstrap ci 整群 重抽样 置信区间 受试者", slide: 5, sub: "boot", zh: "按受试者整人有放回重抽 2000 次，取 2.5%–97.5% 分位", en: "Resample whole subjects with replacement; 2.5-97.5% percentiles", src: "Cluster Resample" },
+    { key: "Non-Inferiority (−0.05)", kw: "non inferiority 非劣效 界值 h1 简模 对比", slide: 5, sub: "boot", zh: "差值 95% CI 下限 ≥ −0.05 即证简化模型不劣于基准", en: "Paired delta CI lower bound >= -0.05 proves non-inferiority", src: "NI Margin −0.05" },
+    { key: "Permutation Test", kw: "permutation 置换检验 洗牌 零分布 p值", slide: 5, sub: "perm", zh: "保持受试者结构打乱标签 10000 次，p=(hits+1)/(N+1)", en: "Shuffle labels preserving clusters; p = (hits+1)/(N+1)", src: "Label Shuffle" },
+    { key: "Holm-Bonferroni", kw: "holm bonferroni 多重比较 校正 假阳性", slide: 5, sub: "perm", zh: "p 从小到大依次乘 (m−r+1) 取累积最大，严防多测撞大运", en: "Step-down p_(r)*(m-r+1) cummax to control family-wise error", src: "FWER Step-Down" },
+    { key: "Exact McNemar / ICC", kw: "mcnemar icc 重复扫描 配对 一致性 聚集", slide: 5, sub: "agree", zh: "McNemar 只看 0→1 vs 1→0 净漂移；ICC(1,1) 量人内聚集", en: "McNemar tests net directional drift; ICC(1,1) measures clustering", src: "Paired / ANOVA" },
+    { key: "Gwet's AC1 vs κ", kw: "gwet ac1 kappa cohen 阅片员 一致性 悖论 不平衡", slide: 5, sub: "agree", zh: "类别极不平衡时 Cohen κ 会离奇暴跌，AC1 保持稳健", en: "Stays robust under extreme prevalence skew where Cohen kappa collapses", src: "Inter-Rater AC1" },
+  ];
+
+  // ===================== APP STATE =====================
+  let lang = "en";
+  let currentSlide = 0;
+  const totalSlides = 6;
+  let activePipeNode = "split";
+
+  // Slide 1 state
+  let s1Preset = "normal";
+  let s1Data = { scores: [], labels: [] };
+  let s1Thresh = 0.45;
+  let s1Hl = "sens";
+  let s1AnimId = null;
+  let s1Dragging = false;
+
+  // Slide 2 state
+  let s2Preset = "clean";
+  let s2Items = [];
+  let s2CovK = 12;
+  let s2Duels = { wins: 0, ties: 0, total: 0, lastPos: null, lastNeg: null };
+  let s2AnimId = null;
+
+  // Slide 3 state
+  let s3Mode = "cv";
+  let s3MuteGroup = false;
+  let s3MuteNested = false;
+  let s3LocoSite = 0;
+  let s3Shift = -0.22;
+  let s3LocoTimer = null;
+
+  // Slide 4 state
+  let s4Temp = 1.0;
+  let s4Bias = 0.0;
+  let s4BaseLogits = [];
+  let s4Labels = [];
+  let s4Dragging = false;
+
+  // Slide 5 state
+  let s5Tab = "boot";
+  let s5NiPreset = "pass";
+  let s5BootSamples = [];
+  let s5BootAnimId = null;
+  let s5PermPreset = "nullfp";
+  let s5PermNull = [];
+  let s5PermAnimId = null;
+  let s5McUp = 5, s5McDn = 4;
+  let s5AcPrev = 6;
+
+  // ===================== NAVIGATION & THEME / LANG =====================
+  function showSlide(idx) {
+    currentSlide = clamp(idx, 0, totalSlides - 1);
+    document.querySelectorAll(".slide").forEach((el, i) => el.classList.toggle("current", i === currentSlide));
+    document.querySelectorAll(".topbar .pill").forEach((el, i) => el.classList.toggle("active", i === currentSlide));
+    stopAllAnimations();
+    renderAll();
+  }
+
+  function stopAllAnimations() {
+    if (s1AnimId) { cancelAnimationFrame(s1AnimId); s1AnimId = null; updatePlayBtn(); }
+    if (s2AnimId) { clearInterval(s2AnimId); s2AnimId = null; }
+    if (s3LocoTimer) { clearInterval(s3LocoTimer); s3LocoTimer = null; }
+    if (s5BootAnimId) { cancelAnimationFrame(s5BootAnimId); s5BootAnimId = null; }
+    if (s5PermAnimId) { cancelAnimationFrame(s5PermAnimId); s5PermAnimId = null; }
+  }
+
+  function updatePlayBtn() {
+    const b = document.getElementById("s1BtnPlay");
+    b.textContent = s1AnimId ? I18N[lang].btnStop : I18N[lang].btnPlay;
+    b.classList.toggle("active", !!s1AnimId);
+  }
+
+  function applyLang() {
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+    const dict = I18N[lang];
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const k = el.getAttribute("data-i18n");
+      if (dict[k] !== undefined) {
+        if (dict[k].indexOf("<") >= 0) el.innerHTML = dict[k];
+        else el.textContent = dict[k];
+      }
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      const k = el.getAttribute("data-i18n-placeholder");
+      if (dict[k]) el.setAttribute("placeholder", dict[k]);
+    });
+    // SVG labels
+    ["svgN1a","svgN1b","svgN1c","svgN2a","svgN2b","svgN2c","svgN3a","svgN3b","svgN3c",
+     "svgN4a","svgN4b","svgN4c","svgN5a","svgN5b","svgN5c","svgN6a","svgN6b","svgN6c"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && dict[id]) el.textContent = dict[id];
+    });
+    document.getElementById("btnLang").textContent = lang === "zh" ? "EN" : "中文";
+    document.getElementById("btnView").textContent = document.body.classList.contains("deck-mode") ? dict.btnScroll : dict.btnDeck;
+    document.getElementById("btnTheme").textContent = document.body.classList.contains("light") ? dict.btnDark : dict.btnLight;
+    updatePlayBtn();
+    renderAll();
+  }
+
+  // ===================== SLIDE 0: PIPELINE & SEARCH =====================
+  function renderPipeInspector() {
+    const node = PIPE_NODES[activePipeNode];
+    const d = node[lang];
+    document.getElementById("inspTitle").textContent = d.title;
+    document.getElementById("inspRole").textContent = d.role;
+    document.getElementById("inspPlain").textContent = d.plain;
+    document.getElementById("inspCode").textContent = d.code;
+    document.getElementById("inspTrap").innerHTML = d.trap;
+    document.querySelectorAll("#pipeSvg .node-g").forEach((g) => {
+      g.classList.toggle("selected", g.getAttribute("data-node") === activePipeNode);
+    });
+  }
+
+  function renderTerms() {
+    const q = (document.getElementById("termSearch").value || "").trim().toLowerCase();
+    const grid = document.getElementById("termGrid");
+    const matches = TERMS.filter((t) => {
+      if (!q) return true;
+      return (t.key + " " + t.kw + " " + t.zh + " " + t.en + " " + t.src).toLowerCase().indexOf(q) >= 0;
+    });
+    document.getElementById("termCount").textContent = lang === "zh" ? `${matches.length} / ${TERMS.length} 词条` : `${matches.length} / ${TERMS.length} terms`;
+    grid.innerHTML = "";
+    matches.forEach((t) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "term-chip";
+      btn.innerHTML = `<span class="t-name">${t.key}</span><span class="t-sub">${t[lang]}</span><span class="t-src">${t.src}</span>`;
+      btn.addEventListener("click", () => {
+        if (t.slide === 3 && t.sub) setS3Mode(t.sub);
+        if (t.slide === 5 && t.sub) setS5Tab(t.sub);
+        showSlide(t.slide);
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  // ===================== SLIDE 1: CONFUSION MATRIX & ROC =====================
+  function buildS1Data(preset) {
+    s1Preset = preset;
+    const rng = mulberry32(preset === "normal" ? 202601 : preset === "hard" ? 202658 : 202603);
+    const n = 80;
+    const nPos = preset === "rare" ? 8 : 32;
+    const nNeg = n - nPos;
+    const muPos = preset === "hard" ? 0.59 : 0.68;
+    const muNeg = preset === "hard" ? 0.41 : 0.33;
+    const sd = preset === "hard" ? 0.19 : 0.16;
+    const scores = [], labels = [];
+    for (let i = 0; i < nPos; i++) {
+      scores.push(clamp(muPos + sd * randn(rng), 0.04, 0.96));
+      labels.push(1);
+    }
+    for (let i = 0; i < nNeg; i++) {
+      scores.push(clamp(muNeg + sd * randn(rng), 0.04, 0.96));
+      labels.push(0);
+    }
+    s1Data = { scores, labels };
+    s1Thresh = Math.floor(findTargetThreshold(scores, labels, 0.90) * 100) / 100;
+    document.getElementById("s1ThreshSlider").value = s1Thresh;
+    document.querySelectorAll("[data-s1-preset]").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-s1-preset") === preset);
+    });
+  }
+
+  function renderSlide1() {
+    const { scores, labels } = s1Data;
+    const cm = calcConfusion(scores, labels, s1Thresh);
+    const auroc = calcAuroc(scores, labels);
+    const pct = (v) => (isFinite(v) ? (v * 100).toFixed(1) + "%" : "—");
+
+    document.getElementById("s1ThreshVal").textContent = s1Thresh.toFixed(2);
+    document.getElementById("s1ThreshSlider").value = s1Thresh;
+    document.getElementById("s1AucBadge").textContent = `AUROC = ${auroc.toFixed(3)}`;
+    document.getElementById("s1NBadge").textContent = `N = ${cm.n} (${cm.tp + cm.fn} Pos / ${cm.tn + cm.fp} Neg)`;
+    document.getElementById("valTP").textContent = cm.tp;
+    document.getElementById("valFN").textContent = cm.fn;
+    document.getElementById("valFP").textContent = cm.fp;
+    document.getElementById("valTN").textContent = cm.tn;
+
+    document.getElementById("mSensVal").textContent = pct(cm.sens);
+    document.getElementById("mSpecVal").textContent = pct(cm.spec);
+    document.getElementById("mPpvVal").textContent = pct(cm.ppv);
+    document.getElementById("mNpvVal").textContent = pct(cm.npv);
+    document.getElementById("mSkipVal").textContent = pct(cm.skipped);
+    document.getElementById("mMissVal").textContent = pct(cm.missedAll);
+
+    // Highlight numerator & denominator cells
+    const map = {
+      sens: { num: ["TP"], den: ["TP", "FN"] },
+      spec: { num: ["TN"], den: ["TN", "FP"] },
+      ppv:  { num: ["TP"], den: ["TP", "FP"] },
+      npv:  { num: ["TN"], den: ["TN", "FN"] },
+      skip: { num: ["TN", "FN"], den: ["TP", "FN", "FP", "TN"] },
+      miss: { num: ["FN"], den: ["TP", "FN", "FP", "TN"] },
+    };
+    const hl = map[s1Hl] || map.sens;
+    ["TP", "FN", "FP", "TN"].forEach((k) => {
+      const el = document.getElementById("cell" + k);
+      el.classList.remove("hl-num", "hl-den", "hl-both");
+      const inN = hl.num.includes(k), inD = hl.den.includes(k);
+      if (inN && inD) el.classList.add("hl-both");
+      else if (inN) el.classList.add("hl-num");
+      else if (inD) el.classList.add("hl-den");
+    });
+
+    const explainZh = {
+      sens: `<strong>Sensitivity 灵敏度 (${pct(cm.sens)})：</strong>所有真正需要干预的 ${cm.tp + cm.fn} 例里，抓到了 ${cm.tp} 例，漏了 ${cm.fn} 例。分诊筛查最怕漏雷，所以常先锁 Sens ≥ 90%。`,
+      spec: `<strong>Specificity 特异度 (${pct(cm.spec)})：</strong>所有原本正常的 ${cm.tn + cm.fp} 例里，正确放行了 ${cm.tn} 例，虚警了 ${cm.fp} 例。提高 Sens 通常要牺牲 Spec。`,
+      ppv:  `<strong>PPV 阳性预测值 (${pct(cm.ppv)})：</strong>模型亮红灯的 ${cm.tp + cm.fp} 例里，真阳性的占 ${cm.tp} 例。注意：低患病率时大量正常人产生 FP，会把 PPV 拉得很低！`,
+      npv:  `<strong>NPV 阴性预测值 (${pct(cm.npv)})：</strong>模型放行免检的 ${cm.tn + cm.fn} 例里，确实安全的占 ${cm.tn} 例——直接决定你敢不敢信任自动放行。`,
+      skip: `<strong>Skipped 跳过人工率 (${pct(cm.skipped)})：</strong>真正不再人工复核的是<strong>全部</strong>得分 &lt; t 的 ${cm.tn + cm.fn} 例（TN + FN），其中包含 ${cm.fn} 例漏判。`,
+      miss: `<strong>Missed-All 全队列漏判率 (${pct(cm.missedAll)})：</strong>全队列 ${cm.n} 例里最终漏掉的阳性比例（${cm.fn}/${cm.n}），直观看上线后的绝对漏错代价。`,
+    };
+    const explainEn = {
+      sens: `<strong>Sensitivity (${pct(cm.sens)}):</strong> Out of ${cm.tp + cm.fn} true positives, ${cm.tp} are caught and ${cm.fn} missed. Triage locks Sens >= 90% first to cap missed risk.`,
+      spec: `<strong>Specificity (${pct(cm.spec)}):</strong> Out of ${cm.tn + cm.fp} true negatives, ${cm.tn} are rightly skipped and ${cm.fp} false-alarmed. Raising Sens lowers Spec.`,
+      ppv:  `<strong>PPV / Precision (${pct(cm.ppv)}):</strong> Among ${cm.tp + cm.fp} flagged scans, ${cm.tp} are truly positive. Under low prevalence, extra FPs from many negatives crush PPV!`,
+      npv:  `<strong>NPV (${pct(cm.npv)}):</strong> Among ${cm.tn + cm.fn} auto-released scans, ${cm.tn} are truly safe — this tells you how trustworthy a green-light skip is.`,
+      skip: `<strong>Skipped Rate (${pct(cm.skipped)}):</strong> In real workflow, ALL ${cm.tn + cm.fn} scans below t (TN + FN) skip manual review — including ${cm.fn} misses.`,
+      miss: `<strong>Missed-All Rate (${pct(cm.missedAll)}):</strong> Absolute fraction of the whole ${cm.n}-case cohort missed (${cm.fn}/${cm.n}).`,
+    };
+    document.getElementById("s1ExplainBox").innerHTML = lang === "zh" ? explainZh[s1Hl] : explainEn[s1Hl];
+
+    drawS1Dist(scores, labels, s1Thresh);
+    drawS1Roc(scores, labels, s1Thresh, auroc);
+  }
+
+  function drawS1Dist(scores, labels, t) {
+    const cv = document.getElementById("s1DistCanvas");
+    const ctx = cv.getContext("2d");
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    const pad = { l: 44, r: 22, t: 24, b: 32 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const xOf = (s) => pad.l + s * pw;
+
+    // Shaded left (Released) / right (Flagged)
+    const tx = xOf(t);
+    ctx.fillStyle = "rgba(56, 189, 248, 0.07)";
+    ctx.fillRect(pad.l, pad.t, tx - pad.l, ph);
+    ctx.fillStyle = "rgba(244, 63, 94, 0.07)";
+    ctx.fillRect(tx, pad.t, pad.l + pw - tx, ph);
+
+    // Axis ticks
+    ctx.strokeStyle = "rgba(148,163,184,0.25)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad.l, pad.t + ph);
+    ctx.lineTo(pad.l + pw, pad.t + ph);
+    ctx.stroke();
+    ctx.fillStyle = "#8ea1c2";
+    ctx.font = "11px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    for (let v = 0; v <= 10; v += 2) {
+      const xx = xOf(v / 10);
+      ctx.fillText((v / 10).toFixed(1), xx, H - 10);
+    }
+
+    // Smooth kernel densities for neg (y=0) & pos (y=1)
+    function drawKde(cls, stroke, fill) {
+      const pts = scores.filter((_, i) => labels[i] === cls);
+      const bw = 0.065;
+      const ys = [];
+      let maxY = 0.001;
+      for (let k = 0; k <= 100; k++) {
+        const x = k / 100;
+        let d = 0;
+        for (let i = 0; i < pts.length; i++) {
+          const z = (x - pts[i]) / bw;
+          d += Math.exp(-0.5 * z * z);
+        }
+        d /= (pts.length * bw + 1e-6);
+        ys.push(d);
+        if (d > maxY) maxY = d;
+      }
+      ctx.beginPath();
+      ctx.moveTo(xOf(0), pad.t + ph);
+      for (let k = 0; k <= 100; k++) {
+        ctx.lineTo(xOf(k / 100), pad.t + ph - (ys[k] / maxY) * (ph * 0.56));
+      }
+      ctx.lineTo(xOf(1), pad.t + ph);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    drawKde(0, "#38bdf8", "rgba(56,189,248,0.14)");
+    drawKde(1, "#f43f5e", "rgba(244,63,94,0.14)");
+
+    // Individual dots colored by TP/FN/FP/TN
+    for (let i = 0; i < scores.length; i++) {
+      const s = scores[i], y = labels[i], pred = s >= t ? 1 : 0;
+      const row = y === 1 ? pad.t + 26 + (i % 4) * 14 : pad.t + ph - 16 - (i % 4) * 14;
+      const col = y === 1 ? (pred ? "#34d399" : "#f43f5e") : (pred ? "#f59e0b" : "#38bdf8");
+      ctx.beginPath();
+      ctx.arc(xOf(s), row, 4.3, 0, Math.PI * 2);
+      ctx.fillStyle = col;
+      ctx.fill();
+      ctx.strokeStyle = "#070c17";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // Labels for top/bottom lanes
+    ctx.textAlign = "left";
+    ctx.font = "bold 11px sans-serif";
+    ctx.fillStyle = "#fca5a5";
+    ctx.fillText(lang === "zh" ? "y=1 真阳性（绿=TP抓对 / 红=FN漏判）" : "y=1 True Pos (Green=TP / Red=FN miss)", pad.l + 6, pad.t + 13);
+    ctx.fillStyle = "#7dd3fc";
+    ctx.fillText(lang === "zh" ? "y=0 真阴性（蓝=TN放行 / 黄=FP误报）" : "y=0 True Neg (Blue=TN / Amber=FP alarm)", pad.l + 6, pad.t + ph - 66);
+
+    // Draggable threshold line
+    ctx.strokeStyle = "#f43f5e";
+    ctx.lineWidth = 2.6;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(tx, pad.t - 6);
+    ctx.lineTo(tx, pad.t + ph);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Handle pill
+    ctx.fillStyle = "#f43f5e";
+    ctx.beginPath();
+    ctx.roundRect(tx - 32, 3, 64, 18, 9);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 11px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("t=" + t.toFixed(2), tx, 15);
+  }
+
+  function drawS1Roc(scores, labels, t, auroc) {
+    const cv = document.getElementById("s1RocCanvas");
+    const ctx = cv.getContext("2d");
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    const pad = { l: 50, r: 220, t: 18, b: 30 };
+    const size = Math.min(W - pad.l - pad.r, H - pad.t - pad.b);
+    const ox = pad.l, oy = pad.t;
+    const xOf = (fpr) => ox + fpr * size;
+    const yOf = (tpr) => oy + (1 - tpr) * size;
+
+    // Grid & diagonal
+    ctx.strokeStyle = "rgba(148,163,184,0.22)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(ox, oy, size, size);
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(xOf(0), yOf(0)); ctx.lineTo(xOf(1), yOf(1)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // ROC points
+    const ts = [1.01, ...Array.from(new Set(scores)).sort((a, b) => b - a), -0.01];
+    const pts = ts.map((th) => {
+      const c = calcConfusion(scores, labels, th);
+      return { fpr: 1 - c.spec, tpr: c.sens };
+    });
+
+    // Shaded AUROC area
+    ctx.beginPath();
+    ctx.moveTo(xOf(0), yOf(0));
+    pts.forEach((p) => ctx.lineTo(xOf(p.fpr), yOf(p.tpr)));
+    ctx.lineTo(xOf(1), yOf(0));
+    ctx.closePath();
+    ctx.fillStyle = "rgba(56, 189, 248, 0.18)";
+    ctx.fill();
+
+    // Curve
+    ctx.beginPath();
+    pts.forEach((p, i) => { if (i === 0) ctx.moveTo(xOf(p.fpr), yOf(p.tpr)); else ctx.lineTo(xOf(p.fpr), yOf(p.tpr)); });
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    // Operating point at current t
+    const cur = calcConfusion(scores, labels, t);
+    const cx = xOf(1 - cur.spec), cy = yOf(cur.sens);
+    ctx.beginPath(); ctx.arc(cx, cy, 6.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#f43f5e"; ctx.fill();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke();
+
+    // Axis labels
+    ctx.fillStyle = "#8ea1c2";
+    ctx.font = "11px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("FPR = 1 - Spec", ox + size / 2, H - 7);
+    ctx.save();
+    ctx.translate(14, oy + size / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText("TPR = Sens", 0, 0);
+    ctx.restore();
+
+    // Side callout explaining threshold invariance
+    const rx = ox + size + 24;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 14px ui-monospace, monospace";
+    ctx.fillText(`AUROC = ${auroc.toFixed(3)}`, rx, oy + 28);
+    ctx.fillStyle = "#f43f5e";
+    ctx.font = "bold 12px ui-monospace, monospace";
+    ctx.fillText(`● t = ${t.toFixed(2)}`, rx, oy + 54);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "11.5px sans-serif";
+    ctx.fillText(`TPR (Sens): ${(cur.sens * 100).toFixed(1)}%`, rx, oy + 76);
+    ctx.fillText(`FPR (1-Spec): ${((1 - cur.spec) * 100).toFixed(1)}%`, rx, oy + 96);
+    ctx.fillStyle = "#34d399";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.fillText(lang === "zh" ? "← 拖动红线：只有红点沿线跑，" : "<- Drag t: only the red dot moves,", rx, oy + 124);
+    ctx.fillText(lang === "zh" ? "   蓝色阴影面积 AUROC 绝对不变！" : "   blue area AUROC never changes!", rx, oy + 142);
+  }
+
+  // ===================== SLIDE 2: AUROC vs AURC =====================
+  function buildS2Data(preset) {
+    s2Preset = preset;
+    s2Duels = { wins: 0, ties: 0, total: 0, lastPos: null, lastNeg: null };
+    const scores = [
+      0.04,0.07,0.10,0.13,0.16,0.19,0.23,0.27,0.31,0.35,0.39,0.44,
+      0.49,0.53,0.58,0.62,0.67,0.72,0.76,0.81,0.85,0.89,0.93,0.97
+    ];
+    let ys;
+    if (preset === "clean") {
+      ys = [0,0,0,0,0,0,0,0,0,0,0,0, 1,0,0,1,0,1,1,1,1,1,1,1];
+    } else if (preset === "frontmine") {
+      ys = [0,1,0,0,0,0,0,0,0,0,0,0, 0,0,0,1,0,1,1,1,1,1,1,1];
+    } else {
+      // Ties preset: cluster of identical scores at 0.30 with mixed labels
+      for (let i = 4; i <= 9; i++) scores[i] = 0.30;
+      ys = [0,0,0,0, 0,0,1,0,1,0, 0,0, 0,0,1,1,0,1,1,1,1,1,1,1];
+    }
+    s2Items = scores.map((s, idx) => ({ id: idx + 1, score: s, y: ys[idx] }));
+    document.querySelectorAll("[data-s2-preset]").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-s2-preset") === preset);
+    });
+  }
+
+  function runOneDuel() {
+    const pos = s2Items.filter((x) => x.y === 1);
+    const neg = s2Items.filter((x) => x.y === 0);
+    if (!pos.length || !neg.length) return;
+    const p = pos[Math.floor(Math.random() * pos.length)];
+    const n = neg[Math.floor(Math.random() * neg.length)];
+    s2Duels.total++;
+    if (p.score > n.score) s2Duels.wins++;
+    else if (p.score === n.score) s2Duels.ties++;
+    s2Duels.lastPos = p;
+    s2Duels.lastNeg = n;
+  }
+
+  function renderSlide2() {
+    const res = calcAurc(s2Items);
+    const auroc = calcAuroc(s2Items.map((x) => x.score), s2Items.map((x) => x.y));
+    const k = clamp(s2CovK, 1, res.sorted.length);
+    const riskAtK = res.risks[k - 1];
+    const missAtK = res.sorted.slice(0, k).reduce((s, x) => s + x.y, 0);
+
+    document.getElementById("s2CovVal").textContent = `${k} / ${res.sorted.length} (${Math.round(k / res.sorted.length * 100)}%)`;
+    document.getElementById("s2BeltRisk").textContent = lang === "zh"
+      ? `前 ${k} 例放行出错：${missAtK} 例（风险 ${(riskAtK * 100).toFixed(1)}%）`
+      : `First ${k} released: ${missAtK} misses (Risk ${(riskAtK * 100).toFixed(1)}%)`;
+    document.getElementById("s2AurocBadge").textContent = `AUROC = ${isFinite(auroc) ? auroc.toFixed(3) : "NaN"}`;
+    document.getElementById("s2AurcBadge").textContent = `AURC = ${res.aurc.toFixed(3)} · c₀ = ${(res.c0Frac * 100).toFixed(0)}% (${res.c0Count}/${res.sorted.length})`;
+
+    // Conveyor belt
+    const belt = document.getElementById("s2Belt");
+    belt.innerHTML = "";
+    res.sorted.forEach((item, idx) => {
+      const div = document.createElement("div");
+      div.className = `b-item ${item.y ? "pos" : "neg"} ${idx < k ? "released" : ""}`;
+      div.innerHTML = `<div class="bi-dot"></div><div class="bi-sc">${item.score.toFixed(2)}</div><div class="bi-tag">#${idx + 1} ${item.y ? "Pos" : "Neg"}</div>`;
+      div.addEventListener("click", () => {
+        item.y = 1 - item.y;
+        s2Duels = { wins: 0, ties: 0, total: 0, lastPos: null, lastNeg: null };
+        renderSlide2();
+      });
+      belt.appendChild(div);
+    });
+
+    // Draw Duel Canvas
+    const dcv = document.getElementById("s2DuelCanvas");
+    const dctx = dcv.getContext("2d");
+    const DW = dcv.width, DH = dcv.height;
+    dctx.clearRect(0, 0, DW, DH);
+    const pad = { l: 42, r: 20, t: 24, b: 30 };
+    const pw = DW - pad.l - pad.r;
+    const xOf = (s) => pad.l + s * pw;
+
+    // Two lanes
+    dctx.strokeStyle = "rgba(148,163,184,0.22)";
+    dctx.beginPath(); dctx.moveTo(pad.l, 68); dctx.lineTo(DW - pad.r, 68); dctx.stroke();
+    dctx.beginPath(); dctx.moveTo(pad.l, 128); dctx.lineTo(DW - pad.r, 128); dctx.stroke();
+
+    dctx.font = "bold 11px sans-serif";
+    dctx.textAlign = "left";
+    dctx.fillStyle = "#fda4af"; dctx.fillText(lang === "zh" ? "真阳性 (y=1)" : "Pos (y=1)", 8, 52);
+    dctx.fillStyle = "#6ee7b7"; dctx.fillText(lang === "zh" ? "真阴性 (y=0)" : "Neg (y=0)", 8, 114);
+
+    s2Items.forEach((it, idx) => {
+      const y = it.y === 1 ? 68 + ((idx % 3) - 1) * 9 : 128 + ((idx % 3) - 1) * 9;
+      const isHi = (s2Duels.lastPos && s2Duels.lastPos.id === it.id) || (s2Duels.lastNeg && s2Duels.lastNeg.id === it.id);
+      dctx.beginPath();
+      dctx.arc(xOf(it.score), y, isHi ? 7.5 : 4.5, 0, Math.PI * 2);
+      dctx.fillStyle = it.y === 1 ? "#f43f5e" : "#34d399";
+      dctx.fill();
+      if (isHi) { dctx.strokeStyle = "#ffffff"; dctx.lineWidth = 2.2; dctx.stroke(); }
+    });
+
+    if (s2Duels.lastPos && s2Duels.lastNeg) {
+      const px = xOf(s2Duels.lastPos.score), nx = xOf(s2Duels.lastNeg.score);
+      const win = s2Duels.lastPos.score > s2Duels.lastNeg.score;
+      const tie = s2Duels.lastPos.score === s2Duels.lastNeg.score;
+      dctx.strokeStyle = win ? "#34d399" : tie ? "#f59e0b" : "#f43f5e";
+      dctx.lineWidth = 2.2;
+      dctx.beginPath(); dctx.moveTo(px, 68); dctx.lineTo(nx, 128); dctx.stroke();
+      const emp = (s2Duels.wins + 0.5 * s2Duels.ties) / s2Duels.total;
+      dctx.fillStyle = "#e8eef8";
+      dctx.font = "bold 12px ui-monospace, monospace";
+      dctx.textAlign = "center";
+      dctx.fillText(
+        `Pos(${s2Duels.lastPos.score.toFixed(2)}) vs Neg(${s2Duels.lastNeg.score.toFixed(2)}) -> ${win ? "WIN (+1)" : tie ? "TIE (+0.5)" : "LOSS (0)"}  |  Empirical(${s2Duels.total}): ${emp.toFixed(3)} vs Exact: ${auroc.toFixed(3)}`,
+        DW / 2, DH - 14
+      );
+    } else {
+      dctx.fillStyle = "#8ea1c2";
+      dctx.font = "12px sans-serif";
+      dctx.textAlign = "center";
+      dctx.fillText(lang === "zh" ? "点上方「抽一对」或「连抽 200 对」，亲眼看胜率收敛到精确 AUROC！" : "Click 'Draw 1 Pair' or 'Play 200 Duels' to watch empirical win rate converge to exact AUROC!", DW / 2, DH - 16);
+    }
+
+    // Draw AURC Canvas
+    const acv = document.getElementById("s2AurcCanvas");
+    const actx = acv.getContext("2d");
+    const AW = acv.width, AH = acv.height;
+    actx.clearRect(0, 0, AW, AH);
+    const ap = { l: 48, r: 22, t: 20, b: 34 };
+    const apw = AW - ap.l - ap.r, aph = AH - ap.t - ap.b;
+    const ax = (cov) => ap.l + cov * apw;
+    const ay = (rk) => ap.t + (1 - Math.min(rk, 1)) * aph;
+
+    actx.strokeStyle = "rgba(148,163,184,0.22)";
+    actx.strokeRect(ap.l, ap.t, apw, aph);
+    // Shaded AURC area
+    actx.beginPath();
+    actx.moveTo(ax(1 / res.sorted.length), ay(0));
+    res.risks.forEach((rk, i) => actx.lineTo(ax((i + 1) / res.sorted.length), ay(rk)));
+    actx.lineTo(ax(1), ay(0));
+    actx.closePath();
+    actx.fillStyle = "rgba(244, 63, 94, 0.22)";
+    actx.fill();
+
+    // Curve
+    actx.beginPath();
+    res.risks.forEach((rk, i) => {
+      const xx = ax((i + 1) / res.sorted.length), yy = ay(rk);
+      if (i === 0) actx.moveTo(xx, yy); else actx.lineTo(xx, yy);
+    });
+    actx.strokeStyle = "#f43f5e";
+    actx.lineWidth = 2.5;
+    actx.stroke();
+
+    // c0 green bar along y=0
+    if (res.c0Count > 0) {
+      actx.strokeStyle = "#34d399";
+      actx.lineWidth = 5;
+      actx.beginPath();
+      actx.moveTo(ax(0), ay(0));
+      actx.lineTo(ax(res.c0Frac), ay(0));
+      actx.stroke();
+      actx.fillStyle = "#34d399";
+      actx.font = "bold 11px ui-monospace, monospace";
+      actx.textAlign = "left";
+      actx.fillText(`c0=${(res.c0Frac * 100).toFixed(0)}%`, ax(res.c0Frac) + 5, ay(0) - 8);
+    }
+
+    // Current k marker
+    const kx = ax(k / res.sorted.length), ky = ay(riskAtK);
+    actx.strokeStyle = "#38bdf8";
+    actx.setLineDash([4, 4]);
+    actx.lineWidth = 1.6;
+    actx.beginPath(); actx.moveTo(kx, ap.t); actx.lineTo(kx, ap.t + aph); actx.stroke();
+    actx.setLineDash([]);
+    actx.beginPath(); actx.arc(kx, ky, 5.5, 0, Math.PI * 2);
+    actx.fillStyle = "#38bdf8"; actx.fill();
+
+    actx.fillStyle = "#8ea1c2";
+    actx.font = "11px ui-monospace, monospace";
+    actx.textAlign = "center";
+    actx.fillText("Coverage (k / N)", ap.l + apw / 2, AH - 8);
+    actx.save();
+    actx.translate(14, ap.t + aph / 2);
+    actx.rotate(-Math.PI / 2);
+    actx.fillText("Selective Risk", 0, 0);
+    actx.restore();
+
+    document.getElementById("s2DuelNote").innerHTML = lang === "zh"
+      ? `<strong>AUROC = ${isFinite(auroc) ? auroc.toFixed(3) : "—"}：</strong>每个位置权重相等，头部多 1 颗暗雷只影响极少配对，AUROC 往往只降一点点。`
+      : `<strong>AUROC = ${isFinite(auroc) ? auroc.toFixed(3) : "—"}:</strong> Every pair counts equally, so one early false-low mine barely dents AUROC.`;
+    document.getElementById("s2AurcNote").innerHTML = lang === "zh"
+      ? `<strong>AURC = ${res.aurc.toFixed(3)}，c₀ = ${(res.c0Frac * 100).toFixed(0)}%：</strong>排最前的低分案例权重极大（1/1, 1/2, 1/3…），头部一颗雷直接把零雷覆盖率 c₀ 归零、AURC 翻倍！`
+      : `<strong>AURC = ${res.aurc.toFixed(3)}, c0 = ${(res.c0Frac * 100).toFixed(0)}%:</strong> Early positions carry huge 1/k weight — one early mine collapses c0 and doubles AURC!`;
+  }
+
+  // ===================== SLIDE 3: GROUPED CV & LOCO =====================
+  function setS3Mode(mode) {
+    s3Mode = mode;
+    document.getElementById("s3ModeCv").classList.toggle("active", mode === "cv");
+    document.getElementById("s3ModeLoco").classList.toggle("active", mode === "loco");
+    document.getElementById("s3CvControls").style.display = mode === "cv" ? "flex" : "none";
+    document.getElementById("s3LocoControls").style.display = mode === "loco" ? "flex" : "none";
+    document.getElementById("s3PaneCv").style.display = mode === "cv" ? "grid" : "none";
+    document.getElementById("s3PaneLoco").style.display = mode === "loco" ? "grid" : "none";
+    renderSlide3();
+  }
+
+  function renderSlide3() {
+    renderS3Cv();
+    renderS3Loco();
+  }
+
+  function renderS3Cv() {
+    document.getElementById("s3MuteGroup").classList.toggle("active", s3MuteGroup);
+    document.getElementById("s3MuteNested").classList.toggle("active", s3MuteNested);
+
+    const cv = document.getElementById("s3CvCanvas");
+    const ctx = cv.getContext("2d");
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const cols = 4, rows = 3;
+    const cw = (W - 40) / cols, ch = (H - 56) / rows;
+    let leakCount = 0;
+
+    for (let s = 0; s < 12; s++) {
+      const c = s % cols, r = Math.floor(s / cols);
+      const bx = 20 + c * cw + 8, by = 38 + r * ch + 6;
+      const bw = cw - 16, bh = ch - 14;
+      // Clean grouped split: subjects 9,10,11 in Test fold; leaked split splits subjects 1,4,7,10 across Train/Test!
+      const isTestA = s3MuteGroup ? (s % 3 === 1) : (s >= 9);
+      const isTestB = s3MuteGroup ? (s >= 8) : (s >= 9);
+      const leaked = isTestA !== isTestB;
+      if (leaked) leakCount++;
+
+      // Subject card
+      ctx.fillStyle = leaked ? "rgba(244, 63, 94, 0.16)" : "rgba(23, 34, 59, 0.9)";
+      ctx.strokeStyle = leaked ? "#f43f5e" : "#334155";
+      ctx.lineWidth = leaked ? 2.2 : 1.2;
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 10); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = leaked ? "#fda4af" : "#8ea1c2";
+      ctx.font = "bold 11px ui-monospace, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(`Subj #${String(s + 1).padStart(2, "0")} · C${(s % 4) + 1}`, bx + 10, by + 18);
+
+      // Two scans of same subject
+      const x1 = bx + bw * 0.30, x2 = bx + bw * 0.70, sy = by + bh * 0.62;
+      ctx.strokeStyle = leaked ? "#f43f5e" : "#475569";
+      ctx.lineWidth = leaked ? 2.8 : 1.8;
+      if (leaked) ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(x1, sy); ctx.lineTo(x2, sy); ctx.stroke();
+      ctx.setLineDash([]);
+
+      [ { x: x1, test: isTestA, lbl: "V1" }, { x: x2, test: isTestB, lbl: "V2" } ].forEach((pt) => {
+        ctx.beginPath(); ctx.arc(pt.x, sy, 14, 0, Math.PI * 2);
+        ctx.fillStyle = pt.test ? "#f59e0b" : "#38bdf8";
+        ctx.fill();
+        ctx.fillStyle = "#080d18";
+        ctx.font = "bold 10.5px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(pt.lbl, pt.x, sy + 4);
+      });
+      if (leaked) {
+        ctx.fillStyle = "#f43f5e";
+        ctx.font = "bold 10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(lang === "zh" ? "泄漏!" : "LEAK!", bx + bw / 2, by + bh - 6);
+      }
+    }
+
+    // Legend top
+    ctx.textAlign = "left";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.fillStyle = "#38bdf8"; ctx.fillText(lang === "zh" ? "● 蓝色 = 训练折 (Train)" : "● Blue = Train Fold", 26, 22);
+    ctx.fillStyle = "#f59e0b"; ctx.fillText(lang === "zh" ? "● 黄色 = 外层测试折 (Test)" : "● Amber = Outer Test Fold", 210, 22);
+    if (s3MuteNested) {
+      ctx.fillStyle = "#f43f5e";
+      ctx.fillText(lang === "zh" ? "⚠ 阈值正在偷看黄色测试折标签！" : "⚠ Threshold peeking at amber Test labels!", 420, 22);
+    }
+
+    const fakeAuc = 0.79 + (s3MuteGroup ? 0.12 : 0);
+    const fakeSens = 89.5 + (s3MuteGroup ? 4.5 : 0) + (s3MuteNested ? 4.8 : 0);
+    document.getElementById("s3ObsAuc").textContent = fakeAuc.toFixed(2);
+    document.getElementById("s3ObsAuc").style.color = s3MuteGroup ? "var(--rose)" : "var(--emerald)";
+    document.getElementById("s3ObsSens").textContent = Math.min(99.5, fakeSens).toFixed(1) + "%";
+    document.getElementById("s3ObsSens").style.color = (s3MuteGroup || s3MuteNested) ? "var(--rose)" : "var(--sky)";
+
+    const badge = document.getElementById("s3LeakBadge");
+    const box = document.getElementById("s3CvStatusBox");
+    if (!s3MuteGroup && !s3MuteNested) {
+      badge.className = "badge b-emerald";
+      badge.textContent = lang === "zh" ? "零泄漏 · 诚实外层 OOF" : "Zero Leakage · Honest OOF";
+      document.getElementById("s3ObsAucSub").textContent = lang === "zh" ? "与真实泛化一致" : "Matches true generalization";
+      document.getElementById("s3ObsSensSub").textContent = lang === "zh" ? "内层 5 折独立定阈值" : "Inner 5-fold threshold";
+      box.className = "ok-box";
+      box.innerHTML = lang === "zh"
+        ? "<strong>✅ 防线完整：</strong>12 名受试者每人 2 次扫描均成对锁在同一折（0 跨折泄漏），且阈值 t 仅在训练折内部决定。"
+        : "<strong>Clean Protocol:</strong> All 12 subjects keep both visits in the same fold (0 cross-fold leaks), and threshold t never sees outer test labels.";
+    } else {
+      badge.className = "badge b-rose";
+      badge.textContent = lang === "zh" ? `⚠ 检测到泄漏 (${leakCount} 人跨折${s3MuteNested ? " + 阈值偷看" : ""})` : `Leakage Detected (${leakCount} split${s3MuteNested ? " + threshold peek" : ""})`;
+      document.getElementById("s3ObsAucSub").textContent = s3MuteGroup ? (lang === "zh" ? "虚高 +0.12（背下了同人解剖）" : "Inflated +0.12 (memorized anatomy)") : (lang === "zh" ? "AUC 未变但阈值虚高" : "AUC intact, cutoff biased");
+      document.getElementById("s3ObsSensSub").textContent = s3MuteNested ? (lang === "zh" ? "偷看答案制造虚高灵敏度" : "Optimistic bias from test peek") : (lang === "zh" ? "因受试者泄漏偏乐观" : "Biased by subject leak");
+      box.className = "warn-box";
+      box.innerHTML = lang === "zh"
+        ? `<strong>🚨 伪结论警报：</strong>${s3MuteGroup ? `${leakCount} 名受试者被拆进训练与测试折，模型靠记住同一人的肾脏/体型把 AUC 从 0.79 虚抬到 0.91！` : ""}${s3MuteNested ? " 在测试折上直接挑阈值会让 Sens/Spec 虚高，真实上线必跌。" : ""}`
+        : `<strong>Fake Gain Alert:</strong> ${s3MuteGroup ? `${leakCount} subjects span train & test — the model memorizes anatomy, inflating AUC from 0.79 to 0.91! ` : ""}${s3MuteNested ? "Picking threshold t on the test fold overstates Sensitivity." : ""}`;
+    }
+  }
+
+  function renderS3Loco() {
+    const sites = ["Center A", "Center B", "Center C", "Center D"];
+    const trainNames = sites.filter((_, i) => i !== s3LocoSite).join("+");
+    document.getElementById("s3LocoCenterTag").textContent = `Train: ${trainNames} -> Test: ${sites[s3LocoSite]}`;
+    document.getElementById("s3ShiftVal").textContent = (s3Shift >= 0 ? "+" : "") + s3Shift.toFixed(2);
+    document.querySelectorAll("[data-loco]").forEach((b) => b.classList.toggle("active", Number(b.getAttribute("data-loco")) === s3LocoSite));
+
+    // Seeded synthetic site data (3 train sites determine frozen threshold t, 4th site has score shift)
+    const rngTr = mulberry32(8800 + s3LocoSite);
+    const trS = [], trY = [];
+    for (let i = 0; i < 90; i++) {
+      const y = i < 36 ? 1 : 0;
+      trS.push(clamp((y ? 0.64 : 0.40) + 0.11 * randn(rngTr), 0.03, 0.97));
+      trY.push(y);
+    }
+    const frozenT = findTargetThreshold(trS, trY, 0.90);
+
+    const rngTe = mulberry32(9900 + s3LocoSite);
+    const teS = [], teY = [];
+    for (let i = 0; i < 40; i++) {
+      const y = i < 16 ? 1 : 0;
+      teS.push(clamp((y ? 0.64 : 0.40) + s3Shift + 0.11 * randn(rngTe), 0.02, 0.98));
+      teY.push(y);
+    }
+    const locoAuc = calcAuroc(teS, teY);
+    const cm = calcConfusion(teS, teY, frozenT);
+
+    document.getElementById("s3LocoAuc").textContent = locoAuc.toFixed(3);
+    document.getElementById("s3LocoTVal").textContent = frozenT.toFixed(2);
+    document.getElementById("s3LocoSens").textContent = (cm.sens * 100).toFixed(1) + "%";
+    document.getElementById("s3LocoSens").style.color = cm.sens < 0.80 ? "var(--rose)" : "var(--emerald)";
+    document.getElementById("s3LocoSpec").textContent = (cm.spec * 100).toFixed(1) + "%";
+    document.getElementById("s3LocoSpec").style.color = cm.spec < 0.35 ? "var(--amber)" : "var(--sky)";
+
+    document.getElementById("s3LocoSensSub").textContent = cm.sens < 0.80
+      ? (lang === "zh" ? "得分左移导致漏抓飙升！" : "Left shift causes missed positives!")
+      : (lang === "zh" ? "达标或偏保守" : "Meets target");
+    document.getElementById("s3LocoSpecSub").textContent = cm.spec < 0.35
+      ? (lang === "zh" ? "得分右移导致大量误杀！" : "Right shift causes false alarms!")
+      : (lang === "zh" ? "放行率正常" : "Healthy skip rate");
+
+    const vBox = document.getElementById("s3LocoVerdict");
+    if (Math.abs(s3Shift) <= 0.04) {
+      vBox.className = "ok-box";
+      vBox.innerHTML = lang === "zh"
+        ? `<strong>✅ 无明显中心偏移：</strong>排名（LOCO AUC ${locoAuc.toFixed(2)}）与固定阈值（Sens ${(cm.sens*100).toFixed(0)}%, Spec ${(cm.spec*100).toFixed(0)}%）双双稳健。`
+        : `<strong>Minimal Site Shift:</strong> Both ranking (LOCO AUC ${locoAuc.toFixed(2)}) and fixed threshold (Sens ${(cm.sens*100).toFixed(0)}%, Spec ${(cm.spec*100).toFixed(0)}%) hold steady.`;
+    } else {
+      vBox.className = "warn-box";
+      vBox.innerHTML = lang === "zh"
+        ? `<strong>⚡ 典型跨中心现象：</strong>外中心打分整体偏移 ${s3Shift >= 0 ? "+" : ""}${s3Shift.toFixed(2)}，<strong>LOCO AUC 依然高达 ${locoAuc.toFixed(2)}</strong>（排序没崩），但照搬训练阈值 t=${frozenT.toFixed(2)} 让 ${s3Shift < 0 ? `Sens 跌至 ${(cm.sens*100).toFixed(0)}%` : `Spec 跌至 ${(cm.spec*100).toFixed(0)}%`}！`
+        : `<strong>Classic Cross-Site Shift:</strong> Scores shifted by ${s3Shift >= 0 ? "+" : ""}${s3Shift.toFixed(2)}. <strong>LOCO AUC stays strong (${locoAuc.toFixed(2)})</strong>, yet frozen cutoff t=${frozenT.toFixed(2)} breaks ${s3Shift < 0 ? `Sens (${(cm.sens*100).toFixed(0)}%)` : `Spec (${(cm.spec*100).toFixed(0)}%)`}!`;
+    }
+
+    // Draw LOCO Canvas (Top = 3 Train Sites, Bottom = Unseen 4th Site)
+    const cv = document.getElementById("s3LocoCanvas");
+    const ctx = cv.getContext("2d");
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    const pad = { l: 42, r: 22, t: 28, b: 30 };
+    const pw = W - pad.l - pad.r;
+    const xOf = (s) => pad.l + s * pw;
+
+    // Divider between top (Train) and bottom (Test)
+    const midY = H / 2 + 2;
+    ctx.strokeStyle = "rgba(148,163,184,0.22)";
+    ctx.beginPath(); ctx.moveTo(pad.l, midY); ctx.lineTo(W - pad.r, midY); ctx.stroke();
+
+    function drawStrip(scores, labels, baseY, title, accent) {
+      ctx.fillStyle = accent;
+      ctx.font = "bold 12px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(title, pad.l + 4, baseY - 46);
+      for (let i = 0; i < scores.length; i++) {
+        const y = labels[i] ? baseY - 22 + (i % 3) * 8 : baseY + 12 + (i % 3) * 8;
+        const pred = scores[i] >= frozenT;
+        const col = labels[i] ? (pred ? "#34d399" : "#f43f5e") : (pred ? "#f59e0b" : "#38bdf8");
+        ctx.beginPath(); ctx.arc(xOf(scores[i]), y, 4.4, 0, Math.PI * 2);
+        ctx.fillStyle = col; ctx.fill();
+      }
+    }
+    drawStrip(trS, trY, 92, lang === "zh" ? `训练组 (${trainNames}, n=90) — 在此锁定阈值 t=${frozenT.toFixed(2)}` : `Train Sites (${trainNames}, n=90) — Locks cutoff t=${frozenT.toFixed(2)}`, "#38bdf8");
+    drawStrip(teS, teY, midY + 76, lang === "zh" ? `未见测试中心 (${sites[s3LocoSite]}, n=40) — 整体偏移 ${s3Shift >= 0 ? "+" : ""}${s3Shift.toFixed(2)}` : `Unseen Test Site (${sites[s3LocoSite]}, n=40) — Shift ${s3Shift >= 0 ? "+" : ""}${s3Shift.toFixed(2)}`, "#f59e0b");
+
+    // Vertical frozen threshold line spanning both
+    const tx = xOf(frozenT);
+    ctx.strokeStyle = "#f43f5e";
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(tx, 16); ctx.lineTo(tx, H - 24); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#f43f5e";
+    ctx.font = "bold 11px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(`frozen t=${frozenT.toFixed(2)}`, tx, H - 8);
+  }
+
+  // ===================== SLIDE 4: CALIBRATION, BRIER, ECE =====================
+  function initS4Data() {
+    const rng = mulberry32(44001);
+    s4BaseLogits = [];
+    s4Labels = [];
+    for (let i = 0; i < 400; i++) {
+      const z = randn(rng) * 1.35 - 0.35;
+      const pTrue = sigmoid(z);
+      const y = rng() < pTrue ? 1 : 0;
+      s4BaseLogits.push(z);
+      s4Labels.push(y);
+    }
+  }
+
+  function setS4Preset(p) {
+    if (p === "good") { s4Temp = 1.0; s4Bias = 0.0; }
+    else if (p === "over") { s4Temp = 2.1; s4Bias = 0.0; }
+    else if (p === "under") { s4Temp = 0.45; s4Bias = 0.0; }
+    else if (p === "shift") { s4Temp = 1.0; s4Bias = 1.15; }
+    document.getElementById("s4TempSlider").value = s4Temp;
+    document.getElementById("s4BiasSlider").value = s4Bias;
+    document.querySelectorAll("[data-s4-preset]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-s4-preset") === p));
+    renderSlide4();
+  }
+
+  function renderSlide4() {
+    document.getElementById("s4TempVal").textContent = s4Temp.toFixed(2);
+    document.getElementById("s4BiasVal").textContent = (s4Bias >= 0 ? "+" : "") + s4Bias.toFixed(2);
+    const probs = s4BaseLogits.map((z) => sigmoid(s4Temp * z + s4Bias));
+    const n = s4Labels.length;
+    const prev = s4Labels.reduce((s, v) => s + v, 0) / n;
+    const nullBrier = prev * (1 - prev);
+    let brier = 0;
+    for (let i = 0; i < n; i++) brier += Math.pow(probs[i] - s4Labels[i], 2);
+    brier /= n;
+    const { ece, bins } = calcEceAndBins(probs, s4Labels);
+    const cal = fitCalibration(probs, s4Labels);
+    const auroc = calcAuroc(probs, s4Labels);
+
+    document.getElementById("s4Brier").textContent = brier.toFixed(3);
+    document.getElementById("s4Brier").style.color = brier >= nullBrier ? "var(--rose)" : "var(--sky)";
+    document.getElementById("s4NullNote").textContent = (lang === "zh" ? "Fold Null 傻瓜基准: " : "Fold Null baseline: ") + nullBrier.toFixed(3) + ` (AUROC=${auroc.toFixed(3)})`;
+    document.getElementById("s4Ece").textContent = ece.toFixed(3);
+    document.getElementById("s4Ece").style.color = ece <= 0.08 ? "var(--emerald)" : ece <= 0.14 ? "var(--amber)" : "var(--rose)";
+    document.getElementById("s4Slope").textContent = cal.slope.toFixed(2);
+    document.getElementById("s4Intercept").textContent = (cal.intercept >= 0 ? "+" : "") + cal.intercept.toFixed(2);
+
+    const vb = document.getElementById("s4VerdictBadge");
+    let diagZh, diagEn;
+    if (ece <= 0.06 && brier < nullBrier) {
+      vb.className = "badge b-emerald"; vb.textContent = lang === "zh" ? "✅ 校准良好" : "Well Calibrated";
+      diagZh = "<strong>读法：</strong>所有分箱紧贴 45° 虚线，Brier 显著低于 Fold Null，斜率 ≈ 1、截距 ≈ 0，输出概率可直接当真实风险解释。";
+      diagEn = "<strong>Reading:</strong> Bins hug the 45-deg diagonal, Brier beats Fold Null, slope ~1 & intercept ~0. Raw probabilities are trustworthy.";
+    } else if (cal.slope < 0.72) {
+      vb.className = "badge b-rose"; vb.textContent = lang === "zh" ? "🔥 过度自信 (Slope < 1)" : "Overconfident (Slope < 1)";
+      diagZh = "<strong>典型过拟合病症：</strong>斜率 &lt; 1（曲线呈压扁 S 型）——高分段虚高（喊 95% 实际才 78%），低分段虚低。温度缩放可一键修复！";
+      diagEn = "<strong>Classic Overfitting:</strong> Slope < 1 (flattened S-curve) — extreme predictions overshoot truth. Temperature scaling fixes this without changing AUROC.";
+    } else if (cal.slope > 1.45) {
+      vb.className = "badge b-amber"; vb.textContent = lang === "zh" ? "🧊 过于保守 (Slope > 1)" : "Underconfident (Slope > 1)";
+      diagZh = "<strong>过度正则病症：</strong>斜率 &gt; 1——打分全挤在 0.3–0.6 之间不敢给高分或低分，排序虽好但概率拉开不够。";
+      diagEn = "<strong>Over-regularized:</strong> Slope > 1 — predictions huddle near the center, too timid to approach 0 or 1.";
+    } else {
+      vb.className = "badge b-rose"; vb.textContent = lang === "zh" ? "⬆️ 系统偏移 (Intercept 偏离 0)" : "Systematic Shift (Intercept != 0)";
+      diagZh = `<strong>系统性高估/低估：</strong>整条曲线${cal.intercept < 0 ? "掉在 45° 线下方（系统高估风险）" : "浮在 45° 线上方（系统低估风险）"}，跨中心患病率变化最常引发此现象！`;
+      diagEn = `<strong>Systematic Bias:</strong> Curve sits ${cal.intercept < 0 ? "below diagonal (over-predicting risk)" : "above diagonal (under-predicting risk)"} — typical when site prevalence shifts.`;
+    }
+    document.getElementById("s4HookBox").innerHTML = lang === "zh" ? diagZh : diagEn;
+
+    // Draw Reliability Canvas
+    const cv = document.getElementById("s4RelCanvas");
+    const ctx = cv.getContext("2d");
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    const pad = { l: 52, r: 26, t: 22, b: 38 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const xOf = (v) => pad.l + v * pw;
+    const yOf = (v) => pad.t + (1 - v) * ph;
+
+    // Grid
+    ctx.strokeStyle = "rgba(148,163,184,0.2)";
+    ctx.lineWidth = 1;
+    for (let g = 0; g <= 10; g += 2) {
+      const gx = xOf(g / 10), gy = yOf(g / 10);
+      ctx.beginPath(); ctx.moveTo(gx, pad.t); ctx.lineTo(gx, pad.t + ph); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(pad.l + pw, gy); ctx.stroke();
+    }
+    // 45-deg ideal line
+    ctx.strokeStyle = "#94a3b8";
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(xOf(0), yOf(0)); ctx.lineTo(xOf(1), yOf(1)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 10-bin bars + ECE red gap segments
+    const bw = pw / 10;
+    bins.forEach((bn, idx) => {
+      if (bn.n === 0) return;
+      const bx = pad.l + idx * bw + 4;
+      const yObs = yOf(bn.meanY), yPred = yOf(bn.meanP);
+      // Observed bar
+      ctx.fillStyle = "rgba(56, 189, 248, 0.25)";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(bx, yObs, bw - 8, pad.t + ph - yObs);
+      ctx.strokeRect(bx, yObs, bw - 8, pad.t + ph - yObs);
+      // Red ECE error gap
+      const topGap = Math.min(yObs, yPred), hGap = Math.abs(yObs - yPred);
+      ctx.fillStyle = "rgba(244, 63, 94, 0.45)";
+      ctx.fillRect(bx + 2, topGap, bw - 12, hGap);
+    });
+
+    // Connected reliability curve
+    ctx.beginPath();
+    let started = false;
+    bins.forEach((bn) => {
+      if (bn.n < 3) return;
+      const px = xOf(bn.meanP), py = yOf(bn.meanY);
+      if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+    });
+    ctx.strokeStyle = "#a78bfa";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    bins.forEach((bn) => {
+      if (bn.n < 3) return;
+      ctx.beginPath();
+      ctx.arc(xOf(bn.meanP), yOf(bn.meanY), Math.min(8, 3 + Math.sqrt(bn.n) * 0.45), 0, Math.PI * 2);
+      ctx.fillStyle = "#a78bfa"; ctx.fill();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.4; ctx.stroke();
+    });
+
+    ctx.fillStyle = "#8ea1c2";
+    ctx.font = "11px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(lang === "zh" ? "模型预测概率 p (Predicted)" : "Predicted Probability p", pad.l + pw / 2, H - 10);
+    ctx.save();
+    ctx.translate(15, pad.t + ph / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText(lang === "zh" ? "实际阳性比例 (Observed)" : "Observed Positive Rate", 0, 0);
+    ctx.restore();
+
+    // Draw Brier vs Fold Null bar chart
+    const bcv = document.getElementById("s4BrierCanvas");
+    const bctx = bcv.getContext("2d");
+    const BW = bcv.width, BH = bcv.height;
+    bctx.clearRect(0, 0, BW, BH);
+    const maxB = Math.max(0.35, brier + 0.04, nullBrier + 0.04);
+    const bx0 = 128, bMaxW = BW - 190;
+    const rows = [
+      { lbl: "Model Brier", val: brier, col: brier < nullBrier ? "#38bdf8" : "#f43f5e" },
+      { lbl: "Fold Null", val: nullBrier, col: "#64748b" },
+    ];
+    rows.forEach((r, i) => {
+      const y = 20 + i * 42;
+      bctx.fillStyle = "#cbd5e1";
+      bctx.font = "bold 12px ui-monospace, monospace";
+      bctx.textAlign = "right";
+      bctx.fillText(r.lbl, bx0 - 10, y + 17);
+      const w = Math.max(4, (r.val / maxB) * bMaxW);
+      bctx.fillStyle = r.col;
+      bctx.beginPath(); bctx.roundRect(bx0, y, w, 24, 6); bctx.fill();
+      bctx.fillStyle = "#e8eef8";
+      bctx.textAlign = "left";
+      bctx.fillText(r.val.toFixed(3), bx0 + w + 8, y + 17);
+    });
+  }
+
+  // ===================== SLIDE 5: INFERENCE & AGREEMENT =====================
+  function setS5Tab(tab) {
+    s5Tab = tab;
+    document.querySelectorAll("[data-s5-tab]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-s5-tab") === tab));
+    document.getElementById("s5PaneBoot").classList.toggle("active", tab === "boot");
+    document.getElementById("s5PanePerm").classList.toggle("active", tab === "perm");
+    document.getElementById("s5PaneAgree").classList.toggle("active", tab === "agree");
+    renderSlide5();
+  }
+
+  function buildBootData(preset, animate) {
+    s5NiPreset = preset;
+    document.querySelectorAll("[data-ni-preset]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-ni-preset") === preset));
+    const rng = mulberry32(preset === "pass" ? 501 : preset === "inconc" ? 502 : 503);
+    const mean = preset === "pass" ? 0.012 : preset === "inconc" ? -0.022 : -0.072;
+    const sd = preset === "pass" ? 0.018 : preset === "inconc" ? 0.028 : 0.017;
+    const all = [];
+    for (let i = 0; i < 600; i++) all.push(mean + sd * randn(rng));
+    if (!animate) {
+      s5BootSamples = all;
+      renderS5Boot();
+    } else {
+      if (s5BootAnimId) cancelAnimationFrame(s5BootAnimId);
+      s5BootSamples = [];
+      let idx = 0;
+      const step = () => {
+        for (let k = 0; k < 18 && idx < all.length; k++, idx++) s5BootSamples.push(all[idx]);
+        renderS5Boot();
+        if (idx < all.length) s5BootAnimId = requestAnimationFrame(step);
+        else s5BootAnimId = null;
+      };
+      s5BootAnimId = requestAnimationFrame(step);
+    }
+  }
+
+  function renderS5Boot() {
+    const arr = s5BootSamples.slice().sort((a, b) => a - b);
+    if (!arr.length) return;
+    const mean = arr.reduce((s, v) => s + v, 0) / arr.length;
+    const lo = arr[Math.floor(arr.length * 0.025)];
+    const hi = arr[Math.min(arr.length - 1, Math.floor(arr.length * 0.975))];
+    const margin = -0.05;
+    let state = "inconc";
+    if (lo >= margin) state = "pass";
+    else if (hi < margin) state = "fail";
+
+    document.getElementById("s5DeltaVal").textContent = (mean >= 0 ? "+" : "") + mean.toFixed(3);
+    document.getElementById("s5CiVal").textContent = `[${lo >= 0 ? "+" : ""}${lo.toFixed(3)}, ${hi >= 0 ? "+" : ""}${hi.toFixed(3)}]`;
+
+    const badge = document.getElementById("s5NiBadge");
+    const box = document.getElementById("s5NiBox");
+    if (state === "pass") {
+      badge.className = "badge b-emerald"; badge.textContent = lang === "zh" ? "✅ Supported · 不劣于" : "Supported · Non-inferior";
+      box.className = "ok-box";
+      box.innerHTML = lang === "zh"
+        ? `<strong>裁决通过：</strong>95% CI 下限 <code>${lo.toFixed(3)} ≥ -0.05</code>（整段区间都在红线右侧），有充分证据说明简化模型不劣于基准！`
+        : `<strong>Non-inferiority Supported:</strong> CI lower bound <code>${lo.toFixed(3)} >= -0.05</code> — entire 95% CI stays right of the margin!`;
+    } else if (state === "fail") {
+      badge.className = "badge b-rose"; badge.textContent = lang === "zh" ? "❌ Refuted · 显著劣于" : "Refuted · Inferior";
+      box.className = "warn-box";
+      box.innerHTML = lang === "zh"
+        ? `<strong>裁决驳回：</strong>95% CI 上限 <code>${hi.toFixed(3)} &lt; -0.05</code>（整段掉到红线左侧），新方案明确比基准更差。`
+        : `<strong>Refuted:</strong> CI upper bound <code>${hi.toFixed(3)} < -0.05</code> — entire CI falls below the margin.`;
+    } else {
+      badge.className = "badge b-amber"; badge.textContent = lang === "zh" ? "⚖️ Inconclusive · 跨界不确定" : "Inconclusive · Crosses Margin";
+      box.className = "warn-box";
+      box.innerHTML = lang === "zh"
+        ? `<strong>无法下结论：</strong>95% CI 跨过了 <code>-0.05</code> 红线（下限 ${lo.toFixed(3)}，上限 ${hi.toFixed(3)}），既不能宣称不劣于，也不能宣称更差——需更大样本量。`
+        : `<strong>Inconclusive:</strong> 95% CI straddles <code>-0.05</code> (${lo.toFixed(3)} to ${hi.toFixed(3)}) — insufficient precision to rule either way.`;
+    }
+
+    // Draw histogram
+    const cv = document.getElementById("s5BootCanvas");
+    const ctx = cv.getContext("2d");
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    const pad = { l: 42, r: 22, t: 28, b: 36 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const minX = -0.14, maxX = 0.10;
+    const xOf = (v) => pad.l + ((clamp(v, minX, maxX) - minX) / (maxX - minX)) * pw;
+
+    const nBins = 36;
+    const counts = new Array(nBins).fill(0);
+    arr.forEach((v) => {
+      const bi = Math.floor(((v - minX) / (maxX - minX)) * nBins);
+      if (bi >= 0 && bi < nBins) counts[bi]++;
+    });
+    const maxC = Math.max(1, ...counts);
+    const bw = pw / nBins;
+
+    // Forbidden zone left of -0.05
+    ctx.fillStyle = "rgba(244, 63, 94, 0.09)";
+    ctx.fillRect(pad.l, pad.t, xOf(margin) - pad.l, ph);
+
+    counts.forEach((c, i) => {
+      const valMid = minX + ((i + 0.5) / nBins) * (maxX - minX);
+      const bh = (c / maxC) * (ph - 26);
+      const inCi = valMid >= lo && valMid <= hi;
+      ctx.fillStyle = inCi ? "rgba(56, 189, 248, 0.72)" : "rgba(100, 116, 139, 0.35)";
+      ctx.fillRect(pad.l + i * bw + 1, pad.t + ph - bh, bw - 2, bh);
+    });
+
+    // Zero line & -0.05 margin line
+    ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(xOf(0), pad.t); ctx.lineTo(xOf(0), pad.t + ph); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = "#f43f5e"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(xOf(margin), pad.t - 6); ctx.lineTo(xOf(margin), pad.t + ph); ctx.stroke();
+
+    // CI bracket
+    const cy = pad.t + 14;
+    ctx.strokeStyle = state === "pass" ? "#34d399" : state === "fail" ? "#f43f5e" : "#f59e0b";
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(xOf(lo), cy); ctx.lineTo(xOf(hi), cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xOf(lo), cy - 6); ctx.lineTo(xOf(lo), cy + 6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xOf(hi), cy - 6); ctx.lineTo(xOf(hi), cy + 6); ctx.stroke();
+    ctx.beginPath(); ctx.arc(xOf(mean), cy, 5, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff"; ctx.fill();
+
+    // Axis
+    ctx.fillStyle = "#8ea1c2"; ctx.font = "11px ui-monospace, monospace"; ctx.textAlign = "center";
+    [-0.12, -0.08, -0.05, 0, 0.04, 0.08].forEach((v) => ctx.fillText(v.toFixed(2), xOf(v), H - 10));
+    ctx.fillStyle = "#f43f5e"; ctx.font = "bold 11px sans-serif";
+    ctx.fillText("NI margin -0.05", xOf(margin), pad.t - 10);
+    ctx.fillStyle = "#cbd5e1"; ctx.textAlign = "right";
+    ctx.fillText(`B = ${arr.length}`, W - pad.r, pad.t + 14);
+  }
+
+  function buildPermData(preset, animate) {
+    s5PermPreset = preset;
+    document.querySelectorAll("[data-perm-preset]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-perm-preset") === preset));
+    const rng = mulberry32(preset === "nullfp" ? 701 : 702);
+    const all = [];
+    for (let i = 0; i < 2000; i++) all.push(randn(rng) * 0.085);
+    if (!animate) {
+      s5PermNull = all;
+      renderS5Perm();
+    } else {
+      if (s5PermAnimId) cancelAnimationFrame(s5PermAnimId);
+      s5PermNull = [];
+      let idx = 0;
+      const step = () => {
+        for (let k = 0; k < 65 && idx < all.length; k++, idx++) s5PermNull.push(all[idx]);
+        renderS5Perm();
+        if (idx < all.length) s5PermAnimId = requestAnimationFrame(step);
+        else s5PermAnimId = null;
+      };
+      s5PermAnimId = requestAnimationFrame(step);
+    }
+  }
+
+  function renderS5Perm() {
+    const pairs = ["C1 vs C2", "C1 vs C3", "C1 vs C4", "C2 vs C3", "C2 vs C4", "C3 vs C4"];
+    const obsDiff = s5PermPreset === "nullfp" ? 0.195 : 0.305;
+    const hits = s5PermNull.filter((v) => Math.abs(v) >= obsDiff).length;
+    const pTop = (hits + 1) / (s5PermNull.length + 1);
+    const rawPs = s5PermPreset === "nullfp"
+      ? [pTop, 0.18, 0.31, 0.44, 0.62, 0.85]
+      : [pTop, 0.004, 0.14, 0.29, 0.51, 0.77];
+    const { adj, mult } = calcHolm(rawPs);
+
+    const tbody = document.getElementById("s5HolmBody");
+    tbody.innerHTML = "";
+    pairs.forEach((name, i) => {
+      const tr = document.createElement("tr");
+      const rawSig = rawPs[i] < 0.05;
+      const adjSig = adj[i] < 0.05;
+      const ver = adjSig
+        ? `<span style="color:var(--emerald);font-weight:800;">${lang === "zh" ? "显著 *" : "Sig *"}</span>`
+        : rawSig
+          ? `<span style="color:var(--amber);font-weight:800;">${lang === "zh" ? "被 Holm 拦下!" : "Blocked!"}</span>`
+          : `<span style="color:var(--muted);">n.s.</span>`;
+      tr.innerHTML = `<td>${name}</td><td style="color:${rawSig ? "var(--rose)" : "var(--text-soft)"}">${rawPs[i].toFixed(4)}</td><td>×${mult[i]}</td><td style="font-weight:800;">${adj[i].toFixed(4)}</td><td>${ver}</td>`;
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById("s5PermHook").innerHTML = s5PermPreset === "nullfp"
+      ? (lang === "zh"
+          ? `<strong>🛡️ Holm 防火墙立功：</strong>做 6 次对比时，哪怕全靠蒙也有 26% 概率撞出一个 <code>p=${rawPs[0].toFixed(3)} &lt; 0.05</code>！Holm 乘以 6 后变 <code>${adj[0].toFixed(3)}</code>，成功挡住假阳性。`
+          : `<strong>Holm Caught the False Positive:</strong> Across 6 pairs, pure chance often yields one <code>p=${rawPs[0].toFixed(3)} < 0.05</code>. Multiplying by 6 raises Holm p to <code>${adj[0].toFixed(3)}</code>.`)
+      : (lang === "zh"
+          ? `<strong>✅ 真实信号扛得住校正：</strong>观测差值远离洗牌零分布，原始 <code>p=${rawPs[0].toFixed(4)}</code> 乘以 6 后依然 <code>&lt; 0.05</code>，结论站得住脚。`
+          : `<strong>Real Signal Survives Holm:</strong> Observed gap lies far in the tail — raw <code>p=${rawPs[0].toFixed(4)}</code> stays <code>< 0.05</code> even after x6 Holm adjustment.`);
+
+    // Draw permutation null histogram
+    const cv = document.getElementById("s5PermCanvas");
+    const ctx = cv.getContext("2d");
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    const pad = { l: 40, r: 20, t: 28, b: 34 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const minX = -0.36, maxX = 0.36;
+    const xOf = (v) => pad.l + ((clamp(v, minX, maxX) - minX) / (maxX - minX)) * pw;
+
+    const nBins = 40;
+    const counts = new Array(nBins).fill(0);
+    s5PermNull.forEach((v) => {
+      const bi = Math.floor(((v - minX) / (maxX - minX)) * nBins);
+      if (bi >= 0 && bi < nBins) counts[bi]++;
+    });
+    const maxC = Math.max(1, ...counts);
+    const bw = pw / nBins;
+    counts.forEach((c, i) => {
+      const mid = minX + ((i + 0.5) / nBins) * (maxX - minX);
+      const bh = (c / maxC) * (ph - 16);
+      const tail = Math.abs(mid) >= obsDiff;
+      ctx.fillStyle = tail ? "rgba(244, 63, 94, 0.85)" : "rgba(167, 139, 250, 0.55)";
+      ctx.fillRect(pad.l + i * bw + 1, pad.t + ph - bh, bw - 2, bh);
+    });
+
+    // Two-sided observed thresholds
+    [-obsDiff, obsDiff].forEach((v) => {
+      ctx.strokeStyle = "#f43f5e"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(xOf(v), pad.t); ctx.lineTo(xOf(v), pad.t + ph); ctx.stroke();
+    });
+    ctx.fillStyle = "#f43f5e"; ctx.font = "bold 11.5px ui-monospace, monospace"; ctx.textAlign = "center";
+    ctx.fillText(`|obs|=${obsDiff.toFixed(2)}`, xOf(obsDiff), pad.t - 8);
+    ctx.fillStyle = "#cbd5e1"; ctx.textAlign = "left";
+    ctx.fillText(`Shuffles=${s5PermNull.length} · Tail hits=${hits} · p=(${hits}+1)/(${s5PermNull.length}+1)=${pTop.toFixed(4)}`, pad.l, pad.t + 14);
+    ctx.fillStyle = "#8ea1c2"; ctx.textAlign = "center";
+    [-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3].forEach((v) => ctx.fillText(v.toFixed(1), xOf(v), H - 10));
+  }
+
+  function renderS5Agree() {
+    const nPairs = 30;
+    const up = s5McUp, dn = s5McDn;
+    const disc = up + dn;
+    const pMc = exactMcNemar(up, dn);
+    // Construct illustrative 30-subject x 2-visit ICC(1,1) consistent with discordant pairs
+    const stay = Math.max(0, nPairs - disc);
+    const n11 = Math.round(stay * 0.45), n00 = stay - n11;
+    // One-way ANOVA exact ICC(1,1) for k=2 repeated binary measures
+    const means = [];
+    for (let i = 0; i < n11; i++) means.push(1.0);
+    for (let i = 0; i < n00; i++) means.push(0.0);
+    for (let i = 0; i < disc; i++) means.push(0.5);
+    const grand = means.reduce((s, v) => s + v, 0) / nPairs;
+    const ssb = means.reduce((s, m) => s + 2 * Math.pow(m - grand, 2), 0);
+    const ssw = disc * 0.5; // each discordant pair contributes (0-0.5)^2 + (1-0.5)^2 = 0.5
+    const msb = ssb / (nPairs - 1);
+    const msw = ssw / nPairs;
+    const icc = (msb - msw) / (msb + msw + 1e-12);
+
+    document.getElementById("mcUpVal").textContent = up;
+    document.getElementById("mcDnVal").textContent = dn;
+    document.getElementById("mcDiscVal").textContent = `${disc} / ${nPairs}`;
+    document.getElementById("mcPVal").textContent = pMc.toFixed(3);
+    document.getElementById("mcPVal").style.color = pMc < 0.05 ? "var(--rose)" : "var(--sky)";
+    document.getElementById("mcIccVal").textContent = icc.toFixed(2);
+    document.getElementById("s5McHook").innerHTML = lang === "zh"
+      ? `<strong>一眼分清：</strong>McNemar 只比 <code>up=${up}</code> vs <code>down=${dn}</code> 是否<strong>单向净漂移</strong>（双向抵消时 p=${pMc.toFixed(2)} 很大，但仍有 ${disc} 人变了！）；<code>ICC(1,1)=${icc.toFixed(2)}</code> 衡量同一受试者两次结果有多「粘在一起」。`
+      : `<strong>Clear Distinction:</strong> McNemar only tests <strong>net one-way drift</strong> (<code>up=${up}</code> vs <code>down=${dn}</code>; balanced flips yield high p=${pMc.toFixed(2)} even with ${disc} changed!). <code>ICC(1,1)=${icc.toFixed(2)}</code> measures within-subject clustering.`;
+
+    // Gwet AC1 vs Cohen Kappa paradox
+    const prev = s5AcPrev / 100;
+    const N = 100;
+    // Keep observed agreement high (~92%) while varying prevalence!
+    const nAgree = 92;
+    const nDis = N - nAgree; // 8 disagreements: 4 each way
+    const n10 = 4, n01 = 4;
+    const targetPos = Math.max(0, Math.round(N * prev - 4));
+    const ac11 = clamp(targetPos, 0, nAgree);
+    const ac00 = nAgree - ac11;
+    const ag = calcAgreement2Raters(ac11, n10, n01, ac00);
+
+    document.getElementById("acPrevVal").textContent = `${s5AcPrev}%`;
+    document.getElementById("s5Ac1Hook").innerHTML = lang === "zh"
+      ? `<strong>⚡ 92% 肉眼一致率下的悖论：</strong>当阳性只占 ${s5AcPrev}% 时，Cohen's κ 因期望偶然一致 <code>p_e=${(ag.peKappa*100).toFixed(1)}%</code> 过高而暴跌至 <strong>${isFinite(ag.kappa) ? ag.kappa.toFixed(2) : "—"}</strong>；Gwet's AC1 稳稳给出 <strong>${isFinite(ag.ac1) ? ag.ac1.toFixed(2) : "—"}</strong>！`
+      : `<strong>92% Observed Agreement Paradox:</strong> At ${s5AcPrev}% prevalence, Cohen's kappa collapses to <strong>${isFinite(ag.kappa) ? ag.kappa.toFixed(2) : "—"}</strong> (chance term <code>pe=${(ag.peKappa*100).toFixed(1)}%</code>), while Gwet's AC1 stays solid at <strong>${isFinite(ag.ac1) ? ag.ac1.toFixed(2) : "—"}</strong>!`;
+
+    const cv = document.getElementById("s5Ac1Canvas");
+    const ctx = cv.getContext("2d");
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    const bars = [
+      { lbl: "Observed Pa", val: ag.pa, col: "#38bdf8" },
+      { lbl: "Gwet's AC1", val: ag.ac1, col: "#34d399" },
+      { lbl: "Cohen's Kappa", val: ag.kappa, col: ag.kappa < 0.4 ? "#f43f5e" : "#a78bfa" },
+    ];
+    const x0 = 132, maxW = W - 200;
+    bars.forEach((b, i) => {
+      const y = 20 + i * 44;
+      ctx.fillStyle = "#cbd5e1"; ctx.font = "bold 12px ui-monospace, monospace"; ctx.textAlign = "right";
+      ctx.fillText(b.lbl, x0 - 10, y + 18);
+      const frac = clamp(isFinite(b.val) ? b.val : 0, 0, 1);
+      ctx.fillStyle = "rgba(148,163,184,0.12)";
+      ctx.beginPath(); ctx.roundRect(x0, y, maxW, 24, 6); ctx.fill();
+      ctx.fillStyle = b.col;
+      ctx.beginPath(); ctx.roundRect(x0, y, Math.max(4, frac * maxW), 24, 6); ctx.fill();
+      ctx.fillStyle = "#e8eef8"; ctx.textAlign = "left";
+      ctx.fillText(isFinite(b.val) ? b.val.toFixed(3) : "NaN", x0 + maxW + 10, y + 18);
+    });
+  }
+
+  function renderSlide5() {
+    renderS5Boot();
+    renderS5Perm();
+    renderS5Agree();
+  }
+
+  function renderAll() {
+    renderPipeInspector();
+    renderTerms();
+    renderSlide1();
+    renderSlide2();
+    renderSlide3();
+    renderSlide4();
+    renderSlide5();
+  }
+
+  // ===================== EVENT BINDINGS =====================
+  document.querySelectorAll(".topbar .pill").forEach((b) => {
+    b.addEventListener("click", () => showSlide(Number(b.getAttribute("data-slide"))));
+  });
+  document.getElementById("btnPrev").addEventListener("click", () => showSlide(currentSlide - 1));
+  document.getElementById("btnNext").addEventListener("click", () => showSlide(currentSlide + 1));
+  document.getElementById("btnView").addEventListener("click", () => {
+    document.body.classList.toggle("deck-mode");
+    applyLang();
+  });
+  document.getElementById("btnLang").addEventListener("click", () => {
+    lang = lang === "zh" ? "en" : "zh";
+    applyLang();
+  });
+  document.getElementById("btnTheme").addEventListener("click", () => {
+    document.body.classList.toggle("light");
+    applyLang();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+    if (e.key === "ArrowRight") showSlide(currentSlide + 1);
+    else if (e.key === "ArrowLeft") showSlide(currentSlide - 1);
+  });
+
+  // Slide 0 bindings
+  document.querySelectorAll("#pipeSvg .node-g").forEach((g) => {
+    g.addEventListener("click", () => { activePipeNode = g.getAttribute("data-node"); renderPipeInspector(); });
+  });
+  document.getElementById("inspJumpBtn").addEventListener("click", () => {
+    const n = PIPE_NODES[activePipeNode];
+    if (n.slide === 3 && n.sub) setS3Mode(n.sub);
+    if (n.slide === 5 && n.sub) setS5Tab(n.sub);
+    showSlide(n.slide);
+  });
+  document.getElementById("termSearch").addEventListener("input", renderTerms);
+
+  // Slide 1 bindings
+  document.querySelectorAll("[data-s1-preset]").forEach((b) => {
+    b.addEventListener("click", () => { buildS1Data(b.getAttribute("data-s1-preset")); renderSlide1(); });
+  });
+  document.getElementById("s1ThreshSlider").addEventListener("input", (e) => {
+    s1Thresh = Number(e.target.value);
+    renderSlide1();
+  });
+  document.getElementById("s1BtnSens90").addEventListener("click", () => {
+    s1Thresh = Math.floor(findTargetThreshold(s1Data.scores, s1Data.labels, 0.90) * 100) / 100;
+    renderSlide1();
+  });
+  document.getElementById("s1BtnYouden").addEventListener("click", () => {
+    let bestT = 0.5, bestJ = -2;
+    for (let tt = 0.05; tt <= 0.95; tt += 0.01) {
+      const c = calcConfusion(s1Data.scores, s1Data.labels, tt);
+      const j = c.sens + c.spec - 1;
+      if (j > bestJ) { bestJ = j; bestT = tt; }
+    }
+    s1Thresh = Number(bestT.toFixed(2));
+    renderSlide1();
+  });
+  document.getElementById("s1BtnPlay").addEventListener("click", () => {
+    if (s1AnimId) { cancelAnimationFrame(s1AnimId); s1AnimId = null; updatePlayBtn(); return; }
+    let dir = 1;
+    const tick = () => {
+      s1Thresh = Number(clamp(s1Thresh + dir * 0.008, 0.04, 0.96).toFixed(3));
+      if (s1Thresh >= 0.95) dir = -1;
+      if (s1Thresh <= 0.05) dir = 1;
+      renderSlide1();
+      s1AnimId = requestAnimationFrame(tick);
+    };
+    s1AnimId = requestAnimationFrame(tick);
+    updatePlayBtn();
+  });
+  document.querySelectorAll("#s1MetricList .m-pill").forEach((p) => {
+    const activate = () => {
+      s1Hl = p.getAttribute("data-hl");
+      document.querySelectorAll("#s1MetricList .m-pill").forEach((x) => x.classList.toggle("active", x === p));
+      renderSlide1();
+    };
+    p.addEventListener("mouseenter", activate);
+    p.addEventListener("click", activate);
+  });
+
+  // Direct Canvas dragging on Slide 1 threshold line
+  const s1Cv = document.getElementById("s1DistCanvas");
+  function updateS1FromPointer(e) {
+    const rect = s1Cv.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * s1Cv.width;
+    const padL = 44, padR = 22;
+    s1Thresh = Number(clamp((x - padL) / (s1Cv.width - padL - padR), 0.02, 0.98).toFixed(2));
+    renderSlide1();
+  }
+  s1Cv.addEventListener("pointerdown", (e) => { s1Dragging = true; s1Cv.setPointerCapture(e.pointerId); updateS1FromPointer(e); });
+  s1Cv.addEventListener("pointermove", (e) => { if (s1Dragging) updateS1FromPointer(e); });
+  s1Cv.addEventListener("pointerup", () => { s1Dragging = false; });
+
+  // Slide 2 bindings
+  document.querySelectorAll("[data-s2-preset]").forEach((b) => {
+    b.addEventListener("click", () => { buildS2Data(b.getAttribute("data-s2-preset")); renderSlide2(); });
+  });
+  document.getElementById("s2CovSlider").addEventListener("input", (e) => { s2CovK = Number(e.target.value); renderSlide2(); });
+  document.getElementById("s2DuelBtn").addEventListener("click", () => { runOneDuel(); renderSlide2(); });
+  document.getElementById("s2DuelPlay").addEventListener("click", () => {
+    if (s2AnimId) { clearInterval(s2AnimId); s2AnimId = null; return; }
+    let steps = 0;
+    s2AnimId = setInterval(() => {
+      for (let k = 0; k < 5; k++) runOneDuel();
+      renderSlide2();
+      steps += 5;
+      if (steps >= 200) { clearInterval(s2AnimId); s2AnimId = null; }
+    }, 35);
+  });
+
+  // Slide 3 bindings
+  document.getElementById("s3ModeCv").addEventListener("click", () => setS3Mode("cv"));
+  document.getElementById("s3ModeLoco").addEventListener("click", () => setS3Mode("loco"));
+  document.getElementById("s3MuteGroup").addEventListener("click", () => { s3MuteGroup = !s3MuteGroup; renderS3Cv(); });
+  document.getElementById("s3MuteNested").addEventListener("click", () => { s3MuteNested = !s3MuteNested; renderS3Cv(); });
+  document.querySelectorAll("[data-loco]").forEach((b) => {
+    b.addEventListener("click", () => { s3LocoSite = Number(b.getAttribute("data-loco")); renderS3Loco(); });
+  });
+  document.getElementById("s3ShiftSlider").addEventListener("input", (e) => { s3Shift = Number(e.target.value); renderS3Loco(); });
+  document.getElementById("s3LocoPlay").addEventListener("click", () => {
+    if (s3LocoTimer) { clearInterval(s3LocoTimer); s3LocoTimer = null; return; }
+    const shifts = [-0.18, 0.16, -0.02, -0.22];
+    let step = 0;
+    s3LocoTimer = setInterval(() => {
+      s3LocoSite = step % 4;
+      s3Shift = shifts[s3LocoSite];
+      document.getElementById("s3ShiftSlider").value = s3Shift;
+      renderS3Loco();
+      step++;
+      if (step >= 8) { clearInterval(s3LocoTimer); s3LocoTimer = null; }
+    }, 950);
+  });
+
+  // Slide 4 bindings (incl. direct canvas drag)
+  document.querySelectorAll("[data-s4-preset]").forEach((b) => {
+    b.addEventListener("click", () => setS4Preset(b.getAttribute("data-s4-preset")));
+  });
+  document.getElementById("s4TempSlider").addEventListener("input", (e) => { s4Temp = Number(e.target.value); renderSlide4(); });
+  document.getElementById("s4BiasSlider").addEventListener("input", (e) => { s4Bias = Number(e.target.value); renderSlide4(); });
+  const s4Cv = document.getElementById("s4RelCanvas");
+  function updateS4FromPointer(e) {
+    const rect = s4Cv.getBoundingClientRect();
+    const nx = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+    const ny = clamp((e.clientY - rect.top) / rect.height, 0, 1);
+    s4Temp = Number((0.4 + nx * 2.0).toFixed(2));
+    s4Bias = Number(((ny - 0.5) * 3.0).toFixed(2));
+    document.getElementById("s4TempSlider").value = s4Temp;
+    document.getElementById("s4BiasSlider").value = s4Bias;
+    renderSlide4();
+  }
+  s4Cv.addEventListener("pointerdown", (e) => { s4Dragging = true; s4Cv.setPointerCapture(e.pointerId); updateS4FromPointer(e); });
+  s4Cv.addEventListener("pointermove", (e) => { if (s4Dragging) updateS4FromPointer(e); });
+  s4Cv.addEventListener("pointerup", () => { s4Dragging = false; });
+
+  // Slide 5 bindings
+  document.querySelectorAll("[data-s5-tab]").forEach((b) => {
+    b.addEventListener("click", () => setS5Tab(b.getAttribute("data-s5-tab")));
+  });
+  document.querySelectorAll("[data-ni-preset]").forEach((b) => {
+    b.addEventListener("click", () => buildBootData(b.getAttribute("data-ni-preset"), false));
+  });
+  document.getElementById("s5BootPlay").addEventListener("click", () => buildBootData(s5NiPreset, true));
+  document.querySelectorAll("[data-perm-preset]").forEach((b) => {
+    b.addEventListener("click", () => buildPermData(b.getAttribute("data-perm-preset"), false));
+  });
+  document.getElementById("s5PermPlay").addEventListener("click", () => buildPermData(s5PermPreset, true));
+  document.querySelectorAll("[data-mc-preset]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const p = b.getAttribute("data-mc-preset");
+      s5McUp = p === "sym" ? 5 : 11;
+      s5McDn = p === "sym" ? 4 : 1;
+      document.getElementById("mcUpSlider").value = s5McUp;
+      document.getElementById("mcDnSlider").value = s5McDn;
+      document.querySelectorAll("[data-mc-preset]").forEach((x) => x.classList.toggle("active", x === b));
+      renderS5Agree();
+    });
+  });
+  document.getElementById("mcUpSlider").addEventListener("input", (e) => { s5McUp = Number(e.target.value); renderS5Agree(); });
+  document.getElementById("mcDnSlider").addEventListener("input", (e) => { s5McDn = Number(e.target.value); renderS5Agree(); });
+  document.querySelectorAll("[data-ac-preset]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const p = b.getAttribute("data-ac-preset");
+      s5AcPrev = p === "bal" ? 50 : 6;
+      document.getElementById("acPrevSlider").value = s5AcPrev;
+      document.querySelectorAll("[data-ac-preset]").forEach((x) => x.classList.toggle("active", x === b));
+      renderS5Agree();
+    });
+  });
+  document.getElementById("acPrevSlider").addEventListener("input", (e) => { s5AcPrev = Number(e.target.value); renderS5Agree(); });
+
+  // ===================== BOOT =====================
+  buildS1Data("normal");
+  buildS2Data("clean");
+  initS4Data();
+  buildBootData("pass", false);
+  buildPermData("nullfp", false);
+  const qp = new URLSearchParams(window.location.search);
+  if (qp.get("lang") === "zh") lang = "zh"; else if (qp.get("lang") === "en") lang = "en";
+  if (qp.get("theme") === "light") document.body.classList.add("light");
+  if (qp.get("s3") === "loco") setS3Mode("loco");
+  if (qp.get("s5") === "perm" || qp.get("s5") === "agree") setS5Tab(qp.get("s5"));
+  if (qp.has("slide")) showSlide(Number(qp.get("slide")) || 0);
+  applyLang();
+})();
+</script>
+<script defer src="https://pulse.musetee.org/t.js" data-site="play-stats-lab"></script>
+</body>
+</html>
