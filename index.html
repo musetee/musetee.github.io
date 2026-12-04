@@ -47,6 +47,29 @@
         <img class="portrait" src="portrait.webp" width="480" height="480" alt="Side profile of Zeyu Yang in front of a concrete gallery wall">
       </header>
 
+      <section class="section research-stage" id="problems" aria-labelledby="problems-title">
+        <div class="stage-head">
+          <div>
+            <p class="eyebrow">Living physics figures</p>
+            <h2 id="problems-title">Problems I work on</h2>
+          </div>
+          <button type="button" class="fig-ctrl" id="fig-pause" aria-pressed="false">Pause</button>
+        </div>
+        <div class="fig-tabs" role="tablist" aria-label="Research physics visualizations">
+          <button type="button" class="fig-tab" role="tab" id="fig-tab-0" aria-controls="fig-panel" data-fig="0" aria-selected="true">01 · Cone-Beam CT</button>
+          <button type="button" class="fig-tab" role="tab" id="fig-tab-1" aria-controls="fig-panel" data-fig="1" aria-selected="false" tabindex="-1">02 · Synthesis</button>
+          <button type="button" class="fig-tab" role="tab" id="fig-tab-2" aria-controls="fig-panel" data-fig="2" aria-selected="false" tabindex="-1">03 · k-Space MRI</button>
+          <button type="button" class="fig-tab" role="tab" id="fig-tab-3" aria-controls="fig-panel" data-fig="3" aria-selected="false" tabindex="-1">04 · Registration QC</button>
+        </div>
+        <figure class="fig-frame" id="fig-panel" role="tabpanel" aria-labelledby="fig-tab-0" tabindex="0">
+          <canvas id="research-canvas" width="760" height="256" aria-label="Interactive physics visualization of medical imaging reconstruction, synthesis, and registration"></canvas>
+          <figcaption class="fig-foot">
+            <span id="fig-caption">Mid-plane fan-beam rays of a wide-cone CT gantry sweeping an analytic cranial phantom while tracing its exact sinogram p(β, α).</span>
+            <code class="fig-eq" id="fig-eq">p(β, α) = ∫ μ(x(l)) dl</code>
+          </figcaption>
+        </figure>
+      </section>
+
       <section class="section" id="work" aria-labelledby="work-title">
         <h2 id="work-title">Research &amp; work</h2>
         <!-- TODO: Add verified research or work appointments when dates and affiliations are available. -->
@@ -174,6 +197,7 @@
       <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
     </footer>
   </div>
+  <script defer src="research-figure.js"></script>
 <script defer src="https://pulse.musetee.org/t.js" data-site="homepage"></script>
 </body>
 </html>
