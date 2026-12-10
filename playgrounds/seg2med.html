@@ -1,453 +1,970 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="editorial-paper">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>seg2med · Anatomy-to-Physics-to-Diffusion Interactive Playground</title>
+<title>seg2med — Anatomy, Physics Prior &amp; Diffusion Interactive Atlas</title>
 <style>
   :root {
-    --bg: #070b14;
-    --panel: #0f1629;
-    --panel-2: #151f38;
-    --surface: #0a1020;
-    --border: #243252;
-    --text: #e6edf7;
-    --text-soft: #cbd5e1;
-    --muted: #8ea1c2;
-    --cyan: #38bdf8;
-    --green: #34d399;
-    --amber: #f59e0b;
-    --purple: #a78bfa;
-    --red: #f43f5e;
-    --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-    --svg-bg: linear-gradient(180deg, #090e1c 0%, #0b1326 100%);
+    --bg: #FAF8F4;
+    --bg-subtle: #F3EFE8;
+    --surface: #FFFFFF;
+    --viewport: #0E1116;
+    --viewport-edge: #262C36;
+    --line: #E2DDD3;
+    --line-strong: #C9C1B4;
+    --ink: #1C1917;
+    --ink-soft: #44403C;
+    --muted: #6B655E;
+    --primary: #1E3A5F;
+    --primary-soft: #EDF2F7;
+    --secondary: #0F766E;
+    --secondary-soft: #EAF4F3;
+    --accent: #B45309;
+    --accent-soft: #FDF3E7;
+    --danger: #9F1239;
+    --danger-soft: #FDF2F4;
+    --serif: Georgia, "Times New Roman", "Songti SC", "Noto Serif SC", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --shadow-card: 0 1px 2px rgba(28, 25, 23, 0.04);
   }
-  body.light {
-    --bg: #f5f4f0;
-    --panel: #ffffff;
-    --panel-2: #eef2f7;
-    --surface: #f8fafc;
-    --border: #d5dce6;
-    --text: #18202c;
-    --text-soft: #334155;
-    --muted: #5b677a;
-    --cyan: #0284c7;
-    --green: #059669;
-    --amber: #d97706;
-    --purple: #7c3aed;
-    --red: #e11d48;
-    --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
-    --svg-bg: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
-  }
+
   * { box-sizing: border-box; }
   html, body {
-    margin: 0; padding: 0; background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
-    line-height: 1.5;
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
   }
 
-  .topbar {
-    position: sticky; top: 0; z-index: 40;
-    background: var(--panel); border-bottom: 1px solid var(--border);
-    padding: 8px 18px; display: flex; flex-wrap: wrap; align-items: center;
-    justify-content: space-between; gap: 10px;
-  }
-  .tb-left, .tb-center, .tb-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .home-link {
-    text-decoration: none; color: var(--muted); font-size: 12.2px; font-weight: 600;
-    padding: 4px 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--panel-2);
-  }
-  .home-link:hover { color: var(--text); border-color: var(--cyan); }
-  .cta-link {
-    text-decoration: none; color: #ffffff; font-size: 12.2px; font-weight: 700;
-    padding: 5px 11px; border-radius: 8px; background: linear-gradient(135deg, #0284c7, #059669);
-  }
-  .cta-link:hover { filter: brightness(1.08); }
-  .tb-brand { font-weight: 800; font-size: 13.5px; }
-  .tbtn {
-    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-    padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
-  }
-  .tbtn:hover { border-color: var(--cyan); }
-  .tbtn.active { background: var(--green); color: #ffffff; border-color: var(--green); }
-  .slide-dots { display: flex; gap: 5px; align-items: center; }
-  .dot-btn {
-    background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
-    padding: 4px 10px; border-radius: 999px; font-size: 11.8px; font-weight: 700; cursor: pointer;
-  }
-  .dot-btn.active { background: var(--green); color: #ffffff; border-color: var(--green); }
+  a { color: var(--primary); text-decoration: none; }
+  a:hover { text-decoration: underline; }
 
-  .stage-shell { max-width: 1460px; margin: 0 auto; padding: 16px 20px 36px; }
-  body.deck-mode .stage-shell {
-    min-height: calc(100vh - 52px);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 12px 20px 20px;
+  /* Single-row Editorial Masthead */
+  .masthead {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(250, 248, 244, 0.96);
+    border-bottom: 1px solid var(--line);
+    padding: 0 28px;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
   }
-  .slide {
-    width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
-    padding: 18px 22px; box-shadow: var(--shadow); margin-bottom: 18px;
+  .mh-left, .mh-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
   }
-  body.deck-mode .slide {
-    display: none; max-width: 1380px; min-height: min(760px, calc(100vh - 102px));
-    margin-bottom: 0; flex-direction: column; justify-content: space-between;
+  .back-link {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
   }
-  body.deck-mode .slide.current { display: flex; }
-  @media (max-width: 920px) {
-    body.deck-mode .stage-shell { display: block; min-height: auto; }
-    body.deck-mode .slide { display: flex; min-height: auto; margin-bottom: 16px; }
+  .back-link:hover { color: var(--ink); text-decoration: none; }
+  .mh-sep { width: 1px; height: 14px; background: var(--line-strong); }
+  .mh-title {
+    font-family: var(--serif);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
   }
-  .slide.flash { animation: pulseBorder 0.9s ease; }
-  @keyframes pulseBorder { 0% { box-shadow: 0 0 0 3px var(--green); } 100% { box-shadow: var(--shadow); } }
+  .mh-venue {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-style: italic;
+    white-space: nowrap;
+  }
+  .mh-nav-link {
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .mh-nav-link:hover { color: var(--primary); }
+  .cta-solid {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--primary);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    white-space: nowrap;
+  }
+  .cta-solid:hover { background: #162C49; text-decoration: none; }
 
-  .slide-head {
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
-    gap: 10px; margin-bottom: 12px;
+  .lang-seg {
+    display: inline-flex;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: var(--surface);
   }
-  h1 { margin: 0 0 6px; font-size: 24px; }
-  h2 { margin: 0; font-size: 17.5px; font-weight: 800; }
-  .subtitle { margin: 0; color: var(--muted); font-size: 13.4px; max-width: 860px; }
-  .pill-tag {
-    font-size: 11.4px; color: var(--muted); background: var(--panel-2);
-    border: 1px solid var(--border); border-radius: 999px; padding: 4px 11px; white-space: nowrap;
+  .lang-seg button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 9px;
+    cursor: pointer;
+    font-family: var(--sans);
   }
-  .hero-banner {
-    background: radial-gradient(960px 260px at 14% -20%, rgba(52,211,153,0.16), transparent 60%),
-                radial-gradient(840px 240px at 86% -12%, rgba(56,189,248,0.16), transparent 55%),
-                var(--surface);
-    border: 1px solid var(--border); border-radius: 14px; padding: 17px 20px; margin-bottom: 14px;
+  .lang-seg button.active {
+    background: var(--ink);
+    color: #FFFFFF;
   }
-  .icards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  @media (max-width: 780px) { .icards { grid-template-columns: 1fr; } }
-  .ic {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 13px;
-    padding: 13px 15px; font-size: 12.8px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
-  }
-  .ic-t { font-weight: 800; font-size: 13.4px; }
-  .ic p { margin: 0; color: var(--text-soft); }
-  .jump-link {
-    align-self: flex-start; background: transparent; border: 1px solid var(--border);
-    color: var(--green); font-size: 11.6px; font-weight: 700; padding: 4px 9px; border-radius: 7px; cursor: pointer;
-  }
-  .jump-link:hover { border-color: var(--green); background: rgba(16,185,129,0.1); }
 
-  /* Controls Bar */
-  .bar {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
-    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-    padding: 9px 13px; margin-bottom: 12px;
+  /* Main Container */
+  .page {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 22px 28px 56px;
   }
-  .btn-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
-  .pbtn {
-    background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
-    padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
-  }
-  .pbtn:hover { color: var(--text); border-color: var(--cyan); }
-  .pbtn.on-c { color: #ffffff; background: #0284c7; border-color: #0284c7; }
-  .pbtn.on-g { color: #ffffff; background: #059669; border-color: #059669; }
-  .pbtn.on-r { background: rgba(244,63,94,0.16); color: var(--red); border-color: var(--red); }
 
-  /* Slide 2: Paint Anatomy -> Live PhysioSynth */
-  .paint-grid {
-    display: grid; grid-template-columns: minmax(280px, 1fr) minmax(280px, 1fr) minmax(260px, 0.85fr);
-    gap: 14px; align-items: start;
+  /* Compact Editorial Header */
+  .hero {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 16px;
+    flex-wrap: wrap;
   }
-  @media (max-width: 1060px) { .paint-grid { grid-template-columns: 1fr 1fr; } }
-  @media (max-width: 700px) { .paint-grid { grid-template-columns: 1fr; } }
-  .sub-card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px;
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--secondary);
+    margin: 0 0 5px;
   }
-  .cv-frame {
-    position: relative; max-width: 310px; margin: 8px auto 0;
+  h1 {
+    font-family: var(--serif);
+    font-size: clamp(23px, 2.5vw, 30px);
+    font-weight: 400;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    margin: 0 0 6px;
+    color: var(--ink);
+  }
+  .lede {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 13.5px;
+    max-width: 820px;
+  }
+  .hero-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* Unified Workbench Control Bar */
+  .ctrl-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-card);
+  }
+  .ctrl-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .ctrl-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-right: 2px;
+  }
+  .seg-tabs {
+    display: inline-flex;
+    background: var(--bg-subtle);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg-btn {
+    border: 0;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: var(--sans);
+    font-size: 12.2px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+  }
+  .seg-btn:hover { color: var(--ink); background: rgba(255, 255, 255, 0.7); }
+  .seg-btn.active {
+    background: var(--primary);
+    color: #FFFFFF;
+  }
+
+  .btn-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid var(--secondary);
+    background: var(--secondary-soft);
+    color: var(--secondary);
+    font-family: var(--sans);
+    font-size: 12.2px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+  .btn-toggle:hover { filter: brightness(0.97); }
+  .btn-toggle .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--secondary);
+  }
+  .btn-toggle.muted {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+  .btn-toggle.muted .dot { background: var(--danger); }
+
+  .btn-quiet {
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+  .btn-quiet:hover { border-color: var(--ink); color: var(--ink); }
+
+  /* Three Synchronized Radiology Panels */
+  .triptych {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    align-items: stretch;
+  }
+  @media (max-width: 1060px) {
+    .triptych { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 14px 15px 15px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid var(--bg-subtle);
+    padding-bottom: 7px;
+  }
+  .stage-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-right: 6px;
+  }
+  .panel-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .panel-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .panel-tag.warn { color: var(--danger); }
+
+  /* Matte Radiology Viewport Frame */
+  .vp-wrap {
+    position: relative;
+    background: var(--viewport);
+    border: 1px solid var(--viewport-edge);
+    border-radius: 5px;
+    padding: 4px;
+    overflow: hidden;
   }
   canvas.med {
-    width: 100%; aspect-ratio: 1 / 1; border-radius: 12px; border: 1.5px solid #2b3e66;
-    background: #03060d; display: block; touch-action: none;
+    width: 100%;
+    aspect-ratio: 288 / 224;
+    display: block;
+    background: var(--viewport);
+    border-radius: 2px;
+    touch-action: none;
   }
   canvas#cvSeg { cursor: crosshair; }
-  .brush-row {
-    display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px;
+
+  /* Stage 1 Brush & Probe Controls */
+  .brush-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
   }
   .swatch-btn {
-    display: inline-flex; align-items: center; gap: 5px;
-    background: var(--panel); color: var(--text-soft); border: 1px solid var(--border);
-    padding: 4px 8px; border-radius: 7px; font-size: 11.4px; font-weight: 700; cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink-soft);
+    font-family: var(--sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
   }
-  .swatch-btn.active { border-color: var(--cyan); background: rgba(56,189,248,0.14); color: var(--text); }
-  .sw-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .swatch-btn:hover { border-color: var(--line-strong); color: var(--ink); }
+  .swatch-btn.active {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+  .sw-chip {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    display: inline-block;
+    border: 1px solid rgba(28, 25, 23, 0.22);
+    flex-shrink: 0;
+  }
 
-  .eq-mini {
-    background: #090e1c; color: #e2e8f0; border: 1px solid #243252; border-radius: 10px;
-    padding: 9px 11px; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px;
-    white-space: pre-wrap; margin-bottom: 10px;
+  .probe-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--bg-subtle);
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: auto;
   }
-  .tbar-list { display: grid; gap: 7px; }
-  .tbar { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; }
-  .tbar-h { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; margin-bottom: 4px; }
-  .tbar-trk { height: 7px; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
-  .tbar-fill { height: 100%; border-radius: 99px; }
-  .diag {
-    margin-top: 9px; padding: 9px 11px; border-radius: 10px; font-size: 12.1px;
-    border: 1px solid transparent; color: var(--text);
+  .probe-readout {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .diag-ok { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.45); }
-  .diag-warn { background: rgba(244,63,94,0.13); border-color: rgba(244,63,94,0.48); }
+  .brush-size {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    font-size: 11.5px;
+  }
 
-  /* Slide 3: Pipeline SVG + DDPM Stepper */
+  /* Custom Hairline Range Slider */
+  input[type="range"].hairline {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 3px;
+    background: var(--line-strong);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"].hairline::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--primary);
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 0 0 1px var(--primary);
+  }
+  input[type="range"].hairline::-moz-range-thumb {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--primary);
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 0 0 1px var(--primary);
+  }
+
+  /* Stage 2 Diagnostic & Formula */
+  .diag-box {
+    padding: 9px 11px;
+    border-radius: var(--radius-sm);
+    font-size: 12.2px;
+    line-height: 1.48;
+    border-left: 3px solid var(--secondary);
+    background: var(--bg-subtle);
+    color: var(--ink-soft);
+  }
+  .diag-box strong { color: var(--ink); }
+  .diag-box.warn {
+    border-left-color: var(--danger);
+    background: var(--danger-soft);
+    color: #4C0519;
+  }
+  .diag-box.warn strong { color: var(--danger); }
+
+  .eq-block {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-family: var(--mono);
+    font-size: 11.2px;
+    line-height: 1.5;
+    color: var(--ink);
+    white-space: pre-wrap;
+    font-variant-numeric: tabular-nums;
+    margin-top: auto;
+  }
+
+  /* Stage 3 DDPM Controls */
+  .ddpm-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+  }
+  .ddpm-ctrl input[type="range"] { flex: 1; }
+  .step-val {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--primary);
+    min-width: 56px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .btn-play {
+    border: 1px solid var(--primary);
+    background: var(--primary);
+    color: #FFFFFF;
+    font-family: var(--sans);
+    font-size: 11.8px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-play:hover { background: #162C49; }
+
+  .boundary-note {
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--accent);
+    background: var(--accent-soft);
+    font-size: 11.8px;
+    line-height: 1.48;
+    color: var(--ink-soft);
+    margin-top: auto;
+  }
+  .boundary-note strong { color: var(--ink); }
+  .boundary-note code {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: rgba(28, 25, 23, 0.06);
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+
+  /* Live Tissue Intensity Strip */
+  .signal-strip {
+    margin-top: 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    box-shadow: var(--shadow-card);
+  }
+  .strip-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .strip-title {
+    font-size: 12.2px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink);
+  }
+  .strip-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .tbar-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 960px) { .tbar-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .tbar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .tbar {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 7px 9px;
+  }
+  .tbar-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.8px;
+    font-weight: 600;
+    margin-bottom: 5px;
+    color: var(--ink);
+  }
+  .tbar-name { display: inline-flex; align-items: center; gap: 5px; }
+  .tbar-pct {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .tbar-track {
+    height: 5px;
+    background: var(--line);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .tbar-fill {
+    height: 100%;
+    background: var(--primary);
+    border-radius: 3px;
+    transition: width 0.16s ease;
+  }
+  .tbar-fill.muted-bar { background: var(--danger); }
+
+  /* Lower Editorial Sections */
+  .section {
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+  }
+  .sec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  h2 {
+    font-family: var(--serif);
+    font-size: 21px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    margin: 0;
+    color: var(--ink);
+  }
+  .sec-note { font-size: 12.5px; color: var(--muted); }
+
+  /* Architecture Diagram + Inspector */
   .pipe-grid {
-    display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.95fr); gap: 15px; align-items: start;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.95fr);
+    gap: 16px;
+    align-items: stretch;
   }
-  @media (max-width: 1000px) { .pipe-grid { grid-template-columns: 1fr; } }
-  .svg-box {
-    background: var(--svg-bg); border: 1px solid var(--border); border-radius: 12px; padding: 8px;
-    overflow-x: auto; margin-bottom: 10px;
+  @media (max-width: 980px) { .pipe-grid { grid-template-columns: 1fr; } }
+
+  .svg-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
   }
-  svg#svgPipe { width: 100%; min-width: 560px; height: auto; display: block; }
+  .svg-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 11.5px;
+    color: var(--muted);
+    padding-top: 8px;
+    border-top: 1px solid var(--bg-subtle);
+  }
+  .leg-item { display: inline-flex; align-items: center; gap: 6px; }
+  .leg-line { width: 20px; height: 0; display: inline-block; }
+
+  svg#svgPipe { width: 100%; height: auto; display: block; }
+  .flow-arrow {
+    stroke-dasharray: 4 3;
+    animation: flowDash 1.4s linear infinite;
+  }
+  @keyframes flowDash {
+    to { stroke-dashoffset: -14; }
+  }
   .pnode { cursor: pointer; }
-  .pnode:hover rect { filter: brightness(1.12); }
-  .pnode.sel rect { stroke-width: 2.8 !important; filter: drop-shadow(0 0 8px rgba(52,211,153,0.45)); }
+  .pnode rect { transition: fill 0.12s ease, stroke-width 0.12s ease; }
+  .pnode:hover rect { fill: var(--bg-subtle); }
+  .pnode.sel rect { fill: var(--primary-soft); stroke-width: 2.2 !important; }
 
-  .insp { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
-  .insp h4 { margin: 0 0 6px; font-size: 14.6px; }
-  .insp p { margin: 0 0 8px; font-size: 12.5px; color: var(--text-soft); }
-  .kv-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-  .kv { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; }
-  .kv-k { font-size: 10px; color: var(--muted); text-transform: uppercase; }
-  .kv-v { font-size: 11.6px; font-family: ui-monospace, Consolas, monospace; color: var(--text); margin-top: 2px; }
-
-  .slider-row {
-    display: flex; align-items: center; gap: 9px; font-size: 12px;
-    background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; padding: 6px 10px;
-    margin-bottom: 8px;
+  .insp-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
   }
-  .slider-row input { flex: 1; accent-color: var(--green); }
-  .honest-note {
-    margin-top: 8px; padding: 8px 10px; border-radius: 9px; font-size: 11.6px;
-    background: rgba(245,158,11,0.10); border: 1px solid rgba(245,158,11,0.4); color: var(--text-soft);
+  .insp-card h3 {
+    font-family: var(--serif);
+    font-size: 16.5px;
+    font-weight: 700;
+    margin: 0 0 6px;
+    color: var(--ink);
+  }
+  .insp-card p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.55;
+  }
+  .kv-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--bg-subtle);
+  }
+  .kv-k {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .kv-v {
+    font-family: var(--mono);
+    font-size: 11.6px;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
   }
 
-  /* Slide 4: Tables */
-  .two-tbl { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 15px; }
-  @media (max-width: 980px) { .two-tbl { grid-template-columns: 1fr; } }
-  table.summary { width: 100%; border-collapse: collapse; font-size: 12.2px; }
-  table.summary th, table.summary td { padding: 7px 9px; border-bottom: 1px solid var(--border); text-align: left; }
-  table.summary th { color: var(--muted); font-size: 10.8px; text-transform: uppercase; background: var(--surface); }
-  .live-cta-box {
-    margin-top: 12px; padding: 13px 16px; border-radius: 12px;
-    background: radial-gradient(600px 180px at 10% 0%, rgba(52,211,153,0.16), transparent 60%), var(--surface);
-    border: 1px solid var(--green); display: flex; flex-wrap: wrap; align-items: center;
-    justify-content: space-between; gap: 12px; font-size: 12.8px;
+  /* Booktabs Reference Tables */
+  .tables-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 0.85fr;
+    gap: 16px;
+    align-items: start;
   }
+  @media (max-width: 980px) { .tables-grid { grid-template-columns: 1fr; } }
 
-  .slide-foot {
-    margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
-    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-    font-size: 11.8px; color: var(--muted);
+  .tbl-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    box-shadow: var(--shadow-card);
+  }
+  .tbl-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0 0 10px;
+  }
+  table.booktabs {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.4px;
+    font-variant-numeric: tabular-nums;
+  }
+  table.booktabs th {
+    font-size: 10.8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    text-align: left;
+    padding: 7px 8px;
+    border-top: 1.5px solid var(--ink);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  table.booktabs td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--bg-subtle);
+    color: var(--ink-soft);
+    vertical-align: top;
+  }
+  table.booktabs tbody tr:last-child td { border-bottom: 1.5px solid var(--ink); }
+  table.booktabs td.num, table.booktabs th.num {
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .own-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .own-pre { background: var(--bg-subtle); color: var(--ink-soft); border: 1px dashed var(--line-strong); }
+  .own-phy { background: var(--secondary-soft); color: var(--secondary); border: 1px dotted var(--secondary); }
+  .own-trn { background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary); }
+
+  /* Companion Live App Strip */
+  .companion-bar {
+    margin-top: 20px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .companion-copy strong { font-size: 13.5px; color: var(--ink); display: block; margin-bottom: 2px; }
+  .companion-copy span { font-size: 12.5px; color: var(--muted); }
+
+  .page-foot {
+    margin-top: 28px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 11.8px;
+    color: var(--muted);
   }
 </style>
 </head>
-<body class="deck-mode">
+<body>
 
-<nav class="topbar">
-  <div class="tb-left">
-    <a class="home-link" href="../index.html">← musetee.org</a>
-    <span class="tb-brand" id="tbBrand">🧪 seg2med · Anatomy → Physics → Diffusion</span>
+<nav class="masthead" aria-label="Primary navigation">
+  <div class="mh-left">
+    <a class="back-link" href="../index.html">← musetee.org</a>
+    <span class="mh-sep" aria-hidden="true"></span>
+    <span class="mh-title">seg2med</span>
+    <span class="mh-venue">Physics in Medicine &amp; Biology, 2025</span>
   </div>
-  <div class="tb-center">
-    <button class="tbtn" id="btnPrevSlide">←</button>
-    <div class="slide-dots" id="slideDots"></div>
-    <button class="tbtn" id="btnNextSlide">→</button>
-  </div>
-  <div class="tb-right">
-    <a class="cta-link" href="https://seg2med.musetee.org/" target="_blank" rel="noopener" id="lnkLiveTop">Live 3D &amp; GPU Demo ↗</a>
-    <button class="tbtn active" id="btnLayout">16:9 Deck</button>
-    <button class="tbtn" id="btnTheme">☀ / 🌙</button>
-    <button class="tbtn" id="btnLang">EN / 中文</button>
+  <div class="mh-right">
+    <a class="mh-nav-link" href="https://doi.org/10.1088/1361-6560/ae2738" target="_blank" rel="noopener">Paper ↗</a>
+    <a class="mh-nav-link" href="https://github.com/seg2med/seg2med" target="_blank" rel="noopener">GitHub ↗</a>
+    <a class="cta-solid" href="https://seg2med.musetee.org/" target="_blank" rel="noopener" id="lnkLiveTop">Live 3D &amp; GPU Demo ↗</a>
+    <div class="lang-seg" role="group" aria-label="Language">
+      <button type="button" id="btnEn" class="active">EN</button>
+      <button type="button" id="btnZh">中文</button>
+    </div>
   </div>
 </nav>
 
-<main class="stage-shell">
-
-  <!-- SLIDE 1: HERO + 4 INTUITION CARDS -->
-  <section class="slide current" id="slide1">
+<main class="page">
+  <header class="hero">
     <div>
-      <div class="hero-banner">
-        <div class="slide-head" style="margin-bottom:0;">
-          <div>
-            <h1 id="h1Title"></h1>
-            <p class="subtitle" id="h1Sub"></p>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <span class="pill-tag" id="h1Badge"></span>
-            <a class="home-link" href="https://doi.org/10.1088/1361-6560/ae2738" target="_blank" rel="noopener">PMB 2025 ↗</a>
-            <a class="home-link" href="https://github.com/seg2med/seg2med" target="_blank" rel="noopener">GitHub ↗</a>
-          </div>
+      <p class="eyebrow" id="heroEyebrow">Interactive Mechanism Atlas · Offline Zero-CDN</p>
+      <h1 id="h1Title">seg2med: From Artificial Anatomy to Multimodal Medical Images</h1>
+      <p class="lede" id="h1Sub">Paint or edit organs on the left abdominal phantom, switch CT / T1 GRE / T2 SPACE / VIBE Dixon physics equations, mute PhysioSynth to see why raw semantic labels fail, and step through synchronized 500-step DDPM denoising.</p>
+    </div>
+    <div class="hero-meta" id="heroMeta">Verified against seg2med/seg2med<br>formulas.py · params_ct/mr.csv</div>
+  </header>
+
+  <!-- Unified Workbench Controls -->
+  <section aria-label="Interactive radiology workbench">
+    <div class="ctrl-bar">
+      <div class="ctrl-group">
+        <span class="ctrl-label" id="lblMod">Target Modality</span>
+        <div class="seg-tabs" role="tablist" aria-label="Imaging modality">
+          <button type="button" class="seg-btn active" id="modCT" role="tab" aria-selected="true">CT (HU)</button>
+          <button type="button" class="seg-btn" id="modT1" role="tab" aria-selected="false">MR T1 GRE</button>
+          <button type="button" class="seg-btn" id="modT2" role="tab" aria-selected="false">MR T2 SPACE</button>
+          <button type="button" class="seg-btn" id="modDixon" role="tab" aria-selected="false">MR VIBE Dixon</button>
         </div>
       </div>
-      <div class="icards" id="intuitionCards"></div>
+      <div class="ctrl-group">
+        <button type="button" class="btn-toggle" id="btnPrior"><span class="dot" aria-hidden="true"></span><span id="priorBtnTxt">PhysioSynth Prior: ON (Click to Mute)</span></button>
+        <button type="button" class="btn-quiet" id="btnResetPhantom">Reset Phantom</button>
+      </div>
     </div>
-    <div class="slide-foot">
-      <span id="foot1"></span>
-      <span id="keyHint1"></span>
+
+    <!-- Synchronized 3-Stage Radiology Triptych -->
+    <div class="triptych">
+      <!-- Stage 01: Editable Anatomy -->
+      <article class="panel">
+        <div class="panel-head">
+          <div><span class="stage-num">01</span><span class="panel-title" id="segTitle">Editable Anatomy Map</span></div>
+          <span class="panel-tag" id="segHint">Drag to paint</span>
+        </div>
+        <div class="vp-wrap">
+          <canvas id="cvSeg" class="med" width="288" height="224" aria-label="Editable abdominal anatomy segmentation map"></canvas>
+        </div>
+        <div class="brush-grid" id="brushRow"></div>
+        <div class="probe-row">
+          <span class="probe-readout" id="hoverProbe">Hover slice to inspect tissue</span>
+          <label class="brush-size"><span id="lblBrushSz">Brush</span><input type="range" class="hairline" id="slBrush" min="4" max="22" value="12" style="width:76px;"></label>
+        </div>
+      </article>
+
+      <!-- Stage 02: PhysioSynth Prior -->
+      <article class="panel">
+        <div class="panel-head">
+          <div><span class="stage-num">02</span><span class="panel-title" id="priorTitle">PhysioSynth Physical Prior</span></div>
+          <span class="panel-tag" id="priorBadge">CT (HU)</span>
+        </div>
+        <div class="vp-wrap">
+          <canvas id="cvPrior" class="med" width="288" height="224" aria-label="PhysioSynth physical intensity prior output"></canvas>
+        </div>
+        <div class="diag-box" id="priorDiag"></div>
+        <div class="eq-block" id="eqMini"></div>
+      </article>
+
+      <!-- Stage 03: Synchronized 500-Step DDPM -->
+      <article class="panel">
+        <div class="panel-head">
+          <div><span class="stage-num">03</span><span class="panel-title" id="diffTitle">Prior-Conditioned 2D DDPM</span></div>
+          <span class="panel-tag" id="diffBadge">t = 0 / 500</span>
+        </div>
+        <div class="vp-wrap">
+          <canvas id="cvDiff" class="med" width="288" height="224" aria-label="Illustrative prior-conditioned 500-step DDPM denoising"></canvas>
+        </div>
+        <div class="ddpm-ctrl">
+          <button type="button" class="btn-play" id="btnPlayDiff">Play 500 → 0</button>
+          <input type="range" class="hairline" id="slStep" min="0" max="500" step="10" value="0" aria-label="Diffusion timestep">
+          <span class="step-val" id="valStep">t = 0</span>
+        </div>
+        <div class="boundary-note" id="honestNote"></div>
+      </article>
+    </div>
+
+    <!-- Live Tissue Signal Readout Strip -->
+    <div class="signal-strip">
+      <div class="strip-head">
+        <span class="strip-title" id="barsTitle">Normalized Tissue Signal Intensity (Live)</span>
+        <span class="strip-sub" id="barsSub">Compare how Cyst/Fluid, Fat, Liver, and Bone reorder across CT, T1 GRE, and T2 SPACE</span>
+      </div>
+      <div class="tbar-grid" id="organBars"></div>
     </div>
   </section>
 
-  <!-- SLIDE 2: PAINT ANATOMY -> LIVE PHYSIOSYNTH PRIOR + MUTE SWITCH -->
-  <section class="slide" id="slide2">
-    <div>
-      <div class="slide-head">
-        <div>
-          <h2 id="s2Title"></h2>
-          <p class="subtitle" id="s2Sub"></p>
-        </div>
-      </div>
-
-      <div class="bar">
-        <div class="btn-group">
-          <span style="color:var(--muted);" id="lblMod"></span>
-          <button class="pbtn on-c" id="modCT">CT (HU)</button>
-          <button class="pbtn" id="modT1">MR T1 GRE</button>
-          <button class="pbtn" id="modT2">MR T2 SPACE</button>
-          <button class="pbtn" id="modDixon">MR VIBE Dixon</button>
-        </div>
-        <div class="btn-group">
-          <button class="pbtn on-g" id="btnPrior"></button>
-          <button class="tbtn" id="btnResetPhantom"></button>
-        </div>
-      </div>
-
-      <div class="paint-grid">
-        <!-- Left: Editable Segmentation Canvas -->
-        <div class="sub-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-            <strong id="segTitle" style="font-size:13.4px;"></strong>
-            <span id="segHint" style="font-size:11.2px;color:var(--muted);"></span>
-          </div>
-          <div class="cv-frame">
-            <canvas id="cvSeg" class="med" width="224" height="224"></canvas>
-          </div>
-          <div class="brush-row" id="brushRow"></div>
-          <div style="margin-top:7px;font-size:11.4px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <span id="hoverProbe"></span>
-            <label style="display:inline-flex;align-items:center;gap:5px;"><span id="lblBrushSz"></span><input type="range" id="slBrush" min="4" max="20" value="11" style="width:74px;accent-color:var(--cyan);"></label>
-          </div>
-        </div>
-
-        <!-- Center: Live PhysioSynth Prior Canvas -->
-        <div class="sub-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-            <strong id="priorTitle" style="font-size:13.4px;"></strong>
-            <span id="priorBadge" style="font-size:11.2px;color:var(--green);"></span>
-          </div>
-          <div class="cv-frame">
-            <canvas id="cvPrior" class="med" width="224" height="224"></canvas>
-          </div>
-          <div class="diag diag-ok" id="priorDiag"></div>
-        </div>
-
-        <!-- Right: Exact Equation + Tissue Signal Bars -->
-        <div class="sub-card">
-          <strong id="eqTitle" style="display:block;font-size:13.4px;margin-bottom:7px;"></strong>
-          <div class="eq-mini" id="eqMini"></div>
-          <strong id="barsTitle" style="display:block;font-size:12.6px;margin-bottom:7px;color:var(--muted);"></strong>
-          <div class="tbar-list" id="organBars"></div>
-        </div>
-      </div>
+  <!-- Section 2: Interactive Architecture Flow -->
+  <section class="section" aria-labelledby="archHeading">
+    <div class="sec-head">
+      <h2 id="archHeading">Pipeline Architecture &amp; Module Ownership</h2>
+      <span class="sec-note" id="archSub">Click any stage to inspect tensor shapes, verified specs, and module ownership.</span>
     </div>
-    <div class="slide-foot">
-      <span id="foot2"></span>
-      <button class="tbtn" id="jumpDiff"></button>
+    <div class="pipe-grid">
+      <div class="svg-card">
+        <svg id="svgPipe" viewBox="0 0 760 148" role="img" aria-label="Interactive seg2med pipeline diagram"></svg>
+        <div class="svg-legend" id="svgLegend"></div>
+      </div>
+      <div class="insp-card" id="pipeInsp"></div>
     </div>
   </section>
 
-  <!-- SLIDE 3: CLICKABLE PIPELINE SVG + 500-STEP PRIOR-CONDITIONED DDPM -->
-  <section class="slide" id="slide3">
-    <div>
-      <div class="slide-head">
-        <div>
-          <h2 id="s3Title"></h2>
-          <p class="subtitle" id="s3Sub"></p>
-        </div>
+  <!-- Section 3: Verified Tables & Companion Live App -->
+  <section class="section" aria-labelledby="refHeading">
+    <div class="sec-head">
+      <h2 id="refHeading">Verified Specifications &amp; Source Tissue Constants</h2>
+      <span class="sec-note" id="refSub">All parameters verified against public seg2med/seg2med configuration and CSV tables.</span>
+    </div>
+    <div class="tables-grid">
+      <div class="tbl-card">
+        <p class="tbl-title" id="ownTitle">Architecture Ownership &amp; Scale</p>
+        <table class="booktabs" id="ownTable"></table>
       </div>
-
-      <div class="pipe-grid">
-        <div>
-          <div class="svg-box">
-            <svg id="svgPipe" viewBox="0 0 760 220"></svg>
-          </div>
-          <div class="insp" id="pipeInsp"></div>
-        </div>
-
-        <div class="sub-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
-            <strong id="diffTitle" style="font-size:13.6px;"></strong>
-            <button class="pbtn on-g" id="btnPlayDiff"></button>
-          </div>
-          <div class="slider-row">
-            <span id="lblT"></span>
-            <input type="range" id="slStep" min="0" max="500" step="10" value="0">
-            <strong id="valStep" style="color:var(--green);min-width:64px;">t = 0</strong>
-          </div>
-          <div class="cv-frame" style="max-width:268px;">
-            <canvas id="cvDiff" class="med" width="224" height="224"></canvas>
-          </div>
-          <div class="honest-note" id="honestNote"></div>
-        </div>
+      <div class="tbl-card">
+        <p class="tbl-title" id="paramTitle">Tissue Constants (params_ct / params_mr)</p>
+        <table class="booktabs" id="paramTable"></table>
       </div>
     </div>
-    <div class="slide-foot">
-      <span id="foot3"></span>
-      <button class="tbtn" id="jumpPaint"></button>
+
+    <div class="companion-bar">
+      <div class="companion-copy" id="ctaText"></div>
+      <a class="cta-solid" href="https://seg2med.musetee.org/" target="_blank" rel="noopener" id="lnkLiveBot">Launch Live 3D &amp; GPU Demo ↗</a>
     </div>
   </section>
 
-  <!-- SLIDE 4: OWNERSHIP TABLE + REAL PHYSIOSYNTH PARAMETERS + LIVE DEMO CTA -->
-  <section class="slide" id="slide4">
-    <div>
-      <div class="slide-head">
-        <div>
-          <h2 id="s4Title"></h2>
-          <p class="subtitle" id="s4Sub"></p>
-        </div>
-      </div>
-
-      <div class="two-tbl">
-        <div class="sub-card">
-          <strong id="ownTitle" style="display:block;margin-bottom:8px;font-size:13.6px;"></strong>
-          <table class="summary" id="ownTable"></table>
-        </div>
-        <div class="sub-card">
-          <strong id="paramTitle" style="display:block;margin-bottom:8px;font-size:13.6px;"></strong>
-          <table class="summary" id="paramTable"></table>
-        </div>
-      </div>
-
-      <div class="live-cta-box">
-        <div id="ctaText"></div>
-        <a class="cta-link" href="https://seg2med.musetee.org/" target="_blank" rel="noopener" id="lnkLiveBot">Open Live 3D &amp; GPU Demo ↗</a>
-      </div>
-    </div>
-    <div class="slide-foot">
-      <span id="foot4"></span>
-      <span id="footRight4"></span>
-    </div>
-  </section>
-
+  <footer class="page-foot">
+    <span id="footLeft">Offline single-file principle atlas · Zero external CDN · Pure synthetic abdominal phantom (zero patient data)</span>
+    <span id="footRight">seg2med · Physics in Medicine &amp; Biology (2025)</span>
+  </footer>
 </main>
 
 <script>
 // ===================== VERIFIED PHYSIOSYNTH CONSTANTS (seg2med/seg2med) =====================
-// Organ IDs in our 224x224 editable abdominal phantom:
-// 0=Air, 1=Fat (subcutaneous/torso), 2=Muscle, 3=Liver, 4=Spleen, 5=Kidney, 6=Fluid/Gallbladder/Cyst, 7=Vertebra (Bone), 8=Aorta
+// Muted, radiology-atlas segmentation palette (no garish neon fills)
 const ORGANS = [
-  { id: 0, key: 'air',      name: { en: 'Air / Eraser', zh: '空气/橡皮擦' }, segCol: [14, 19, 32],   hu: -1000, t1: 1,    t2: 1,   rho: 0  },
-  { id: 1, key: 'fat',      name: { en: 'Fat', zh: '脂肪' },                segCol: [245, 196, 81], hu: -100,  t1: 275,  t2: 90,  rho: 95 },
-  { id: 2, key: 'muscle',   name: { en: 'Muscle', zh: '肌肉' },             segCol: [186, 85, 100], hu: 60,    t1: 1142, t2: 45,  rho: 80 },
-  { id: 3, key: 'liver',    name: { en: 'Liver', zh: '肝脏' },              segCol: [168, 85, 247], hu: 50,    t1: 809,  t2: 34,  rho: 90 },
-  { id: 4, key: 'spleen',   name: { en: 'Spleen', zh: '脾脏' },             segCol: [56, 189, 248], hu: 40,    t1: 1328, t2: 61,  rho: 90 },
-  { id: 5, key: 'kidney',   name: { en: 'Kidney', zh: '肾脏' },             segCol: [52, 211, 153], hu: 30,    t1: 1142, t2: 154, rho: 90 },
-  { id: 6, key: 'fluid',    name: { en: 'Cyst / Fluid', zh: '囊肿/积液' },   segCol: [34, 211, 238], hu: 10,    t1: 2800, t2: 450, rho: 100},
-  { id: 7, key: 'vertebra', name: { en: 'Vertebra', zh: '椎体骨' },          segCol: [226, 232, 240],hu: 300,   t1: 400,  t2: 70,  rho: 95 },
-  { id: 8, key: 'aorta',    name: { en: 'Aorta', zh: '主动脉' },             segCol: [244, 63, 94],  hu: 50,    t1: 1300, t2: 100, rho: 95 }
+  { id: 0, key: 'air',      name: { en: 'Air / Eraser', zh: '空气/橡皮擦' }, segCol: [14, 17, 22],   hu: -1000, t1: 1,    t2: 1,   rho: 0   },
+  { id: 1, key: 'fat',      name: { en: 'Fat',          zh: '脂肪' },        segCol: [194, 169, 130], hu: -100,  t1: 275,  t2: 90,  rho: 95  },
+  { id: 2, key: 'muscle',   name: { en: 'Muscle',       zh: '肌肉' },        segCol: [152, 102, 102], hu: 60,    t1: 1142, t2: 45,  rho: 80  },
+  { id: 3, key: 'liver',    name: { en: 'Liver',        zh: '肝脏' },        segCol: [136, 107, 88],  hu: 50,    t1: 809,  t2: 34,  rho: 90  },
+  { id: 4, key: 'spleen',   name: { en: 'Spleen',       zh: '脾脏' },        segCol: [96, 124, 142],  hu: 40,    t1: 1328, t2: 61,  rho: 90  },
+  { id: 5, key: 'kidney',   name: { en: 'Kidney',       zh: '肾脏' },        segCol: [92, 132, 120],  hu: 30,    t1: 1142, t2: 154, rho: 90  },
+  { id: 6, key: 'fluid',    name: { en: 'Cyst / Fluid', zh: '囊肿/积液' },   segCol: [94, 149, 184],  hu: 10,    t1: 2800, t2: 450, rho: 100 },
+  { id: 7, key: 'vertebra', name: { en: 'Vertebra',     zh: '椎体骨' },      segCol: [222, 217, 206], hu: 300,   t1: 400,  t2: 70,  rho: 95  },
+  { id: 8, key: 'aorta',    name: { en: 'Aorta',        zh: '主动脉' },      segCol: [176, 88, 86],   hu: 50,    t1: 1300, t2: 100, rho: 95  }
 ];
 
 // Exact equations from seg2med_physiosynth/formulas.py
@@ -456,23 +973,20 @@ function greSignal(t1, t2, rho, te, tr, alphaDeg) {
   const a = (alphaDeg * Math.PI) / 180;
   return rho * Math.sin(a) * (1 - Math.exp(-tr / t1)) * Math.exp(-te / t2) / (1 - Math.cos(a) * Math.exp(-tr / t1));
 }
+
 function organIntensity(org, mod) {
   if (org.id === 0) return 0;
   if (mod === 'ct') {
-    // Soft-tissue/abdomen display window [-200, 350] HU
     return Math.max(0.04, Math.min(1, (org.hu + 200) / 550));
   }
   if (mod === 't1') {
-    // gre_t1: TE=4.0 ms, TR=7.0 ms, alpha=10 deg
     const raw = greSignal(org.t1, org.t2, org.rho, 4.0, 7.0, 10);
     return Math.min(1, raw / 14.5);
   }
   if (mod === 't2') {
-    // t2_space: TR=2000 ms, TE=150 ms
     const raw = org.rho * (1 - Math.exp(-2000 / org.t1)) * Math.exp(-150 / org.t2);
     return Math.min(1, raw / 36.0);
   }
-  // vibe_dixon_in: TE=2.3 ms, TR=4.6 ms, alpha=10 deg with phase factor
   const base = greSignal(org.t1, org.t2, org.rho, 2.3, 4.6, 10);
   const ph = 2 * Math.PI * 220 * 2.3 / 1000;
   const modFactor = Math.hypot(0.9 + 0.1 * Math.cos(ph), 0.1 * Math.sin(ph));
@@ -480,59 +994,107 @@ function organIntensity(org, mod) {
 }
 
 let lang = 'en';
-let deckMode = true;
-let curSlide = 0;
 let modality = 'ct';
 let priorOn = true;
-let activeBrush = 6; // Cyst/Fluid default brush so users can immediately paint a lesion!
+let activeBrush = 6; // Cyst/Fluid default
 let selectedPipe = 'physio';
 let diffTimer = null;
 
-const W = 224;
-const segGrid = new Uint8Array(W * W);
-// Deterministic unit noise field for illustrative DDPM visualization
-const noiseField = new Float32Array(W * W);
+const W = 288;
+const H = 224;
+const segGrid = new Uint8Array(W * H);
+const noiseField = new Float32Array(W * H);
+const smoothGrain = new Float32Array(W * H);
+
 (function initNoise() {
   let s = 1729;
-  for (let i = 0; i < W * W; i++) {
+  for (let i = 0; i < W * H; i++) {
     s = (s * 1664525 + 1013904223) >>> 0;
     const u1 = Math.max(1e-6, (s & 0xffff) / 65536);
     s = (s * 1664525 + 1013904223) >>> 0;
     const u2 = (s & 0xffff) / 65536;
     noiseField[i] = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   }
+  // 3x3 smoothed isotropic noise for authentic soft CT/MR parenchyma grain (no sine plaid)
+  for (let y = 1; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x;
+      smoothGrain[i] = (
+        noiseField[i] * 2 +
+        noiseField[i - 1] + noiseField[i + 1] + noiseField[i - W] + noiseField[i + W] +
+        0.5 * (noiseField[i - W - 1] + noiseField[i - W + 1] + noiseField[i + W - 1] + noiseField[i + W + 1])
+      ) / 8.0;
+    }
+  }
 })();
 
+// Anatomically proportioned axial upper-abdomen synthetic phantom (radiological convention: viewer left = patient right)
 function buildDefaultAbdomen() {
-  const cx = W / 2, cy = W / 2;
-  for (let y = 0; y < W; y++) {
+  const cx = W / 2;
+  const cy = H / 2 + 5;
+  for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
-      const nx = (x - cx) / 96;
-      const ny = (y - cy) / 74;
-      const body = nx * nx + ny * ny;
+      const dx = x - cx;
+      const dy = y - cy;
+
+      // Slightly flattened posterior torso contour resting on CT/MR table
+      const rx = 114;
+      const ry = dy > 0 ? 78 : 84;
+      const postFlat = dy > 46 ? Math.pow((dy - 46) / 26, 2) * 0.28 : 0;
+      const body = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) + postFlat;
       if (body > 1.0) { segGrid[i] = 0; continue; }
-      // Subcutaneous fat ring -> abdominal wall muscle -> torso fat cavity
-      let lbl = body > 0.78 ? 1 : (body > 0.64 ? 2 : 1);
-      // Liver (patient right = viewer left)
-      const liv = Math.pow((x - (cx - 38)) / 40, 2) + Math.pow((y - (cy - 6)) / 34, 2);
-      if (liv < 1.0 && x < cx + 2) lbl = 3;
-      // Spleen (patient left = viewer right posterior)
-      const spl = Math.pow((x - (cx + 50)) / 24, 2) + Math.pow((y - (cy + 4)) / 20, 2);
-      if (spl < 1.0) lbl = 4;
-      // Right & left kidneys
-      const rk = Math.pow((x - (cx - 28)) / 14, 2) + Math.pow((y - (cy + 26)) / 18, 2);
-      const lk = Math.pow((x - (cx + 28)) / 14, 2) + Math.pow((y - (cy + 26)) / 18, 2);
-      if (rk < 1.0 || lk < 1.0) lbl = 5;
-      // Small cyst / fluid pocket in right kidney
-      const cyst = Math.pow((x - (cx - 31)) / 5.5, 2) + Math.pow((y - (cy + 23)) / 5.5, 2);
+
+      // Subcutaneous fat -> abdominal wall musculature -> peritoneal/retroperitoneal fat
+      let lbl = body > 0.80 ? 1 : (body > 0.67 ? 2 : 1);
+
+      // Paraspinal erector spinae muscle groups flanking posterior spine
+      const psR = Math.pow((dx + 22) / 16, 2) + Math.pow((dy - 43) / 14, 2);
+      const psL = Math.pow((dx - 22) / 16, 2) + Math.pow((dy - 43) / 14, 2);
+      if (psR < 1.0 || psL < 1.0) lbl = 2;
+
+      // Liver: curved right lobe + tapering left lobe crossing anterior midline
+      const rLobe = Math.pow((dx + 44) / 46, 2) + Math.pow((dy + 10) / 40, 2);
+      const lLobe = Math.pow((dx + 4) / 36, 2) + Math.pow((dy + 34) / 16, 2);
+      if ((rLobe < 1.0 && dx < 12 && dy < 32) || (lLobe < 1.0 && dx < 28)) {
+        const indent = Math.pow((dx + 16) / 22, 2) + Math.pow((dy - 14) / 20, 2);
+        if (indent > 0.82) lbl = 3;
+      }
+
+      // Spleen: crescentic posterolateral left upper quadrant
+      const splOuter = Math.pow((dx - 64) / 25, 2) + Math.pow((dy - 6) / 28, 2);
+      const splHilum = Math.pow((dx - 47) / 15, 2) + Math.pow((dy - 2) / 14, 2);
+      if (splOuter < 1.0 && splHilum > 0.92 && body < 0.72) lbl = 4;
+
+      // Bilateral bean-shaped kidneys with medial hilum concavity
+      const rkBody = Math.pow((dx + 34) / 15, 2) + Math.pow((dy - 24) / 20, 2);
+      const rkHilum = Math.pow((dx + 21) / 8, 2) + Math.pow((dy - 22) / 10, 2);
+      if (rkBody < 1.0 && rkHilum > 1.0) lbl = 5;
+
+      const lkBody = Math.pow((dx - 34) / 15, 2) + Math.pow((dy - 22) / 20, 2);
+      const lkHilum = Math.pow((dx - 21) / 8, 2) + Math.pow((dy - 20) / 10, 2);
+      if (lkBody < 1.0 && lkHilum > 1.0) lbl = 5;
+
+      // Simple right renal cortical cyst (highlights T1 dark vs T2 bright physics)
+      const cyst = Math.pow((dx + 39) / 6.5, 2) + Math.pow((dy - 24) / 6.5, 2);
       if (cyst < 1.0) lbl = 6;
-      // Vertebra (posterior midline)
-      const vert = Math.pow((x - cx) / 14, 2) + Math.pow((y - (cy + 28)) / 13, 2);
-      if (vert < 1.0) lbl = 7;
-      // Aorta (anterior to vertebra)
-      const ao = Math.pow((x - (cx + 4)) / 6.5, 2) + Math.pow((y - (cy + 10)) / 6.5, 2);
+
+      // Realistic L1/L2 lumbar vertebra: oval body + transverse processes + posterior lamina + small spinal canal
+      const vBody = Math.pow(dx / 15.5, 2) + Math.pow((dy - 25) / 12.5, 2);
+      const vTrans = Math.pow(dx / 23, 2) + Math.pow((dy - 36) / 4.2, 2);
+      const vArch = Math.pow(dx / 11, 2) + Math.pow((dy - 41) / 9.5, 2);
+      const vSpin = Math.abs(dx) < 3.0 && dy > 44 && dy < 57;
+      const vCanal = Math.pow(dx / 5.0, 2) + Math.pow((dy - 39) / 4.2, 2);
+      if ((vBody < 1.0 || vTrans < 1.0 || vArch < 1.0 || vSpin) && vCanal > 1.0) lbl = 7;
+
+      // Abdominal aorta (slightly left of midline, anterior to vertebral body)
+      const ao = Math.pow((dx - 5) / 7.2, 2) + Math.pow((dy - 5) / 7.2, 2);
       if (ao < 1.0) lbl = 8;
+
+      // Inferior vena cava (right of aorta)
+      const ivc = Math.pow((dx + 10) / 7.5, 2) + Math.pow((dy - 3) / 5.2, 2);
+      if (ivc < 1.0) lbl = 8;
+
       segGrid[i] = lbl;
     }
   }
@@ -540,252 +1102,234 @@ function buildDefaultAbdomen() {
 
 const UI = {
   en: {
-    pageTitle: "seg2med · Anatomy-to-Physics-to-Diffusion Interactive Playground",
-    brand: "🧪 seg2med · Anatomy → Physics → Diffusion",
-    slides: ["1 Overview", "2 Paint & Physics Prior", "3 Pipeline & DDPM", "4 Tables & Live App"],
+    pageTitle: "seg2med — Anatomy, Physics Prior & Diffusion Interactive Atlas",
     liveTop: "Live 3D & GPU Demo ↗",
-    deckBtn: "16:9 Deck",
-    scrollBtn: "Scroll View",
-    h1Title: "🧪 seg2med · A Bridge from Artificial Anatomy to Multimodal Medical Images",
-    h1Sub: "Understand the PMB 2025 seg2med pipeline hands-on: paint or edit organs directly on an abdominal phantom, watch PhysioSynth translate identical anatomy into CT / T1 GRE / T2 SPACE physics priors, mute the physics prior to see why raw labels fail, and step through prior-conditioned diffusion.",
-    h1Badge: "Phys. Med. Biol. 2025 · Offline zero-CDN sandbox",
-    cards: [
-      { col: "var(--green)", t: "① Anatomy Is the Shared Cross-Modal Anchor", p: "Start from one organ + tissue segmentation map. Because geometry is shared across CT, T1 GRE, and T2 SPACE, every synthesized contrast aligns pixel-for-pixel.", jump: 1, jlbl: "Paint Anatomy Now →" },
-      { col: "var(--cyan)", t: "② PhysioSynth Translates Labels into Real Physics", p: "Instead of forcing a network to memorize integer IDs, PhysioSynth applies real HU tables and GRE/SPACE signal equations to create a continuous physical intensity prior.", jump: 1, jlbl: "Switch CT / T1 / T2 →" },
-      { col: "var(--red)", t: "③ Why Physics Prior Beats Raw Semantic Labels", p: "Mute PhysioSynth to drop back to raw discrete label IDs: the continuous physical brightness scale vanishes, making cross-contrast transfer brittle.", jump: 1, jlbl: "Mute Physics Prior →" },
-      { col: "var(--purple)", t: "④ Prior-Conditioned DDPM Adds Realistic Texture", p: "A 256×256 2D DDPM (channels [64,128,256,256], 500 steps) uses the physics prior as spatial conditioning to synthesize realistic scanner texture and noise.", jump: 2, jlbl: "Step 500-Step DDPM →" }
+    heroEyebrow: "Interactive Mechanism Atlas · Offline Zero-CDN",
+    h1Title: "seg2med: From Artificial Anatomy to Multimodal Medical Images",
+    h1Sub: "Paint or edit organs on the left abdominal phantom, switch CT / T1 GRE / T2 SPACE / VIBE Dixon physics equations, mute PhysioSynth to see why raw semantic labels fail, and step through synchronized 500-step DDPM denoising.",
+    heroMeta: "Verified against seg2med/seg2med\nformulas.py · params_ct/mr.csv",
+    lblMod: "Target Modality",
+    priorOnBtn: "PhysioSynth Prior: ON (Click to Mute)",
+    priorOffBtn: "PhysioSynth MUTED (Raw IDs 0..8) · Restore",
+    resetBtn: "Reset Phantom",
+    segTitle: "Editable Anatomy Map",
+    segHint: "Drag to paint",
+    hoverDefault: "Hover slice to inspect tissue",
+    lblBrushSz: "Brush",
+    priorTitle: "PhysioSynth Physical Prior",
+    diffTitle: "Prior-Conditioned 2D DDPM",
+    btnPlay: "Play 500 → 0",
+    honestNote: "<strong>Honest boundary:</strong> This viewport illustrates how the physics prior anchors your painted anatomy across 500 denoising steps. To run the <strong>real trained GPU DDPM weights</strong> (<code>ddpm_ct256.pt</code> / <code>ddpm_mr256.pt</code>), open <a href=\"https://seg2med.musetee.org/\" target=\"_blank\" rel=\"noopener\">seg2med.musetee.org ↗</a>.",
+    barsTitle: "Normalized Tissue Signal Intensity (Live)",
+    barsSub: "Watch how Cyst/Fluid, Fat, Liver, and Vertebra reorder across CT, T1 GRE, and T2 SPACE",
+    archHeading: "Pipeline Architecture & Module Ownership",
+    archSub: "Click any stage to inspect tensor shapes, verified specs, and module ownership.",
+    legend: [
+      { cls: "dashed", col: "#6B655E", txt: "Pretrained external base (TotalSegmentator)" },
+      { cls: "dotted", col: "#0F766E", txt: "Zero-parameter physics equations (PhysioSynth)" },
+      { cls: "solid",  col: "#1E3A5F", txt: "seg2med trained module / output" }
     ],
-    foot1: "Verified against public seg2med/seg2med source (formulas.py, params_ct.csv, params_mr.csv, test_ddpm_mr256.yaml)",
-    keyHint1: "Tip: Use ← / → arrow keys to flip 16:9 slides, or toggle Scroll View.",
-    s2Title: "🎨 Lab 1: Paint Anatomy → Real-Time PhysioSynth Physics Prior (Try Muting Physics!)",
-    s2Sub: "Drag directly on the left abdominal anatomy map to paint a cyst, enlarge the liver, or reshape bone — watch the exact PhysioSynth equation update live on the right.",
-    lblMod: "Target modality:",
-    priorOnBtn: "🧲 PhysioSynth Prior: ON (Click to Mute)",
-    priorOffBtn: "🔇 PhysioSynth MUTED (Raw Semantic IDs) · Restore",
-    resetBtn: "↺ Reset Anatomy",
-    segTitle: "1. Editable Anatomy Labels (Drag to Paint)",
-    segHint: "Select an organ brush below",
-    lblBrushSz: "Brush:",
-    priorTitle: "2. PhysioSynth Output Condition",
-    eqTitle: "Active PhysioSynth Equation",
-    barsTitle: "Exact Tissue Signals (Live)",
-    foot2: "Your painted anatomy automatically carries over to the 500-step DDPM stepper on Slide 3!",
-    jumpDiff: "Watch Your Painted Slice Denoise →",
-    s3Title: "🔬 Lab 2: Clickable seg2med Architecture  &  🌊 500-Step Prior-Conditioned DDPM",
-    s3Sub: "Click any stage in the pipeline to inspect tensor shapes and ownership, then scrub t = 500 → 0 on your custom painted anatomy.",
-    diffTitle: "Illustrative Prior-Conditioned DDPM (t = 500 → 0)",
-    btnPlay: "▶ Play 500 → 0",
-    lblT: "Timestep t:",
-    honestNote: "<strong>Honest boundary:</strong> This canvas illustrates how a physics prior locks anatomy during 500-step denoising using your painted slice. To run the <strong>real trained GPU DDPM checkpoints</strong> (<code>ddpm_ct256.pt</code> / <code>ddpm_mr256.pt</code>), open <a href=\"https://seg2med.musetee.org/\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--cyan)\">seg2med.musetee.org ↗</a>.",
-    foot3: "DDPM config verified: 256×256, 500 steps, channels=(64,128,256,256), attention=(F,F,F,T).",
-    jumpPaint: "← Edit Anatomy on Slide 2",
-    s4Title: "📋 Component Ownership & Real PhysioSynth Tissue Constants",
-    s4Sub: "Three-way separation: 🔵 Pretrained Segmentation Base · 🟢 seg2med PhysioSynth & DDPM · 🟣 Zero-Param Physical Equations.",
+    refHeading: "Verified Specifications & Source Tissue Constants",
+    refSub: "All parameters verified against public seg2med/seg2med configuration and CSV tables.",
     ownTitle: "Architecture Ownership & Scale",
     ownHead: ["Stage", "Ownership", "Verified Spec", "Role"],
     ownRows: [
-      ["TotalSegmentator (organ + tissue)", "🔵 Pretrained Base", "Multi-label NIfTI masks", "Extracts aligned organ + fat/muscle anatomy"],
-      ["PhysioSynth Simulator", "🟣 Zero-Param Physics", "HU / GRE / SPACE / Dixon", "Maps labels to physical intensity prior_image"],
-      ["Conditioned 2D DDPM", "🟢 seg2med Trained", "256×256 · [64,128,256,256] · 500 steps", "Synthesizes realistic scan texture anchored to prior"],
-      ["Experimental Multimodal NT-Xent", "🟢 seg2med Research", "Shared checkpoint across CT/T1/T2", "Conditioned purely on physics prior (no class ID)"]
+      ["TotalSegmentator (organ + tissue)", { t: "Pretrained Base", c: "own-pre" }, "Multi-label NIfTI masks", "Extracts aligned organ + fat/muscle geometry"],
+      ["PhysioSynth Simulator", { t: "Zero-Param Physics", c: "own-phy" }, "HU / GRE / SPACE / Dixon", "Maps discrete labels to continuous prior_image"],
+      ["Conditioned 2D DDPM", { t: "seg2med Trained", c: "own-trn" }, "256×256 · [64,128,256,256] · 500 steps", "Synthesizes realistic scan texture anchored to prior"],
+      ["Multimodal NT-Xent (Exp.)", { t: "seg2med Research", c: "own-trn" }, "Shared checkpoint across CT/T1/T2", "Conditioned purely on physics prior (no class ID)"]
     ],
-    paramTitle: "Source Tissue Constants (params_ct / params_mr)",
+    paramTitle: "Tissue Constants (params_ct / params_mr)",
     paramHead: ["Organ / Tissue", "CT (HU)", "T1 (ms)", "T2 (ms)", "ρ"],
-    ctaText: "<strong>Ready to rotate a real 3D phantom and run the actual trained DDPM weights?</strong><br><span style=\"color:var(--muted)\">The companion app runs synchronized 96³ WebGL 3D views + Hugging Face Space / Colab T4 GPU inference.</span>",
+    ctaText: "<strong>Need the real 3D phantom and trained GPU DDPM weights?</strong><span>Open the companion Live App for synchronized 96³ WebGL 3D views and Hugging Face Space / Colab T4 inference.</span>",
     liveBot: "Launch Live 3D & GPU Demo ↗",
-    foot4: "Offline single-file principle playground · Zero external CDN · Pure synthetic phantom",
-    footRight4: "← / → Slides · Light/Dark · EN/中文"
+    footLeft: "Offline single-file principle atlas · Zero external CDN · Pure synthetic abdominal phantom (zero patient data)",
+    footRight: "seg2med · Physics in Medicine & Biology (2025)"
   },
   zh: {
-    pageTitle: "seg2med · 从人工解剖到多模态医学影像原理沙盒",
-    brand: "🧪 seg2med · 解剖 → 物理 → 扩散",
-    slides: ["1 总览与直觉", "2 手画解剖与物理先验", "3 架构与500步扩散", "4 参数表与真机Demo"],
+    pageTitle: "seg2med — 从人工解剖到多模态医学影像原理图谱",
     liveTop: "真 3D 与 GPU Demo ↗",
-    deckBtn: "16:9 分页",
-    scrollBtn: "全页滚动",
-    h1Title: "🧪 seg2med · 从人工解剖到多模态医学影像的物理桥梁",
-    h1Sub: "一分钟亲手玩懂 PMB 2025 论文核心机理：直接在腹部体模上手画或修改器官，实时观察 PhysioSynth 用真实方程把同一解剖翻译成 CT / T1 GRE / T2 SPACE 物理先验，一键静音物理先验看纯标签的痛点，并体验 500 步条件去噪。",
-    h1Badge: "Phys. Med. Biol. 2025 · 离线零 CDN 沙盒",
-    cards: [
-      { col: "var(--green)", t: "① 同一份解剖是跨模态的像素级锚点", p: "从器官 + 组织分割图出发，CT、T1 GRE、T2 SPACE 共享同一几何骨架，生成的多模态影像天然像素对齐。", jump: 1, jlbl: "去手画解剖 →" },
-      { col: "var(--cyan)", t: "② PhysioSynth 把标签翻译成真实物理信号", p: "不让神经网络死背离散整数编号，而是先用真实 CT HU 表与 GRE/SPACE 信号方程算出一张连续的物理先验图 prior_image。", jump: 1, jlbl: "切换 CT / T1 / T2 →" },
-      { col: "var(--red)", t: "③ 为什么物理先验远胜纯语义标签？", p: "一键静音 PhysioSynth 退回离散标签 ID：连续物理明暗标尺瞬间消失，跨模态/跨对比度迁移立刻变脆。", jump: 1, jlbl: "静音物理先验对比 →" },
-      { col: "var(--purple)", t: "④ 条件 DDPM 在物理骨架上补全真实纹理", p: "256×256 条件 2D DDPM（通道 [64,128,256,256]，500 步）以物理先验锁住解剖边界，专注生成逼真的扫描纹理与噪声。", jump: 2, jlbl: "步进 500 步去噪 →" }
+    heroEyebrow: "交互式机理图谱 · 离线零 CDN",
+    h1Title: "seg2med：从人工解剖到多模态医学影像的物理桥梁",
+    h1Sub: "在左侧腹部体模上直接手画或修改器官，切换 CT / T1 GRE / T2 SPACE / VIBE Dixon 物理方程，一键静音 PhysioSynth 对比纯标签痛点，并在右侧同步观察 500 步条件 DDPM 去噪过程。",
+    heroMeta: "核对自公开仓库 seg2med/seg2med\nformulas.py · params_ct/mr.csv",
+    lblMod: "目标成像模态",
+    priorOnBtn: "PhysioSynth 物理先验：开启（点击静音）",
+    priorOffBtn: "物理先验已静音（仅标签 ID 0..8）· 恢复",
+    resetBtn: "还原体模",
+    segTitle: "可手画解剖分割图",
+    segHint: "按住鼠标涂画",
+    hoverDefault: "悬停切片查看组织物理参数",
+    lblBrushSz: "画笔",
+    priorTitle: "PhysioSynth 物理先验图",
+    diffTitle: "条件 2D DDPM 去噪示意",
+    btnPlay: "播放 500 → 0",
+    honestNote: "<strong>诚实边界提示：</strong>此处画布用你手画的切片演示物理先验如何在 500 步去噪中锚定结构（原理示意）。如需运行<strong>真实训练好的 GPU DDPM 权重</strong>（<code>ddpm_ct256.pt</code> / <code>ddpm_mr256.pt</code>），请打开 <a href=\"https://seg2med.musetee.org/\" target=\"_blank\" rel=\"noopener\">seg2med.musetee.org ↗</a>。",
+    barsTitle: "各组织归一化物理信号（实时）",
+    barsSub: "观察囊肿/积液、脂肪、肝脏与椎体骨在 CT、T1 GRE 与 T2 SPACE 下如何互换明暗顺序",
+    archHeading: "全链路架构与模块归属",
+    archSub: "点击任意节点查看张量维度、源码核实规格与模块归属。",
+    legend: [
+      { cls: "dashed", col: "#6B655E", txt: "外部预训练基座（TotalSegmentator）" },
+      { cls: "dotted", col: "#0F766E", txt: "零参数物理方程（PhysioSynth）" },
+      { cls: "solid",  col: "#1E3A5F", txt: "seg2med 训练模块 / 产出" }
     ],
-    foot1: "公式与参数核对自公开源码 seg2med/seg2med（formulas.py、params_ct/mr.csv、test_ddpm_mr256.yaml）",
-    keyHint1: "提示：可用键盘 ← / → 切换 16:9 页面，或点右上角切换全页滚动。",
-    s2Title: "🎨 互动实验 1：手画腹部解剖 → 实时 PhysioSynth 物理先验（支持静音消融！）",
-    s2Sub: "直接在左侧彩色分割图上按住鼠标画囊肿、改大肝脏或画骨头，右侧立刻按真实物理方程生成对应 CT/MR 先验。",
-    lblMod: "目标成像模态：",
-    priorOnBtn: "🧲 PhysioSynth 物理先验：开启（点击静音）",
-    priorOffBtn: "🔇 物理先验已静音（仅离散标签 ID）· 点击恢复",
-    resetBtn: "↺ 还原腹部体模",
-    segTitle: "1. 可手画解剖分割图（按住鼠标涂画）",
-    segHint: "在下方切换器官画笔",
-    lblBrushSz: "画笔：",
-    priorTitle: "2. PhysioSynth 输出条件图",
-    eqTitle: "当前生效 PhysioSynth 物理方程",
-    barsTitle: "各器官精确物理信号（实时）",
-    foot2: "你在这里手画修改的解剖会自动带到第 3 页的 500 步扩散演示里！",
-    jumpDiff: "看你画的切片如何去噪 →",
-    s3Title: "🔬 互动实验 2：可点击全链路架构图  &  🌊 500 步条件 DDPM 去噪演进",
-    s3Sub: "点击上方架构任意节点透视维度与归属，再拖动右侧时间步滑块看你手画的切片从纯噪声逐步显现。",
-    diffTitle: "条件扩散去噪示意（t = 500 → 0）",
-    btnPlay: "▶ 播放 500 → 0",
-    lblT: "时间步 t：",
-    honestNote: "<strong>诚实边界提示：</strong>此处画布用你手画的切片演示物理先验如何在 500 步去噪中锚定结构（原理示意）。如需运行<strong>真实训练好的 GPU DDPM 权重</strong>（<code>ddpm_ct256.pt</code> / <code>ddpm_mr256.pt</code>），请访问 <a href=\"https://seg2med.musetee.org/\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--cyan)\">seg2med.musetee.org ↗</a>。",
-    foot3: "DDPM 源码核实：256×256，500 步，channels=(64,128,256,256)，仅最深层开 Attention。",
-    jumpPaint: "← 返回第 2 页改画解剖",
-    s4Title: "📋 模块三色归属 & 源码真实 PhysioSynth 组织参数",
-    s4Sub: "清晰区分：🔵 预训练分割基座 · 🟢 seg2med 训练模块 · 🟣 零参数物理成像方程。",
+    refHeading: "源码核实规格与真实组织物理常数",
+    refSub: "全部参数核对自公开仓库 seg2med/seg2med 配置文件与 CSV 物理表。",
     ownTitle: "架构组件归属与规模",
     ownHead: ["阶段模块", "归属分类", "源码核实规格", "作用"],
     ownRows: [
-      ["TotalSegmentator（器官+组织）", "🔵 预训练基座", "多标签 NIfTI 掩膜", "提取对齐的器官与脂肪/肌肉解剖图"],
-      ["PhysioSynth 物理仿真器", "🟣 零参数物理方程", "HU / GRE / SPACE / Dixon", "将离散标签翻译为连续物理先验 prior_image"],
-      ["条件 2D DDPM 生成器", "🟢 seg2med 训练", "256×256 · [64,128,256,256] · 500 步", "在物理先验锁定的边界上合成真实扫描纹理"],
-      ["实验性多模态 NT-Xent 模型", "🟢 seg2med 探索", "CT/T1/T2 共享单权重", "纯靠物理先验引导多模态，无需类别嵌入"]
+      ["TotalSegmentator（器官+组织）", { t: "预训练基座", c: "own-pre" }, "多标签 NIfTI 掩膜", "提取对齐的器官与脂肪/肌肉解剖几何"],
+      ["PhysioSynth 物理仿真器", { t: "零参数物理方程", c: "own-phy" }, "HU / GRE / SPACE / Dixon", "将离散标签翻译为连续物理先验 prior_image"],
+      ["条件 2D DDPM 生成器", { t: "seg2med 训练", c: "own-trn" }, "256×256 · [64,128,256,256] · 500 步", "在物理先验锁定的边界上合成真实扫描纹理"],
+      ["实验性多模态 NT-Xent 模型", { t: "seg2med 探索", c: "own-trn" }, "CT/T1/T2 共享单权重", "纯靠物理先验引导多模态，无需类别嵌入"]
     ],
     paramTitle: "真实组织物理表（params_ct / params_mr）",
     paramHead: ["器官 / 组织", "CT (HU)", "T1 (ms)", "T2 (ms)", "ρ"],
-    ctaText: "<strong>想旋转真实 3D 体模并调用真正的 GPU DDPM 权重出图？</strong><br><span style=\"color:var(--muted)\">配套 Live Demo 提供同步 96³ WebGL 3D 视图 + Hugging Face Space / Colab T4 真实推理。</span>",
+    ctaText: "<strong>想旋转真实 3D 体模并调用真正的 GPU DDPM 权重出图？</strong><span>配套 Live Demo 提供同步 96³ WebGL 3D 视图与 Hugging Face Space / Colab T4 真实推理。</span>",
     liveBot: "打开真 3D & GPU Demo ↗",
-    foot4: "离线单文件原理沙盒 · 零外部 CDN · 纯合成体模（零病人数据）",
-    footRight4: "← / → 翻页 · 明暗切换 · 中英双语"
+    footLeft: "离线单文件原理图谱 · 零外部 CDN · 纯合成腹部体模（零病人数据）",
+    footRight: "seg2med · Physics in Medicine & Biology (2025)"
   }
 };
 
 const PIPE_NODES = {
   seg: {
     title: { en: "1. Organ & Tissue Segmentation (TotalSegmentator)", zh: "1. 器官与组织双标签分割（TotalSegmentator）" },
-    owner: { en: "🔵 Pretrained Base", zh: "🔵 外部预训练基座" },
+    owner: { en: "Pretrained External Base", zh: "外部预训练基座" },
     shape: { en: "Organ + Fat/Muscle NIfTI masks", zh: "器官 + 脂肪/肌肉多标签 NIfTI" },
-    body: { en: "Extracts aligned organ labels (liver, kidneys, spleen, aorta, vertebrae…) and tissue compartments (subcutaneous/torso fat, skeletal muscle), giving a geometry-only representation that decouples shape from scanner contrast.", zh: "提取对齐的器官标签（肝、肾、脾、主动脉、椎体等）与组织分层（脂肪、骨骼肌），把“解剖几何”与“扫描仪对比度”彻底解耦。" }
+    body: { en: "Extracts aligned organ labels (liver, kidneys, spleen, aorta, vertebrae) and tissue compartments (subcutaneous/visceral fat, skeletal muscle), creating a geometry-only anchor that decouples anatomy from scanner contrast.", zh: "提取对齐的器官标签（肝、肾、脾、主动脉、椎体等）与组织分层（皮下/内脏脂肪、骨骼肌），把「解剖几何」与「扫描仪对比度」彻底解耦。" }
   },
   physio: {
     title: { en: "2. PhysioSynth Physics-Informed Prior Simulator", zh: "2. PhysioSynth 物理先验仿真器" },
-    owner: { en: "🟣 Zero-Param Physical Equations", zh: "🟣 零参数物理解析方程" },
-    shape: { en: "prior_image (float) + prior_semantic", zh: "prior_image (连续物理图) + 语义图" },
-    body: { en: "Maps every anatomical voxel through real CT HU tables or MR steady-state equations (T1 GRE: TR=7ms TE=4ms α=10°; T2 SPACE: TR=2000ms TE=150ms; VIBE Dixon). Gives the diffusion model a physically calibrated intensity scaffold.", zh: "用真实 CT HU 表或 MR 稳态方程（T1 GRE：TR=7ms TE=4ms α=10°；T2 SPACE：TR=2000ms TE=150ms；VIBE Dixon）将解剖映射成带物理标尺的连续先验图，为扩散模型提供强物理支架。" }
+    owner: { en: "Zero-Parameter Physical Equations", zh: "零参数物理解析方程" },
+    shape: { en: "prior_image (float) + prior_semantic", zh: "prior_image（连续物理图）+ 语义图" },
+    body: { en: "Maps every anatomical voxel through real CT HU tables or MR steady-state equations (T1 GRE: TR=7 ms, TE=4 ms, α=10°; T2 SPACE: TR=2000 ms, TE=150 ms; VIBE Dixon). Gives the diffusion model a physically calibrated intensity scaffold.", zh: "用真实 CT HU 表或 MR 稳态方程（T1 GRE：TR=7 ms, TE=4 ms, α=10°；T2 SPACE：TR=2000 ms, TE=150 ms；VIBE Dixon）将解剖映射成带物理标尺的连续先验图，为扩散模型提供强物理支架。" }
   },
   ddpm: {
     title: { en: "3. Prior-Conditioned 2D Diffusion Model (DDPM)", zh: "3. 物理先验条件 2D 扩散模型（DDPM）" },
-    owner: { en: "🟢 seg2med Trained Generator", zh: "🟢 seg2med 训练生成器" },
+    owner: { en: "seg2med Trained Generator", zh: "seg2med 训练生成器" },
     shape: { en: "256×256 · [64,128,256,256] · 500 steps", zh: "256×256 · [64,128,256,256] · 500 步" },
-    body: { en: "Concatenates the PhysioSynth prior with noisy x_t and runs 500 denoising steps (attention only at the deepest 4th stage) to synthesize realistic organ parenchyma, vessel contrast, and authentic scanner noise.", zh: "将 PhysioSynth 物理先验与噪声图 x_t 拼接输入，经 500 步去噪（仅最深第 4 级开 Attention），在严格不偏移解剖的前提下合成逼真的实质纹理与扫描噪声。" }
+    body: { en: "Concatenates the PhysioSynth prior with noisy x_t and runs 500 denoising steps (self-attention only at the deepest 4th stage) to synthesize realistic organ parenchyma, vessel contrast, and authentic scanner noise.", zh: "将 PhysioSynth 物理先验与噪声图 x_t 拼接输入，经 500 步去噪（仅最深第 4 级开 Attention），在严格不偏移解剖的前提下合成逼真的实质纹理与扫描噪声。" }
   },
   out: {
     title: { en: "4. Multimodal Synthesized Output (CT / T1 / T2)", zh: "4. 多模态合成医学影像（CT / T1 / T2）" },
-    owner: { en: "🟢 Pixel-Aligned Multimodal Output", zh: "🟢 像素对齐多模态输出" },
+    owner: { en: "Pixel-Aligned Multimodal Output", zh: "像素对齐多模态输出" },
     shape: { en: "256×256 slice (restore transforms)", zh: "256×256 切片（支持还原物理范围）" },
-    body: { en: "Changing only the PhysioSynth target equation yields perfectly co-registered CT, T1 GRE, and T2 SPACE images from the exact same artificial anatomy — ideal for cross-modal data augmentation and robustness testing.", zh: "只需切换 PhysioSynth 物理方程，就能从同一份人工解剖产出严格像素对齐的 CT、T1 GRE 与 T2 SPACE 影像，直接服务跨模态扩增与稳健性验证。" }
+    body: { en: "Changing only the PhysioSynth target equation yields perfectly co-registered CT, T1 GRE, and T2 SPACE images from the exact same artificial anatomy — ideal for cross-modal augmentation and robustness testing.", zh: "只需切换 PhysioSynth 物理方程，就能从同一份人工解剖产出严格像素对齐的 CT、T1 GRE 与 T2 SPACE 影像，直接服务跨模态扩增与稳健性验证。" }
   }
 };
 
-const SLIDE_IDS = ['slide1', 'slide2', 'slide3', 'slide4'];
 const cvSeg = document.getElementById('cvSeg');
 const ctxSeg = cvSeg.getContext('2d');
 const ctxPrior = document.getElementById('cvPrior').getContext('2d');
 const ctxDiff = document.getElementById('cvDiff').getContext('2d');
 
-function isLight() { return document.body.classList.contains('light'); }
-
-function showSlide(idx, flash = false) {
-  curSlide = (idx + SLIDE_IDS.length) % SLIDE_IDS.length;
-  SLIDE_IDS.forEach((id, i) => {
-    const el = document.getElementById(id);
-    el.classList.toggle('current', i === curSlide);
-    if (flash && i === curSlide) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
-  });
-  if (!deckMode) document.getElementById(SLIDE_IDS[curSlide]).scrollIntoView({ behavior: 'smooth', block: 'start' });
-  renderSlideDots();
-  if (curSlide === 2) renderDiffCanvas();
-}
-
-function renderSlideDots() {
-  const wrap = document.getElementById('slideDots');
-  wrap.innerHTML = '';
-  UI[lang].slides.forEach((lbl, i) => {
-    const b = document.createElement('button');
-    b.className = 'dot-btn' + (i === curSlide ? ' active' : '');
-    b.textContent = lbl;
-    b.onclick = () => showSlide(i, true);
-    wrap.appendChild(b);
-  });
+function drawCornerLabel(ctx, leftTxt, rightTxt, isWarn) {
+  ctx.save();
+  ctx.font = '600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillStyle = isWarn ? '#FDA4AF' : 'rgba(244, 241, 234, 0.84)';
+  ctx.fillText(leftTxt, 10, 18);
+  if (rightTxt) {
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.68)';
+    ctx.fillText(rightTxt, W - 10, 18);
+  }
+  ctx.restore();
 }
 
 function renderSegAndPrior() {
-  // 1) Segmentation canvas
-  const sImg = ctxSeg.createImageData(W, W);
-  for (let i = 0; i < W * W; i++) {
-    const c = ORGANS[segGrid[i]].segCol;
-    sImg.data[i * 4] = c[0]; sImg.data[i * 4 + 1] = c[1]; sImg.data[i * 4 + 2] = c[2]; sImg.data[i * 4 + 3] = 255;
+  // 1) Segmentation canvas with subtle crisp organ boundary lines
+  const sImg = ctxSeg.createImageData(W, H);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      const id = segGrid[i];
+      const c = ORGANS[id].segCol;
+      let edge = false;
+      if (id > 0 && x > 0 && y > 0 && x < W - 1 && y < H - 1) {
+        if (segGrid[i - 1] !== id || segGrid[i + 1] !== id || segGrid[i - W] !== id || segGrid[i + W] !== id) {
+          edge = true;
+        }
+      }
+      const k = edge ? 0.78 : 1.0;
+      sImg.data[i * 4]     = Math.round(c[0] * k);
+      sImg.data[i * 4 + 1] = Math.round(c[1] * k);
+      sImg.data[i * 4 + 2] = Math.round(c[2] * k);
+      sImg.data[i * 4 + 3] = 255;
+    }
   }
   ctxSeg.putImageData(sImg, 0, 0);
+  drawCornerLabel(ctxSeg, 'ANATOMY MASK', 'R ← · → L', false);
 
-  // 2) PhysioSynth prior (or raw semantic ID grayscale when muted)
-  const pImg = ctxPrior.createImageData(W, W);
-  for (let i = 0; i < W * W; i++) {
+  // 2) PhysioSynth prior (or unphysical raw integer IDs when muted)
+  const pImg = ctxPrior.createImageData(W, H);
+  for (let i = 0; i < W * H; i++) {
     const id = segGrid[i];
     let v = 0;
     if (priorOn) {
-      v = Math.round(organIntensity(ORGANS[id], modality) * 246);
+      v = Math.round(organIntensity(ORGANS[id], modality) * 244);
     } else {
-      // Muted: raw arbitrary integer label IDs (0..8) mapped linearly — zero physical meaning!
-      v = id === 0 ? 0 : Math.round((id / 8) * 235);
+      v = id === 0 ? 0 : Math.round((id / 8) * 234);
     }
-    pImg.data[i * 4] = v; pImg.data[i * 4 + 1] = v; pImg.data[i * 4 + 2] = v; pImg.data[i * 4 + 3] = 255;
+    pImg.data[i * 4] = v;
+    pImg.data[i * 4 + 1] = v;
+    pImg.data[i * 4 + 2] = v;
+    pImg.data[i * 4 + 3] = 255;
   }
   ctxPrior.putImageData(pImg, 0, 0);
 
-  // Overlay subtle tag on prior canvas
-  ctxPrior.save();
-  ctxPrior.fillStyle = 'rgba(7,11,20,0.78)';
-  ctxPrior.fillRect(6, 6, 152, 20);
-  ctxPrior.fillStyle = priorOn ? '#6ee7b7' : '#fda4af';
-  ctxPrior.font = 'bold 10.5px ui-monospace, monospace';
-  const modLbl = modality === 'ct' ? 'CT (HU)' : (modality === 't1' ? 'MR T1 GRE' : (modality === 't2' ? 'MR T2 SPACE' : 'MR VIBE Dixon'));
-  ctxPrior.fillText(priorOn ? `PhysioSynth · ${modLbl}` : 'MUTED · Raw ID 0..8', 12, 19);
-  ctxPrior.restore();
+  const modShort = modality === 'ct' ? 'CT · W550 L75'
+    : modality === 't1' ? 'T1 GRE · 7/4ms'
+    : modality === 't2' ? 'T2 SPACE · 2000/150'
+    : 'VIBE DIXON · 4.6/2.3';
+  const modLbl = modality === 'ct' ? 'CT (HU)'
+    : modality === 't1' ? 'MR T1 GRE'
+    : modality === 't2' ? 'MR T2 SPACE'
+    : 'MR VIBE Dixon';
 
-  // Badge + diagnostic banner
-  document.getElementById('priorBadge').textContent = priorOn ? modLbl : (lang === 'en' ? 'Raw IDs (Unphysical)' : '纯整数标签（无物理意义）');
-  document.getElementById('priorBadge').style.color = priorOn ? 'var(--green)' : 'var(--red)';
+  drawCornerLabel(ctxPrior, priorOn ? modShort : 'MUTED · RAW ID 0..8', priorOn ? 'PRIOR' : 'UNPHYSICAL', !priorOn);
+
+  const badge = document.getElementById('priorBadge');
+  badge.textContent = priorOn ? modLbl : (lang === 'en' ? 'Raw IDs (Unphysical)' : '纯整数 ID（无物理意义）');
+  badge.className = 'panel-tag' + (priorOn ? '' : ' warn');
+
   const diag = document.getElementById('priorDiag');
   if (priorOn) {
-    diag.className = 'diag diag-ok';
+    diag.className = 'diag-box';
     diag.innerHTML = lang === 'en'
       ? (modality === 'ct'
-        ? '<strong>CT Physics Prior:</strong> Bone (+300 HU) is brightest, liver/spleen/aorta are mid soft tissue (+40..50 HU), and fat (−100 HU) is dark.'
+        ? '<strong>CT Physics Prior:</strong> Cortical vertebra (+300 HU) is brightest; liver, spleen, and aorta sit at mid soft-tissue gray (+40 to +50 HU); fat (−100 HU) stays dark.'
         : modality === 't1'
-          ? '<strong>T1 GRE Prior (TR 7, TE 4, α 10°):</strong> Short-T1 fat (275 ms) shines brightest, liver is mid-bright, and long-T1 fluid/cyst stays dark!'
+          ? '<strong>T1 GRE (TR 7, TE 4, α 10°):</strong> Short-T1 fat (275 ms) shines brightest, liver is mid-bright, and long-T1 renal cyst fluid (2800 ms) remains dark.'
           : modality === 't2'
-            ? '<strong>T2 SPACE Prior (TR 2000, TE 150):</strong> Long-T2 fluid/cyst (450 ms) & kidneys (154 ms) glow bright while short-T2 liver (34 ms) turns dark!'
-            : '<strong>VIBE Dixon In-Phase (TR 4.6, TE 2.3):</strong> Fast gradient-echo contrast with water-fat phase coherence factor.')
+            ? '<strong>T2 SPACE (TR 2000, TE 150):</strong> Long-T2 renal cyst fluid (450 ms) and kidneys (154 ms) stand out brightly while short-T2 liver (34 ms) turns dark.'
+            : '<strong>VIBE Dixon In-Phase (TR 4.6, TE 2.3):</strong> Rapid gradient-echo contrast modulated by water-fat phase coherence.')
       : (modality === 'ct'
-        ? '<strong>CT 物理先验：</strong>椎体骨 (+300 HU) 最亮，肝/脾/主动脉呈软组织中等灰 (+40..50 HU)，脂肪 (−100 HU) 偏暗。'
+        ? '<strong>CT 物理先验：</strong>椎体骨 (+300 HU) 最亮，肝、脾与主动脉呈软组织中等灰 (+40..50 HU)，脂肪 (−100 HU) 呈暗灰。'
         : modality === 't1'
-          ? '<strong>T1 GRE 先验（TR 7, TE 4, α 10°）：</strong>短 T1 脂肪 (275 ms) 最亮，肝脏中等亮，长 T1 囊肿/积液呈暗信号！'
+          ? '<strong>T1 GRE 先验（TR 7, TE 4, α 10°）：</strong>短 T1 脂肪 (275 ms) 最亮，肝脏中等亮，长 T1 肾囊肿积液 (2800 ms) 保持暗信号。'
           : modality === 't2'
-            ? '<strong>T2 SPACE 先验（TR 2000, TE 150）：</strong>长 T2 囊肿/积液 (450 ms) 与肾脏 (154 ms) 明显发亮，短 T2 肝脏 (34 ms) 变暗！'
+            ? '<strong>T2 SPACE 先验（TR 2000, TE 150）：</strong>长 T2 肾囊肿积液 (450 ms) 与肾脏 (154 ms) 显著发亮，短 T2 肝脏 (34 ms) 变暗。'
             : '<strong>VIBE Dixon 同相位（TR 4.6, TE 2.3）：</strong>快速梯度回波叠加水脂相位调制因子。');
   } else {
-    diag.className = 'diag diag-warn';
+    diag.className = 'diag-box warn';
     diag.innerHTML = lang === 'en'
-      ? '<strong>⚠️ Physics Prior Muted:</strong> Without PhysioSynth, the model only sees arbitrary integer IDs (1=Fat darkest, 8=Aorta brightest) — CT, T1, and T2 look identical at the input and lose physical contrast ordering!'
-      : '<strong>⚠️ 物理先验已静音：</strong>拿掉 PhysioSynth 后输入只剩任意整数编号（1=脂肪最暗、8=主动脉最亮）——CT、T1、T2 的输入完全一样，彻底丢失真实物理明暗顺序！';
+      ? '<strong>Physics Prior Muted:</strong> Without PhysioSynth, the generator only sees arbitrary integer IDs (1=Fat darkest, 8=Aorta brightest). CT, T1, and T2 receive identical unphysical inputs.'
+      : '<strong>物理先验已静音：</strong>关闭 PhysioSynth 后输入退化为任意整数编号（1=脂肪最暗、8=主动脉最亮），CT、T1、T2 输入完全相同，真实物理明暗序彻底丢失。';
   }
 
-  // Equation box
   const eqs = {
-    ct: `S_CT(organ) = window( HU_table[organ], [-200, 350] )\nBone=+300 · Liver=+50 · Kidney=+30 · Fat=-100 HU`,
-    t1: `S_GRE = ρ·sin(α)·(1−e^(-TR/T1))·e^(-TE/T2) / (1−cos(α)·e^(-TR/T1))\nVerified: TR = 7.0 ms, TE = 4.0 ms, α = 10°`,
-    t2: `S_SPACE = ρ · (1 − exp(-TR / T1)) · exp(-TE / T2)\nVerified: TR = 2000 ms, TE = 150 ms`,
-    dixon: `S_Dixon = S_GRE(TR=4.6, TE=2.3, α=10°) · |0.9 + 0.1·e^(i·2π·220·TE/1000)|\nWater-fat in-phase echo at 3T/1.5T`
+    ct: 'S_CT(organ) = window( HU_table[organ], [-200, 350] )\nBone +300 · Liver +50 · Kidney +30 · Fat -100 HU',
+    t1: 'S_GRE = ρ·sin(α)·(1-e^(-TR/T1))·e^(-TE/T2) / (1-cos(α)·e^(-TR/T1))\nTR = 7.0 ms · TE = 4.0 ms · α = 10°',
+    t2: 'S_SPACE = ρ · (1 - exp(-TR / T1)) · exp(-TE / T2)\nTR = 2000 ms · TE = 150 ms',
+    dixon: 'S_Dixon = S_GRE(4.6, 2.3, 10°) · |0.9 + 0.1·e^(i·2π·220·TE/1000)|\nWater-fat in-phase gradient echo'
   };
-  document.getElementById('eqMini').textContent = priorOn ? eqs[modality] : 'Input = raw_label_id ∈ {0, 1, ..., 8}  (No physics equation!)';
+  document.getElementById('eqMini').textContent = priorOn
+    ? eqs[modality]
+    : 'Input = raw_label_id in {0, 1, ..., 8}\n(No physical imaging equation applied)';
 
-  // Signal bars (key 6 abdominal tissues)
+  // Live tissue signal intensity strip (calm monochrome bars + muted atlas chip)
   const barsWrap = document.getElementById('organBars');
   barsWrap.innerHTML = '';
   [7, 1, 3, 5, 6, 2].forEach(oid => {
@@ -795,8 +1339,11 @@ function renderSegAndPrior() {
     const div = document.createElement('div');
     div.className = 'tbar';
     div.innerHTML = `
-      <div class="tbar-h"><span><i class="sw-dot" style="background:${col};margin-right:5px;"></i>${o.name[lang]}</span><span style="font-family:ui-monospace,monospace;">${(val * 100).toFixed(0)}%</span></div>
-      <div class="tbar-trk"><div class="tbar-fill" style="width:${(val * 100).toFixed(1)}%;background:${col};"></div></div>
+      <div class="tbar-top">
+        <span class="tbar-name"><i class="sw-chip" style="background:${col};"></i>${o.name[lang]}</span>
+        <span class="tbar-pct">${(val * 100).toFixed(0)}%</span>
+      </div>
+      <div class="tbar-track"><div class="tbar-fill${priorOn ? '' : ' muted-bar'}" style="width:${(val * 100).toFixed(1)}%;"></div></div>
     `;
     barsWrap.appendChild(div);
   });
@@ -807,91 +1354,99 @@ function renderSegAndPrior() {
 function renderDiffCanvas() {
   const t = Number(document.getElementById('slStep').value);
   document.getElementById('valStep').textContent = `t = ${t}`;
+  document.getElementById('diffBadge').textContent = `t = ${t} / 500`;
   const alphaBar = Math.pow(1 - t / 500, 1.85);
   const sigW = Math.sqrt(alphaBar);
   const noiseW = Math.sqrt(Math.max(0, 1 - alphaBar));
 
-  const out = ctxDiff.createImageData(W, W);
-  for (let y = 0; y < W; y++) {
+  const out = ctxDiff.createImageData(W, H);
+  for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
       const id = segGrid[i];
       const base = priorOn ? organIntensity(ORGANS[id], modality) : (id === 0 ? 0 : id / 8);
-      // Subtle realistic organ parenchyma micro-texture as t approaches 0
-      const tex = id === 0 ? 0 : (0.045 * Math.sin(x * 0.45 + y * 0.25) * Math.cos(y * 0.41) + 0.03 * noiseField[(i * 7) % (W * W)]);
-      const clean = Math.max(0, Math.min(1, base + tex * (1 - t / 500)));
-      const mixed = sigW * clean + noiseW * (0.48 + 0.24 * noiseField[i]);
-      const v = Math.round(Math.max(0, Math.min(1, mixed)) * 246);
-      out.data[i * 4] = v; out.data[i * 4 + 1] = v; out.data[i * 4 + 2] = v; out.data[i * 4 + 3] = 255;
+      // Soft partial-volume edge smoothing + isotropic scanner parenchyma grain (no synthetic sine wave)
+      let smooth = base;
+      if (x > 0 && x < W - 1 && y > 0 && y < H - 1) {
+        const bL = priorOn ? organIntensity(ORGANS[segGrid[i - 1]], modality) : (segGrid[i - 1] === 0 ? 0 : segGrid[i - 1] / 8);
+        const bR = priorOn ? organIntensity(ORGANS[segGrid[i + 1]], modality) : (segGrid[i + 1] === 0 ? 0 : segGrid[i + 1] / 8);
+        const bU = priorOn ? organIntensity(ORGANS[segGrid[i - W]], modality) : (segGrid[i - W] === 0 ? 0 : segGrid[i - W] / 8);
+        const bD = priorOn ? organIntensity(ORGANS[segGrid[i + W]], modality) : (segGrid[i + W] === 0 ? 0 : segGrid[i + W] / 8);
+        smooth = 0.56 * base + 0.11 * (bL + bR + bU + bD);
+      }
+      const tex = id === 0 ? 0 : (0.042 * smoothGrain[i] + 0.018 * noiseField[(i * 7) % (W * H)]);
+      const clean = Math.max(0, Math.min(1, smooth + tex * (1 - t / 500)));
+      const mixed = sigW * clean + noiseW * (0.46 + 0.24 * noiseField[i]);
+      const v = Math.round(Math.max(0, Math.min(1, mixed)) * 244);
+      out.data[i * 4] = v;
+      out.data[i * 4 + 1] = v;
+      out.data[i * 4 + 2] = v;
+      out.data[i * 4 + 3] = 255;
     }
   }
   ctxDiff.putImageData(out, 0, 0);
-  ctxDiff.save();
-  ctxDiff.fillStyle = 'rgba(7,11,20,0.8)';
-  ctxDiff.fillRect(6, 6, 178, 20);
-  ctxDiff.fillStyle = t === 0 ? '#6ee7b7' : '#fcd34d';
-  ctxDiff.font = 'bold 10.5px ui-monospace, monospace';
-  ctxDiff.fillText(t === 0 ? `Illustrative x₀ (${modality.toUpperCase()})` : `Denoising x_t (t=${t}/500)`, 12, 19);
-  ctxDiff.restore();
+  const tag = t === 0 ? `SYNTHETIC x0 · ${modality.toUpperCase()}` : `DENOISING x_t · t=${t}`;
+  drawCornerLabel(ctxDiff, tag, 'ILLUSTRATIVE', false);
 }
 
 function renderSvgPipe() {
-  const light = isLight();
-  const cC = light ? '#0284c7' : '#38bdf8';
-  const cG = light ? '#059669' : '#34d399';
-  const cP = light ? '#7c3aed' : '#a78bfa';
-  const fC = light ? '#f0f9ff' : '#0d2238';
-  const fP = light ? '#f5f3ff' : '#1d1538';
-  const fG = light ? '#ecfdf5' : '#0d2922';
-  const tM = light ? '#0f172a' : '#f8fafc';
-  const tS = light ? '#475569' : '#94a3b8';
-
   const L = lang === 'en' ? {
-    n1a: "🔵 Step 1 · Pretrained", n1b: "Anatomy Labels", n1c: "Organ + Fat/Muscle",
-    n2a: "🟣 Step 2 · Zero-Param", n2b: "PhysioSynth", n2c: "HU / GRE / SPACE",
-    n3a: "🟢 Step 3 · Trained", n3b: "2D DDPM (500 steps)", n3c: "256² · [64,128,256,256]",
-    n4a: "🟢 Step 4 · Output", n4b: "Aligned Image", n4c: "CT / T1 / T2 Slice"
+    n1a: "01 · Pretrained Base", n1b: "Anatomy Labels", n1c: "Organ + Fat/Muscle",
+    n2a: "02 · Zero-Param Physics", n2b: "PhysioSynth", n2c: "HU / GRE / SPACE",
+    n3a: "03 · seg2med Trained", n3b: "2D DDPM (500 steps)", n3c: "256² · [64,128,256,256]",
+    n4a: "04 · Aligned Output", n4b: "Synthesized Slice", n4c: "Co-registered CT / MR"
   } : {
-    n1a: "🔵 第1步 · 预训练基座", n1b: "解剖分割标签", n1c: "器官 + 脂肪/肌肉",
-    n2a: "🟣 第2步 · 零参数物理", n2b: "PhysioSynth", n2c: "HU / GRE / SPACE",
-    n3a: "🟢 第3步 · 训练生成", n3b: "2D DDPM (500步)", n3c: "256² · [64,128,256,256]",
-    n4a: "🟢 第4步 · 产出", n4b: "多模态合成图", n4c: "对齐 CT / T1 / T2"
+    n1a: "01 · 外部预训练基座", n1b: "解剖分割标签", n1c: "器官 + 脂肪/肌肉",
+    n2a: "02 · 零参数物理方程", n2b: "PhysioSynth", n2c: "HU / GRE / SPACE",
+    n3a: "03 · seg2med 训练", n3b: "2D DDPM (500步)", n3c: "256² · [64,128,256,256]",
+    n4a: "04 · 像素对齐输出", n4b: "多模态合成切片", n4c: "对齐 CT / T1 / T2"
   };
 
   const svg = document.getElementById('svgPipe');
   svg.innerHTML = `
     <defs>
-      <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="${cG}"/></marker>
+      <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M0,1 L9,5 L0,9 z" fill="#1E3A5F"/>
+      </marker>
     </defs>
-    <path d="M 176 110 L 204 110" stroke="${cG}" stroke-width="2.2" marker-end="url(#arr)"/>
-    <path d="M 366 110 L 394 110" stroke="${cG}" stroke-width="2.2" marker-end="url(#arr)"/>
-    <path d="M 556 110 L 584 110" stroke="${cG}" stroke-width="2.2" marker-end="url(#arr)"/>
-    <g class="pnode ${selectedPipe === 'seg' ? 'sel' : ''}" data-pid="seg" transform="translate(16,66)">
-      <rect width="160" height="88" rx="12" fill="${fC}" stroke="${cC}" stroke-width="1.9"/>
-      <text x="12" y="25" fill="${cC}" font-size="10.4" font-weight="700">${L.n1a}</text>
-      <text x="12" y="49" fill="${tM}" font-size="13" font-weight="800">${L.n1b}</text>
-      <text x="12" y="70" fill="${tS}" font-size="10.4">${L.n1c}</text>
+    <path class="flow-arrow" d="M 176 74 L 204 74" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr)"/>
+    <path class="flow-arrow" d="M 368 74 L 396 74" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr)"/>
+    <path class="flow-arrow" d="M 560 74 L 588 74" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr)"/>
+
+    <g class="pnode ${selectedPipe === 'seg' ? 'sel' : ''}" data-pid="seg" transform="translate(12,26)">
+      <rect width="164" height="96" rx="6" fill="#FAF8F4" stroke="#6B655E" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <text x="12" y="26" fill="#6B655E" font-size="10.2" font-weight="700">${L.n1a}</text>
+      <text x="12" y="52" fill="#1C1917" font-size="13.2" font-weight="700" font-family="Georgia, serif">${L.n1b}</text>
+      <text x="12" y="75" fill="#57534E" font-size="10.5" font-family="ui-monospace, monospace">${L.n1c}</text>
     </g>
-    <g class="pnode ${selectedPipe === 'physio' ? 'sel' : ''}" data-pid="physio" transform="translate(206,66)">
-      <rect width="160" height="88" rx="12" fill="${fP}" stroke="${cP}" stroke-width="2.1"/>
-      <text x="12" y="25" fill="${cP}" font-size="10.4" font-weight="700">${L.n2a}</text>
-      <text x="12" y="49" fill="${tM}" font-size="13" font-weight="800">${L.n2b}</text>
-      <text x="12" y="70" fill="${tS}" font-size="10.4">${L.n2c}</text>
+
+    <g class="pnode ${selectedPipe === 'physio' ? 'sel' : ''}" data-pid="physio" transform="translate(204,26)">
+      <rect width="164" height="96" rx="6" fill="#FAF8F4" stroke="#0F766E" stroke-width="1.7" stroke-dasharray="2 3"/>
+      <text x="12" y="26" fill="#0F766E" font-size="10.2" font-weight="700">${L.n2a}</text>
+      <text x="12" y="52" fill="#1C1917" font-size="13.2" font-weight="700" font-family="Georgia, serif">${L.n2b}</text>
+      <text x="12" y="75" fill="#57534E" font-size="10.5" font-family="ui-monospace, monospace">${L.n2c}</text>
     </g>
-    <g class="pnode ${selectedPipe === 'ddpm' ? 'sel' : ''}" data-pid="ddpm" transform="translate(396,66)">
-      <rect width="160" height="88" rx="12" fill="${fG}" stroke="${cG}" stroke-width="2.1"/>
-      <text x="12" y="25" fill="${cG}" font-size="10.4" font-weight="700">${L.n3a}</text>
-      <text x="12" y="49" fill="${tM}" font-size="13" font-weight="800">${L.n3b}</text>
-      <text x="12" y="70" fill="${tS}" font-size="10.4">${L.n3c}</text>
+
+    <g class="pnode ${selectedPipe === 'ddpm' ? 'sel' : ''}" data-pid="ddpm" transform="translate(396,26)">
+      <rect width="164" height="96" rx="6" fill="#FAF8F4" stroke="#1E3A5F" stroke-width="1.7"/>
+      <text x="12" y="26" fill="#1E3A5F" font-size="10.2" font-weight="700">${L.n3a}</text>
+      <text x="12" y="52" fill="#1C1917" font-size="13.2" font-weight="700" font-family="Georgia, serif">${L.n3b}</text>
+      <text x="12" y="75" fill="#57534E" font-size="10.5" font-family="ui-monospace, monospace">${L.n3c}</text>
     </g>
-    <g class="pnode ${selectedPipe === 'out' ? 'sel' : ''}" data-pid="out" transform="translate(586,66)">
-      <rect width="160" height="88" rx="12" fill="${fG}" stroke="${cG}" stroke-width="1.9"/>
-      <text x="12" y="25" fill="${cG}" font-size="10.4" font-weight="700">${L.n4a}</text>
-      <text x="12" y="49" fill="${tM}" font-size="13" font-weight="800">${L.n4b}</text>
-      <text x="12" y="70" fill="${tS}" font-size="10.4">${L.n4c}</text>
+
+    <g class="pnode ${selectedPipe === 'out' ? 'sel' : ''}" data-pid="out" transform="translate(588,26)">
+      <rect width="160" height="96" rx="6" fill="#FAF8F4" stroke="#1E3A5F" stroke-width="1.5"/>
+      <text x="12" y="26" fill="#1E3A5F" font-size="10.2" font-weight="700">${L.n4a}</text>
+      <text x="12" y="52" fill="#1C1917" font-size="13.2" font-weight="700" font-family="Georgia, serif">${L.n4b}</text>
+      <text x="12" y="75" fill="#57534E" font-size="10.5" font-family="ui-monospace, monospace">${L.n4c}</text>
     </g>
   `;
   svg.querySelectorAll('.pnode').forEach(g => g.addEventListener('click', () => selectPipeNode(g.dataset.pid)));
+
+  const leg = document.getElementById('svgLegend');
+  leg.innerHTML = UI[lang].legend.map(it =>
+    `<span class="leg-item"><i class="leg-line" style="border-top:2px ${it.cls} ${it.col};"></i>${it.txt}</span>`
+  ).join('');
 }
 
 function selectPipeNode(pid) {
@@ -899,11 +1454,13 @@ function selectPipeNode(pid) {
   renderSvgPipe();
   const d = PIPE_NODES[pid];
   document.getElementById('pipeInsp').innerHTML = `
-    <h4>${d.title[lang]}</h4>
-    <p>${d.body[lang]}</p>
+    <div>
+      <h3>${d.title[lang]}</h3>
+      <p>${d.body[lang]}</p>
+    </div>
     <div class="kv-row">
-      <div class="kv"><div class="kv-k">${lang === 'en' ? 'Ownership' : '归属分类'}</div><div class="kv-v">${d.owner[lang]}</div></div>
-      <div class="kv"><div class="kv-k">${lang === 'en' ? 'Tensor / Spec' : '张量 / 规格'}</div><div class="kv-v">${d.shape[lang]}</div></div>
+      <div><div class="kv-k">${lang === 'en' ? 'Ownership' : '归属分类'}</div><div class="kv-v">${d.owner[lang]}</div></div>
+      <div><div class="kv-k">${lang === 'en' ? 'Tensor / Spec' : '张量 / 规格'}</div><div class="kv-v">${d.shape[lang]}</div></div>
     </div>
   `;
 }
@@ -914,9 +1471,10 @@ function renderBrushes() {
   [6, 3, 5, 4, 7, 1, 0].forEach(oid => {
     const o = ORGANS[oid];
     const b = document.createElement('button');
+    b.type = 'button';
     b.className = 'swatch-btn' + (activeBrush === oid ? ' active' : '');
     const col = `rgb(${o.segCol[0]},${o.segCol[1]},${o.segCol[2]})`;
-    b.innerHTML = `<i class="sw-dot" style="background:${col}"></i>${o.name[lang]}`;
+    b.innerHTML = `<i class="sw-chip" style="background:${col}"></i>${o.name[lang]}`;
     b.onclick = () => { activeBrush = oid; renderBrushes(); };
     wrap.appendChild(b);
   });
@@ -926,78 +1484,54 @@ function renderStaticUI() {
   const u = UI[lang];
   document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
   document.title = u.pageTitle;
-  document.getElementById('tbBrand').textContent = u.brand;
-  document.getElementById('lnkLiveTop').textContent = u.liveTop;
-  document.getElementById('btnLayout').textContent = deckMode ? u.deckBtn : u.scrollBtn;
-  document.getElementById('btnLayout').classList.toggle('active', deckMode);
+  document.getElementById('btnEn').classList.toggle('active', lang === 'en');
+  document.getElementById('btnZh').classList.toggle('active', lang === 'zh');
 
+  document.getElementById('lnkLiveTop').textContent = u.liveTop;
+  document.getElementById('heroEyebrow').textContent = u.heroEyebrow;
   document.getElementById('h1Title').textContent = u.h1Title;
   document.getElementById('h1Sub').textContent = u.h1Sub;
-  document.getElementById('h1Badge').textContent = u.h1Badge;
-  document.getElementById('foot1').textContent = u.foot1;
-  document.getElementById('keyHint1').textContent = u.keyHint1;
+  document.getElementById('heroMeta').innerHTML = u.heroMeta.replace('\n', '<br>');
 
-  const icWrap = document.getElementById('intuitionCards');
-  icWrap.innerHTML = '';
-  u.cards.forEach(c => {
-    const d = document.createElement('div');
-    d.className = 'ic';
-    d.style.borderColor = c.col;
-    d.innerHTML = `<div><div class="ic-t" style="color:${c.col}">${c.t}</div><p style="margin-top:6px;">${c.p}</p></div>`;
-    const jb = document.createElement('button');
-    jb.className = 'jump-link';
-    jb.textContent = c.jlbl;
-    jb.onclick = () => showSlide(c.jump, true);
-    d.appendChild(jb);
-    icWrap.appendChild(d);
-  });
-
-  document.getElementById('s2Title').textContent = u.s2Title;
-  document.getElementById('s2Sub').textContent = u.s2Sub;
   document.getElementById('lblMod').textContent = u.lblMod;
   const bp = document.getElementById('btnPrior');
-  bp.textContent = priorOn ? u.priorOnBtn : u.priorOffBtn;
-  bp.className = priorOn ? 'pbtn on-g' : 'pbtn on-r';
+  bp.classList.toggle('muted', !priorOn);
+  document.getElementById('priorBtnTxt').textContent = priorOn ? u.priorOnBtn : u.priorOffBtn;
   document.getElementById('btnResetPhantom').textContent = u.resetBtn;
+
   document.getElementById('segTitle').textContent = u.segTitle;
   document.getElementById('segHint').textContent = u.segHint;
+  document.getElementById('hoverProbe').textContent = u.hoverDefault;
   document.getElementById('lblBrushSz').textContent = u.lblBrushSz;
   document.getElementById('priorTitle').textContent = u.priorTitle;
-  document.getElementById('eqTitle').textContent = u.eqTitle;
-  document.getElementById('barsTitle').textContent = u.barsTitle;
-  document.getElementById('foot2').textContent = u.foot2;
-  document.getElementById('jumpDiff').textContent = u.jumpDiff;
-
-  document.getElementById('s3Title').textContent = u.s3Title;
-  document.getElementById('s3Sub').textContent = u.s3Sub;
   document.getElementById('diffTitle').textContent = u.diffTitle;
   document.getElementById('btnPlayDiff').textContent = u.btnPlay;
-  document.getElementById('lblT').textContent = u.lblT;
   document.getElementById('honestNote').innerHTML = u.honestNote;
-  document.getElementById('foot3').textContent = u.foot3;
-  document.getElementById('jumpPaint').textContent = u.jumpPaint;
 
-  document.getElementById('s4Title').textContent = u.s4Title;
-  document.getElementById('s4Sub').textContent = u.s4Sub;
+  document.getElementById('barsTitle').textContent = u.barsTitle;
+  document.getElementById('barsSub').textContent = u.barsSub;
+  document.getElementById('archHeading').textContent = u.archHeading;
+  document.getElementById('archSub').textContent = u.archSub;
+  document.getElementById('refHeading').textContent = u.refHeading;
+  document.getElementById('refSub').textContent = u.refSub;
   document.getElementById('ownTitle').textContent = u.ownTitle;
   document.getElementById('paramTitle').textContent = u.paramTitle;
   document.getElementById('ctaText').innerHTML = u.ctaText;
   document.getElementById('lnkLiveBot').textContent = u.liveBot;
-  document.getElementById('foot4').textContent = u.foot4;
-  document.getElementById('footRight4').textContent = u.footRight4;
+  document.getElementById('footLeft').textContent = u.footLeft;
+  document.getElementById('footRight').textContent = u.footRight;
 
   document.getElementById('ownTable').innerHTML =
     `<thead><tr>${u.ownHead.map(h => `<th>${h}</th>`).join('')}</tr></thead>` +
-    `<tbody>${u.ownRows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    `<tbody>${u.ownRows.map(r => `<tr><td><strong>${r[0]}</strong></td><td><span class="own-tag ${r[1].c}">${r[1].t}</span></td><td style="font-family:var(--mono);font-size:11.4px;">${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</tbody>`;
 
   document.getElementById('paramTable').innerHTML =
-    `<thead><tr>${u.paramHead.map(h => `<th>${h}</th>`).join('')}</tr></thead>` +
+    `<thead><tr>${u.paramHead.map((h, idx) => `<th${idx > 0 ? ' class="num"' : ''}${h === 'ρ' ? ' style="text-transform:none"' : ''}>${h}</th>`).join('')}</tr></thead>` +
     `<tbody>${ORGANS.filter(o => o.id > 0).map(o => {
       const col = `rgb(${o.segCol[0]},${o.segCol[1]},${o.segCol[2]})`;
-      return `<tr><td><i class="sw-dot" style="background:${col};margin-right:6px;"></i>${o.name[lang]}</td><td>${o.hu}</td><td>${o.t1}</td><td>${o.t2}</td><td>${o.rho}</td></tr>`;
+      return `<tr><td><i class="sw-chip" style="background:${col};margin-right:7px;"></i>${o.name[lang]}</td><td class="num">${o.hu}</td><td class="num">${o.t1}</td><td class="num">${o.t2}</td><td class="num">${o.rho}</td></tr>`;
     }).join('')}</tbody>`;
 
-  renderSlideDots();
   renderBrushes();
   renderSegAndPrior();
   selectPipeNode(selectedPipe);
@@ -1008,12 +1542,12 @@ let painting = false;
 function paintAt(ev) {
   const rect = cvSeg.getBoundingClientRect();
   const cx = Math.floor(((ev.clientX - rect.left) / rect.width) * W);
-  const cy = Math.floor(((ev.clientY - rect.top) / rect.height) * W);
+  const cy = Math.floor(((ev.clientY - rect.top) / rect.height) * H);
   const r = Number(document.getElementById('slBrush').value);
   const r2 = r * r;
   for (let dy = -r; dy <= r; dy++) {
     const yy = cy + dy;
-    if (yy < 0 || yy >= W) continue;
+    if (yy < 0 || yy >= H) continue;
     for (let dx = -r; dx <= r; dx++) {
       const xx = cx + dx;
       if (xx < 0 || xx >= W) continue;
@@ -1022,21 +1556,29 @@ function paintAt(ev) {
   }
   renderSegAndPrior();
 }
-cvSeg.addEventListener('pointerdown', e => { painting = true; cvSeg.setPointerCapture(e.pointerId); paintAt(e); });
+
+cvSeg.addEventListener('pointerdown', e => {
+  painting = true;
+  cvSeg.setPointerCapture(e.pointerId);
+  paintAt(e);
+});
 cvSeg.addEventListener('pointermove', e => {
   const rect = cvSeg.getBoundingClientRect();
   const x = Math.max(0, Math.min(W - 1, Math.floor(((e.clientX - rect.left) / rect.width) * W)));
-  const y = Math.max(0, Math.min(W - 1, Math.floor(((e.clientY - rect.top) / rect.height) * W)));
+  const y = Math.max(0, Math.min(H - 1, Math.floor(((e.clientY - rect.top) / rect.height) * H)));
   const o = ORGANS[segGrid[y * W + x]];
-  document.getElementById('hoverProbe').textContent = `${o.name[lang]} · HU=${o.hu}, T1=${o.t1}ms, T2=${o.t2}ms`;
+  document.getElementById('hoverProbe').textContent = `${o.name[lang]} · HU ${o.hu} · T1 ${o.t1}ms · T2 ${o.t2}ms`;
   if (painting) paintAt(e);
 });
 cvSeg.addEventListener('pointerup', () => { painting = false; });
 
 function setMod(m) {
   modality = m;
-  [['modCT','ct'],['modT1','t1'],['modT2','t2'],['modDixon','dixon']].forEach(([id, key]) => {
-    document.getElementById(id).className = 'pbtn' + (key === m ? ' on-c' : '');
+  [['modCT', 'ct'], ['modT1', 't1'], ['modT2', 't2'], ['modDixon', 'dixon']].forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    const on = key === m;
+    el.classList.toggle('active', on);
+    el.setAttribute('aria-selected', on ? 'true' : 'false');
   });
   renderSegAndPrior();
 }
@@ -1059,36 +1601,14 @@ document.getElementById('btnPlayDiff').onclick = () => {
     sl.value = String(next);
     renderDiffCanvas();
     if (next <= 0) { clearInterval(diffTimer); diffTimer = null; }
-  }, 60);
+  }, 55);
 };
 
-document.getElementById('btnPrevSlide').onclick = () => showSlide(curSlide - 1);
-document.getElementById('btnNextSlide').onclick = () => showSlide(curSlide + 1);
-document.getElementById('btnLayout').onclick = () => {
-  deckMode = !deckMode;
-  document.body.classList.toggle('deck-mode', deckMode);
-  renderStaticUI();
-};
-document.getElementById('btnTheme').onclick = () => {
-  document.body.classList.toggle('light');
-  renderSvgPipe();
-};
-document.getElementById('btnLang').onclick = () => {
-  lang = lang === 'en' ? 'zh' : 'en';
-  renderStaticUI();
-};
-document.getElementById('jumpDiff').onclick = () => showSlide(2, true);
-document.getElementById('jumpPaint').onclick = () => showSlide(1, true);
-
-window.addEventListener('keydown', e => {
-  if (!deckMode || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-  if (e.key === 'ArrowLeft') showSlide(curSlide - 1);
-  else if (e.key === 'ArrowRight') showSlide(curSlide + 1);
-});
+document.getElementById('btnEn').onclick = () => { lang = 'en'; renderStaticUI(); };
+document.getElementById('btnZh').onclick = () => { lang = 'zh'; renderStaticUI(); };
 
 buildDefaultAbdomen();
 renderStaticUI();
-showSlide(0);
 </script>
 <script defer src="https://pulse.musetee.org/t.js" data-site="play-seg2med"></script>
 </body>
