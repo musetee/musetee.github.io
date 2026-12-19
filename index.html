@@ -35,19 +35,17 @@
 
     <main>
       <header class="intro" id="about">
-        <div>
-          <p class="eyebrow">PhD student · Heidelberg University</p>
-          <h1>Zeyu Yang</h1>
-          <!-- TODO: Replace this short introduction with Zeyu’s approved bio. -->
-          <p class="lede">I work on multimodal medical imaging and physics-guided image processing.</p>
-          <ul class="inline-links" aria-label="Profile and contact">
-            <li><a href="https://github.com/musetee">GitHub</a></li>
-            <li><a href="https://www.linkedin.com/in/zeyu-yang-musetee">LinkedIn</a></li>
-            <li><a href="mailto:musetee@gmail.com">Email</a></li>
-            <!-- TODO: Replace this placeholder with the approved CV. -->
-            <li class="muted">CV forthcoming</li>
-          </ul>
-        </div>
+        <p class="eyebrow">PhD student · Heidelberg University</p>
+        <h1>Zeyu Yang</h1>
+        <!-- TODO: Replace this short introduction with Zeyu’s approved bio. -->
+        <p class="lede">I work on multimodal medical imaging and physics-guided image processing.</p>
+        <ul class="inline-links" aria-label="Profile and contact">
+          <li><a href="https://github.com/musetee">GitHub</a></li>
+          <li><a href="https://www.linkedin.com/in/zeyu-yang-musetee">LinkedIn</a></li>
+          <li><a href="mailto:musetee@gmail.com">Email</a></li>
+          <!-- TODO: Replace this placeholder with the approved CV. -->
+          <li class="muted">CV forthcoming</li>
+        </ul>
         <img class="portrait" src="portrait.webp" width="480" height="480" alt="Side profile of Zeyu Yang in front of a concrete gallery wall">
       </header>
 
@@ -78,9 +76,9 @@
         <h2 id="work-title">Research &amp; work</h2>
         <!-- TODO: Add verified research or work appointments when dates and affiliations are available. -->
         <article class="entry">
-          <h3 class="eyebrow">Medical imaging</h3>
+          <p class="eyebrow">Medical imaging</p>
           <div>
-            <p class="entry-title">seg2med: a bridge from artificial anatomy to multimodal medical images</p>
+            <h3 class="entry-title">seg2med: a bridge from artificial anatomy to multimodal medical images</h3>
             <p class="byline"><strong>Zeyu Yang</strong>, Zhilin Chen, Yipeng Sun, Anika Strittmatter, Anish Raj, Ahmad Allababidi, Johann S. Rink, and Frank G. Zöllner</p>
             <p class="byline"><cite>Physics in Medicine &amp; Biology</cite>, 2025</p>
             <p class="summary">Uses anatomy and simulated imaging signals to guide the synthesis of CT and MR images.</p>
@@ -96,53 +94,15 @@
       <section class="section" id="playgrounds" aria-labelledby="playgrounds-title">
         <h2 id="playgrounds-title">Interactive playgrounds</h2>
         <article class="entry">
-          <h3 class="eyebrow">My project · seg2med</h3>
-          <div>
-            <p class="entry-title">Anatomy → PhysioSynth → Diffusion (3D Volume &amp; 2D Physics Lab)</p>
-            <p class="summary">Rotate a 96³ WebGL abdominal phantom and run real GPU DDPM inference, or switch to the 2D Physics Lab to paint organs directly, test CT / T1 GRE / T2 SPACE / VIBE Dixon equations, and mute PhysioSynth to see why raw semantic labels fail.</p>
-            <ul class="inline-links" aria-label="seg2med playground links">
-              <li><a href="https://seg2med.musetee.org/" aria-label="Open seg2med interactive 3D and 2D lab">Open seg2med.musetee.org</a></li>
-            </ul>
+          <div class="entry-meta">
+            <p class="eyebrow">Study note</p>
+            <p class="credit">diffct by Yipeng Sun et al.</p>
           </div>
-        </article>
-        <article class="entry">
-          <h3 class="eyebrow">Study note · Clinical AI statistics</h3>
           <div>
-            <p class="entry-title">Clinical AI &amp; Data Science Evaluation Statistics Lab</p>
-            <p class="summary">Interactive 6-module synthetic sandbox for rapid intuition across 20 core evaluation metrics: drag live threshold lines over ROC and 2×2 confusion matrices, compare AUROC against selective risk (AURC &amp; c₀), mute subject-grouped CV and inspect LOCO site shift, audit calibration (Brier / ECE / slope), and explore cluster bootstrap non-inferiority, Holm-Bonferroni, McNemar, ICC, and Gwet's AC1.</p>
-            <ul class="inline-links" aria-label="Clinical AI statistics playground links">
-              <li><a href="playgrounds/stats-lab.html" aria-label="Open playground: Clinical AI statistics">Open playground</a></li>
-            </ul>
-          </div>
-        </article>
-        <article class="entry">
-          <h3 class="eyebrow">Study note · MRI physics</h3>
-          <div>
-            <p class="entry-title">T1 / T2 / FLAIR Bloch Signal Equation Lab</p>
-            <p class="summary">Educational 3.0T brain MRI phantom with TR, TE, and TI knobs, synchronized longitudinal/transverse Bloch curves, and an inversion-recovery switch showing why periventricular MS lesions stand out on FLAIR.</p>
-            <ul class="inline-links" aria-label="MRI physics playground links">
-              <li><a href="playgrounds/mri-physics.html" aria-label="Open playground: MRI physics">Open playground</a></li>
-            </ul>
-          </div>
-        </article>
-        <article class="entry">
-          <h3 class="eyebrow">Study note · NVIDIA model</h3>
-          <div>
-            <p class="entry-title">NVIDIA rflow-mr-brain 3D Diffusion UNet X-Ray</p>
-            <p class="summary">Independent interactive teardown of NVIDIA's open-source 180.5M 4-stage 3D latent UNet (not my own model): inspect tensor shapes and attention memory, mute deep 3D self-attention live, and compare 30-step Rectified Flow against curved DDPM.</p>
-            <ul class="inline-links" aria-label="3D diffusion UNet playground links">
-              <li><a href="playgrounds/rflow-unet.html" aria-label="Open playground: NVIDIA rflow-mr-brain 3D Diffusion UNet">Open playground</a></li>
-              <li><a href="https://huggingface.co/nvidia/NV-Generate-MR-Brain">NVIDIA model card</a></li>
-            </ul>
-          </div>
-        </article>
-        <article class="entry">
-          <h3 class="eyebrow">Study note · diffct (Yipeng Sun et al.)</h3>
-          <div>
-            <p class="entry-title">diffct · Differentiable CT Operators &amp; Geometry Calibration Lab</p>
+            <h3 class="entry-title">diffct · Differentiable CT Operators &amp; Geometry Calibration Lab</h3>
             <p class="summary">Interactive walkthrough of Yipeng Sun et al.'s open-source PyTorch + CUDA CT reconstruction library (not my own library): paint phantoms for live cell-constant Siddon FBP, CGLS, and TV reconstruction, orbit 3D trajectories and curved detectors, and watch exact geometry VJP gradients heal misaligned double-edge artifacts.</p>
             <ul class="inline-links" aria-label="diffct playground links">
-              <li><a href="playgrounds/diffct.html" aria-label="Open playground: diffct">Open playground</a></li>
+              <li><a href="playgrounds/diffct.html" class="open-lab" aria-label="Open playground: diffct">Open playground <span aria-hidden="true">→</span></a></li>
               <li><a href="https://github.com/sypsyp97/diffct">GitHub repository</a></li>
               <li><a href="https://doi.org/10.20944/preprints202605.1446.v2">Technical report</a></li>
             </ul>
