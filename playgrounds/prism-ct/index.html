@@ -5,204 +5,188 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#101112">
-<title>PRISM-CT · Wide-cone head CT</title>
+<title>PRISM-CT · Reconstruction comparison</title>
 <link rel="icon" href="data:,">
 <style>
 :root {
-  color-scheme: dark;
-  --bg:#101112; --ink:#f3f0e9; --muted:#a6abad; --line:#343739;
-  --ice:#acd2e6; --amber:#eab574;
+  color-scheme:dark;
+  --bg:#101112; --panel:#181a1b; --ink:#f3f0e9; --muted:#a6abad;
+  --line:#343739; --ice:#acd2e6; --amber:#eab574;
   --serif:"Times New Roman","Songti SC","Noto Serif CJK SC",serif;
   --mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --head:clamp(58px,8vh,84px); --tools:clamp(54px,7.4vh,74px);
+  --cap:clamp(48px,6.5vh,64px); --rail:clamp(220px,17.4vw,300px);
 }
 * { box-sizing:border-box }
 [hidden] { display:none!important }
 body {
-  margin:0 auto; width:min(93%,1680px); background:var(--bg); color:var(--ink);
-  font:14px/1.45 "Helvetica Neue",Helvetica,Arial,"PingFang SC","Noto Sans SC",sans-serif;
+  margin:auto; width:min(94%,1760px); background:var(--bg); color:var(--ink);
+  font:14px/1.4 "Helvetica Neue",Helvetica,Arial,"PingFang SC","Noto Sans SC",sans-serif;
 }
-h1,h2,p,figure { margin:0; font-weight:400 }
-button,a,summary { font:inherit; color:inherit; cursor:pointer; text-decoration:none }
-button { padding:0; border:0; background:none; min-height:38px; touch-action:manipulation }
-a:hover,button:hover,summary:hover { color:white }
+h1,h2,p { margin:0; font-weight:400 }
+button,select,a { font:inherit; color:inherit; cursor:pointer; touch-action:manipulation }
+button,select { padding:0; border:0; background:none }
+a { text-decoration:none }
 a:hover { text-decoration:underline; text-underline-offset:4px }
-:focus-visible { outline:2px solid var(--ice); outline-offset:3px }
-svg { display:block; fill:none; stroke:currentColor; stroke-width:1.45; flex:none }
-.flex,header,footer,.row,.tools,.setting,.readings,.name,.modes button,figcaption { display:flex; align-items:center }
-header,footer,.row,.tools,.readings,figcaption { justify-content:space-between }
-header,footer { font-size:13px; color:var(--muted) }
-header { min-height:clamp(64px,8vh,84px); border-bottom:1px solid var(--line) }
-h1 { font:clamp(27px,2.4vw,40px)/1 var(--serif); letter-spacing:-.04em; color:var(--ink) }
+button:hover,a:hover { color:white }
+:focus-visible { outline:2px solid var(--ice); outline-offset:-2px }
+svg { display:block; fill:none; stroke:currentColor; stroke-width:1.55; flex:none }
+.flex,header,nav,.tools,.modes,.modes button,.zoom,.caption,.summary,.scale,footer,.slice {
+  display:flex; align-items:center;
+}
+header,nav,.tools,.summary,footer { justify-content:space-between }
+header,footer,.summary,.tools,aside h2 { font-size:13px; color:var(--muted) }
+header { height:var(--head); border-bottom:1px solid var(--line) }
 #mark { width:clamp(51px,4.4vw,74px); margin-right:10px }
+h1 { font:clamp(27px,2.4vw,40px)/1 var(--serif); letter-spacing:-.04em; color:var(--ink) }
 .subtitle { border-left:1px solid #494b4c; padding-left:20px; margin-left:20px; font-size:15px }
 nav { gap:26px }
-#language { color:var(--ice); min-width:38px }
-.a { color:var(--ice) }
-.b { color:var(--amber) }
-.modes { display:grid; grid-template-columns:1fr 1.28fr 1fr; border-bottom:1px solid var(--line) }
-.modes button {
-  justify-content:center; gap:clamp(10px,1.3vw,24px); padding:clamp(15px,2.4vh,30px) 0;
-  font:clamp(21px,2.1vw,36px)/1.07 var(--serif); letter-spacing:-.026em; color:#b8bbba;
-  position:relative; margin-bottom:-1px; border-bottom:2px solid transparent;
+#language { color:var(--ice); min-width:38px; min-height:40px }
+nav a span:last-child { color:var(--amber); margin-left:4px }
+main { display:grid; grid-template-columns:minmax(0,1fr) var(--rail); gap:clamp(18px,1.9vw,36px) }
+aside { grid-column:2; grid-row:1; border-left:1px solid var(--line); padding-left:clamp(16px,1.6vw,28px); display:flex; flex-direction:column }
+aside h2 { display:flex; align-items:center; height:var(--tools); justify-content:space-between }
+#phantoms { display:grid; grid-template-columns:1.25fr 1fr; border:1px solid var(--line) }
+#phantoms button { height:39px; color:#c8cccd; font-size:13px }
+#phantoms button[aria-pressed=true] { color:var(--amber); background:#2c2823; outline:1px solid #947249 }
+#phantoms button:hover { color:white }
+#slices { display:grid; grid-template-rows:repeat(5,1fr); flex:1; padding-bottom:12px }
+.slice { width:100%; text-align:left; gap:clamp(9px,1vw,18px); padding:6px 8px; border-top:1px solid var(--line); position:relative }
+.slice:hover { background:#191b1c }
+.slice[aria-pressed=true] { background:#24221f; color:var(--amber) }
+.slice[aria-pressed=true]::before { content:""; position:absolute; inset:0 auto 0 0; width:2px; background:var(--amber) }
+.slice img { width:clamp(48px,min(4.5vw,7.6vh),78px); aspect-ratio:1; object-fit:contain; background:#000 }
+.slice small { display:block; margin-top:4px; font:12px var(--mono); color:var(--muted) }
+.viewer { min-width:0 }
+.tools { height:var(--tools); gap:8px }
+.modes { gap:clamp(16px,2.2vw,40px); height:100% }
+.modes button { height:100%; gap:9px; font-size:15px; position:relative }
+.modes svg { width:24px; height:22px }
+.modes [aria-pressed=true] { color:var(--ink) }
+.modes [aria-pressed=true] svg { color:var(--amber) }
+.modes [aria-pressed=true]::after { content:""; position:absolute; bottom:0; left:0; right:0; height:2px; background:var(--amber) }
+.zoom { gap:4px }
+.zoom button { min-width:35px; min-height:38px; display:grid; place-items:center }
+.zoom button:disabled { color:#606467; cursor:default }
+.zoom svg { width:18px }
+#factor { font:13px var(--mono); color:var(--ink); min-width:42px; text-align:center }
+#reset { color:var(--ice); margin-left:6px }
+#hint { margin-right:9px; font-size:12px }
+#board {
+  --field:clamp(370px,calc(100svh - var(--head) - var(--tools) - var(--cap) - 105px),830px);
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); position:relative; gap:1px; background:var(--line);
+  height:calc(var(--field) + var(--cap));
 }
-.modes button:lang(zh) { letter-spacing:normal; font-size:clamp(21px,1.8vw,32px) }
-.modes button:hover { color:var(--ink); background:#151718 }
-.modes button[aria-pressed=true] { border-color:var(--amber); color:var(--ink) }
-.modes button[aria-pressed=true] svg { color:var(--amber) }
-.modes button[aria-pressed=true] .cool { stroke:var(--ice) }
-.modes svg { width:clamp(48px,4.9vw,84px) }
-main { display:grid; grid-template-columns:minmax(0,1fr) clamp(284px,23vw,370px); border-bottom:1px solid var(--line) }
-.viewer { min-width:0; padding-right:clamp(16px,2vw,36px); align-self:center }
-.tools,.diagram .row { min-height:clamp(54px,7vh,72px); gap:8px }
-.tools { color:var(--muted); font-size:14px }
-.tools .flex { gap:clamp(12px,1.6vw,32px) }
-.tools button,.toggle { display:flex; align-items:center; gap:8px; white-space:nowrap }
-.tools svg,.toggle svg { width:20px; height:20px }
-.tools [aria-pressed=true],.toggle[aria-pressed=true] { color:var(--amber) }
-#conditions { font:12px var(--mono); white-space:nowrap }
-.pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1px; background:var(--line) }
-figure { background:#000; min-width:0; display:grid; justify-items:center; grid-template-rows:auto 1fr }
-figcaption {
-  gap:6px; width:100%; padding:0 clamp(10px,1.4vw,22px); min-height:clamp(46px,6vh,62px);
-  font-size:clamp(15px,1.23vw,20px); line-height:1.15; background:#181a1b;
+.pane { display:grid; grid-template-rows:var(--cap) minmax(0,1fr); min-width:0; min-height:0 }
+.caption { gap:10px; background:var(--panel); padding:0 20px; min-width:0 }
+.letter { color:var(--ice); font:italic 26px/1 var(--serif) }
+.pane:nth-child(even) .letter { color:var(--amber) }
+.picker { position:relative; min-width:0; font-size:clamp(16px,1.35vw,22px); line-height:1.2; color:var(--ink) }
+.picker span { display:block; padding:9px 24px 9px 0 }
+.picker svg { position:absolute; width:14px; right:0; top:50%; transform:translateY(-50%); color:var(--muted) }
+.picker select { position:absolute; inset:0; width:100%; height:100%; opacity:0 }
+.picker:hover svg { color:var(--amber) }
+.picker:focus-within { outline:2px solid var(--ice); outline-offset:2px }
+.meta { color:var(--muted); font-size:12px; margin-left:auto; text-align:right }
+#swap { position:absolute; z-index:2; top:calc(var(--cap) / 2); left:50%; transform:translate(-50%,-50%); width:34px; height:34px; display:grid; place-items:center; background:#242729; color:var(--ink); border:1px solid #44484a; border-radius:50% }
+#swap:hover { color:var(--amber) }
+#swap svg { width:19px }
+.pane:first-child .caption { padding-right:34px }
+.pane:nth-child(2) .caption { padding-left:34px }
+.stage { display:grid; place-items:center; background:black; container-type:size; overflow:hidden }
+.frame { position:relative; width:min(100cqw,calc(100cqh * var(--ratio))); aspect-ratio:var(--ratio); user-select:none; -webkit-user-select:none; overflow:hidden }
+.layer { position:absolute; inset:0; overflow:hidden }
+.layer img { width:100%; height:100%; display:block; pointer-events:none; transform:translate(var(--dx,0%),var(--dy,0%)) scale(var(--scale,1)) }
+#board.zoomed .frame { cursor:grab; touch-action:none }
+#board.zoomed .frame:active { cursor:grabbing }
+#board.wipe { grid-template-rows:var(--cap) minmax(0,1fr) }
+.wipe .pane { display:contents }
+.wipe .caption { grid-row:1 }
+.wipe .stage { grid-column:1/-1; grid-row:2 }
+.wipe .frame { cursor:ew-resize; touch-action:pan-y }
+#topLayer { clip-path:inset(0 calc(100% - var(--split)) 0 0) }
+#divider { position:absolute; inset:0 auto 0 var(--split); display:grid; justify-items:center; align-items:end; padding-bottom:7%; transform:translateX(-50%); width:42px; cursor:ew-resize; touch-action:none }
+#divider::before { content:""; position:absolute; inset:0 auto 0 50%; width:1px; background:white; box-shadow:0 0 2px #000 }
+#divider svg { position:relative; width:34px; background:#151718; border:1px solid; border-radius:50%; color:var(--ink) }
+#divider:hover svg,#divider:focus-visible svg { color:var(--amber); outline:2px solid }
+#board.four { grid-template-rows:repeat(2,minmax(0,1fr)) }
+.four .pane { grid-template-rows:36px minmax(0,1fr) }
+.four .pane .caption { padding:0 14px }
+.four .picker { font-size:15px }
+.four .picker span { padding:0 }
+.four .letter { font-size:21px }
+.summary { min-height:50px; gap:8px 18px; flex-wrap:wrap; padding:8px 0 }
+.scale { gap:8px; white-space:nowrap; font:12px var(--mono) }
+.scale i { display:block; width:clamp(68px,8vw,140px); height:6px; background:linear-gradient(90deg,black,white) }
+#diff i { background:linear-gradient(90deg,#053061,#2166ac,#4393c3,#92c5de,#d1e5f0,#f7f7f7,#fddbc7,#f4a582,#d6604d,#b2182b,#67001f) }
+#diff i::after { content:""; display:block; margin:auto; width:1px; height:9px; background:#777 }
+#protocol { text-align:right; margin-left:auto }
+footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:8px 24px; flex-wrap:wrap }
+@media (max-width:1100px) {
+  #hint { display:none }
+  .meta { font-size:11px }
+  .caption { padding-inline:12px; gap:7px }
+  main { gap:14px }
+  aside { padding-left:14px }
+  .modes button { font-size:14px }
+  .modes { gap:16px }
 }
-.name { gap:11px }
-.letter { font:italic 1.48em/1 var(--serif) }
-#swap { font:13px/1.2 inherit; color:var(--ice); white-space:nowrap; font-size:13px }
-.field { position:relative; width:min(100%,max(360px,calc(100svh - 329px))); aspect-ratio:1; align-self:center; isolation:isolate }
-canvas { display:block; width:100%; height:100%; position:absolute; inset:0; cursor:crosshair; touch-action:pan-y }
-canvas:focus-visible { outline-offset:-3px }
-.field>*:not(canvas,#divider) { position:absolute; pointer-events:none }
-.ruler { bottom:4%; left:4%; width:9.5238095%; text-align:center; font:11px var(--mono); color:#ddd; white-space:nowrap }
-.ruler::after { content:""; display:block; border:1px solid; border-top:0; margin-top:4px; height:4px }
-.ruler span { display:block; width:max-content; margin-left:50%; transform:translateX(-50%) }
-.target { display:none; width:8.5%; aspect-ratio:1; border-radius:50%; border:1.5px dashed var(--amber); box-shadow:0 0 0 1px #0007; transform:translate(-50%,-50%) }
-.marked .target { display:block }
-.cross { width:35px; height:35px; transform:translate(-50%,-50%); color:var(--ink); stroke-width:1.2; filter:drop-shadow(0 1px 1px #000) }
-.field { overflow:hidden }
-#divider {
-  position:absolute; inset:0 auto 0 50%; width:42px; transform:translateX(-50%); cursor:ew-resize;
-  touch-action:none; display:grid; justify-items:center; align-items:end; padding-bottom:7%;
-}
-#divider::before { content:""; position:absolute; top:0; bottom:0; width:1px; background:#fff; box-shadow:0 0 2px #000 }
-#divider svg { position:relative; width:34px; border-radius:50%; background:#151718; border:1px solid; color:var(--ink) }
-#divider:focus-visible { outline:0 }
-#divider:focus-visible svg,#divider:hover svg { color:var(--amber); outline:2px solid }
-#deltaScale { right:4%; bottom:3%; width:44%; max-width:192px; color:#ddd; font:11px var(--mono) }
-#deltaScale i,.windowBar { display:block; height:6px; background:linear-gradient(90deg,#acd2e6,#000,#eab574) }
-#deltaScale .row { margin-top:4px }
-.readings { min-height:54px; gap:10px; font-size:13px; color:var(--muted) }
-#probe { display:flex; align-items:center; gap:clamp(10px,1.6vw,26px); flex-wrap:wrap; font:13px var(--mono) }
-#probe span { white-space:nowrap }
-#diffHU { color:var(--ink) }
-#lesion { flex:none }
-aside { border-left:1px solid var(--line); padding-left:clamp(16px,2vw,36px); display:flex; flex-direction:column; justify-content:space-between }
-.diagram h2 { font:clamp(20px,1.56vw,27px)/1.1 var(--serif) }
-.diagram small { font-size:12px; color:var(--muted) }
-.diagram .row .flex { gap:10px }
-#pause { display:grid; place-items:center; width:38px; color:var(--ice); margin-right:-5px }
-#pause svg { width:28px; height:28px }
-#pause:hover { color:white }
-#scheme { width:100%; height:clamp(144px,24vh,285px); margin:0 auto; stroke-width:1.25; display:block }
-#scheme text { font:13px "Helvetica Neue",Arial,sans-serif; fill:var(--muted); stroke:none }
-#scheme .blue { fill:var(--ice) }
-#scheme .gold { fill:var(--amber) }
-#takeaway { color:#deded9; font-size:clamp(14px,1.02vw,17px); line-height:1.45; margin:12px 0 18px; text-wrap:pretty }
-.setting { display:block; border-top:1px solid var(--line); padding:14px 0 16px }
-.setting>.row { gap:6px; margin-bottom:9px; font-size:14px }
-.setting output,.units { font:12px var(--mono); color:var(--muted) }
-.choices { display:flex; border:1px solid var(--line) }
-.choices button { flex:1; font-size:14px; color:#bfc3c4; padding:2px; min-width:0 }
-.choices button+button { border-left:1px solid var(--line) }
-.choices [aria-pressed=true] { background:#2c2823; color:var(--amber); outline:1px solid #947249; outline-offset:-1px }
-.choices button:focus-visible { outline:2px solid var(--ice); outline-offset:1px; z-index:1 }
-.choices button:hover { color:white }
-.windowBar { height:4px; margin-top:9px; background:linear-gradient(90deg,#000,#fff) }
-#dose button { font-family:var(--mono) }
-#flux .row { flex-wrap:wrap }
-details { border-bottom:1px solid var(--line) }
-summary { display:flex; justify-content:space-between; align-items:center; padding:17px 0; font-size:15px; color:#d5d7d6; list-style:none }
-summary::-webkit-details-marker { display:none }
-summary::after { content:"+"; color:var(--amber); font:22px/1 var(--mono) }
-details[open] summary::after { content:"−" }
-.methods { display:grid; grid-template-columns:repeat(3,1fr); gap:18px 4%; padding:8px 0 26px; color:#bac0c2; line-height:1.6 }
-.methods h2 { font-size:15px; color:var(--ink); margin-bottom:4px }
-footer { padding:17px 0 24px; gap:10px; flex-wrap:wrap }
-#status { background:#181a1b; padding:10px 14px; font-size:14px; color:var(--amber); text-align:center }
-#retry { margin-left:12px; text-decoration:underline }
-@media (min-width:901px) and (max-height:790px) {
-  header { min-height:54px }
-  .modes button { padding:12px 0; font-size:min(2.2vw,29px) }
-  .modes svg { width:55px }
-  .field { width:min(100%,max(344px,calc(100svh - 278px))) }
-  .setting { padding:10px 0 }
-  #takeaway { margin:8px 0 12px }
-  #scheme { height:clamp(128px,21vh,168px) }
-  .readings,.tools,.diagram .row { min-height:46px }
-}
-@media (max-width:1130px) {
-  #conditions { font-size:11px }
-  .tools { font-size:13px }
-  .tools button { gap:5px }
-  .tools .flex { gap:12px }
-  #probe { font-size:12px; gap:8px }
-  .readings { font-size:12px }
-  .name { gap:7px }
-}
-@media (max-width:900px) {
-  main { display:block }
-  .viewer { padding:0 }
-  aside { padding:0; display:grid; grid-template-columns:1fr 1fr; gap:5%; border-left:none; border-top:1px solid var(--line); align-items:center }
-  .field { width:100% }
-  #scheme { height:175px }
-  .setting:first-child { border-top:0 }
-  .modes svg { width:44px }
-  .modes button { font-size:clamp(19px,2.65vw,24px); gap:8px }
-  .methods { grid-template-columns:1fr 1fr }
+@media (max-width:950px) {
+  main { display:flex; flex-direction:column; gap:0 }
+  aside { border:0; padding:0; display:grid; grid-template-columns:1fr auto; align-items:center; margin:4px 0 }
+  #phantoms { width:221px }
+  #phantoms button { height:34px }
+  #sliceTitle { display:none }
+  #slices { grid-column:1/-1; grid-template-rows:auto; grid-template-columns:repeat(5,1fr); padding:0; border-bottom:1px solid var(--line) }
+  .slice { flex-direction:column; text-align:center; gap:5px; padding:8px 1px; font-size:13px }
+  .slice[aria-pressed=true]::before { inset:auto 0 0; height:2px; width:auto }
+  .slice small { margin-top:2px; font-size:11px }
+  #board { --field:min(47vw,490px) }
+  #board.wipe,#board.four { --field:min(75vw,560px) }
+  footer { padding-bottom:20px }
 }
 @media (max-width:680px) {
-  body { width:94% }
-  header { min-height:56px }
-  #mark { width:44px; margin-right:6px }
+  :root { --head:54px; --tools:48px; --cap:58px }
+  #mark { width:43px; margin-right:5px }
+  nav { gap:12px }
   .subtitle { display:none }
-  nav { gap:13px }
-  .modes button,.modes button:lang(zh) { flex-direction:column; justify-content:flex-start; font-size:clamp(16px,4vw,21px); padding:12px 2px; gap:7px; text-wrap:balance }
-  .modes svg { width:47px }
-  .tools { flex-wrap:wrap; gap:0; padding:5px 0 9px }
-  .tools .flex { width:100%; justify-content:space-between; gap:5px }
-  #conditions { width:100%; text-align:center }
-  .tools svg,.toggle svg { width:17px; height:17px }
-  figcaption { font-size:clamp(13px,3.55vw,16px); min-height:48px; padding:5px 7px; flex-wrap:wrap; align-content:center; gap:2px }
-  .name { gap:6px }
-  .ruler { left:7%; font-size:10px }
-  #swap { min-height:28px; font-size:12px; margin-left:18px }
-  .readings { flex-wrap:wrap; justify-content:center; gap:0 12px; padding-top:9px }
-  #hint { text-align:center }
-  #probe { justify-content:center; font-size:11px }
-  #xy { width:100%; text-align:center }
-  .combined { grid-template-columns:1fr }
-  .combined .field { width:min(100%,440px) }
-  .combined figcaption { min-height:40px; padding-inline:12px }
-  aside { display:flex; align-items:stretch; gap:0 }
-  .diagram { display:grid; grid-template-columns:56% 1fr; align-items:center; gap:0 10px; padding:0 0 8px }
-  .diagram .row { grid-column:1/-1; min-height:46px }
-  #scheme { height:auto }
-  #takeaway { font-size:13px; margin:0 }
-  .settings { display:grid; grid-template-columns:1fr 1fr; gap:0 12px }
-  .setting:first-child { border-top:1px solid var(--line) }
-  #flux { grid-column:1/-1 }
-  .setting .row { font-size:13px; flex-wrap:wrap; gap:3px }
-  .setting output { font-size:11px }
-  .choices button { font-size:13px }
-  .methods { grid-template-columns:1fr }
-  footer { font-size:12px }
+  .slice { font-size:clamp(11px,3vw,13px); padding:6px 0 }
+  .slice img { width:clamp(40px,12vw,52px) }
+  .slice small { font-size:10px }
+  .modes { gap:clamp(8px,3vw,16px) }
+  .modes button { font-size:12px; gap:4px }
+  .modes svg { width:17px }
+  .zoom { gap:0 }
+  .zoom button { min-width:29px }
+  #factor { min-width:32px; font-size:11px }
+  #reset { margin:0 }
+  .caption,.four .pane .caption { display:grid; grid-template-columns:auto minmax(0,1fr); align-content:center; gap:3px 6px; padding:0 7px }
+  .pane:first-child .caption { padding-right:17px }
+  .pane:nth-child(2) .caption { padding-left:20px }
+  .picker,.four .picker { font-size:clamp(12px,3.5vw,15px) }
+  .picker span { padding:0 15px 0 0; width:max-content; max-width:100% }
+  .picker select { top:-10px; height:40px }
+  .picker svg { width:12px }
+  .letter,.four .letter { font-size:19px }
+  .meta { grid-column:2; text-align:left; margin-left:0; font-size:10px }
+  #swap { width:30px; height:30px }
+  #board.wipe { --field:94vw }
+  #board.four { --field:calc(94vw + 40px) }
+  .four .pane { grid-template-rows:48px minmax(0,1fr) }
+  .summary,footer { font-size:12px }
+  .summary { gap:8px 14px; padding:12px 0 }
+  #protocol { width:100%; text-align:left }
+  .scale { font-size:11px; gap:6px }
+  .scale i { width:60px }
 }
-@media (max-width:390px) {
-  .tools svg { display:none }
-  .tools { font-size:12px }
-  .setting output { width:100% }
-  .diagram { grid-template-columns:52% 1fr }
-  .choices button { font-size:12px }
+@media (max-width:380px) {
+  .modes svg { display:none }
+  .picker,.four .picker { font-size:11px }
+  .caption { column-gap:3px }
+  #phantoms { width:190px }
+  #mark { width:36px }
+  nav { gap:5px }
+  h1 { font-size:24px }
 }
 </style>
 </head>
@@ -217,442 +201,264 @@ footer { padding:17px 0 24px; gap:10px; flex-wrap:wrap }
       <circle cx="5" cy="29" r="3.3" fill="#eab574" stroke="none"/>
     </svg>
     <h1>PRISM-CT</h1>
-    <span class="subtitle" data-zh="宽锥束头部 CT">Wide-cone head CT</span>
+    <span class="subtitle" data-zh="重建对比">Reconstruction comparison</span>
   </div>
-  <nav class="flex"><a href="/" data-zh="首页">Home</a><button id="language" lang="zh">中文</button></nav>
+  <nav>
+    <a href="./physics.html"><span data-zh="物理实验室">Physics lab</span><span aria-hidden="true">→</span></a>
+    <button id="language" lang="zh">中文</button>
+  </nav>
 </header>
-<div id="modes" class="modes" role="group" aria-label="Effect" data-label="成像因素">
-  <button aria-pressed="true">
-    <svg viewBox="0 0 68 44" aria-hidden="true">
-      <ellipse class="cool" cx="34" cy="24" rx="30" ry="10" stroke-dasharray="3 3"/>
-      <path class="cool" opacity=".65" d="M24 25V17a10 10 0 0 1 20 0v8c0 5-20 5-20 0ZM34 2V41"/>
-      <path d="M6 39C-5 25 61 24 64 15S14 2 6 10" stroke-width="2"/>
-      <circle cx="6" cy="10" r="3" fill="currentColor"/>
-    </svg>
-    <span data-zh="扫描轨迹">Trajectory</span>
-  </button>
-  <button aria-pressed="false">
-    <svg viewBox="0 0 68 44" aria-hidden="true">
-      <g class="cool"><ellipse cx="34" cy="22" rx="16" ry="19"/><ellipse cx="34" cy="22" rx="12" ry="15"/></g>
-      <path d="M2 14H20M2 18H42M2 22H65M2 26H65M2 30H20M2 34H22" stroke-width="1.7"/>
-      <path d="M61 18 65 22 61 26"/>
-    </svg>
-    <span data-zh="颅骨束硬化">Skull beam hardening</span>
-  </button>
-  <button aria-pressed="false">
-    <svg viewBox="0 0 68 44" aria-hidden="true">
-      <path class="cool" d="M5 38V28H13V17H21V25H29V20H37V29H45V15H53V23H61V38M3 38H64" stroke-width="1.7"/>
-      <path stroke-width="3.2" stroke-linecap="round" d="M9 10h0M9 22h0M17 5h0M17 11h0M25 14h0M33 8h0M33 15h0M41 20h0M41 13h0M49 8h0M57 5h0M57 17h0"/>
-    </svg>
-    <span data-zh="量子噪声">Quantum noise</span>
-  </button>
-</div>
 <main>
-  <section class="viewer" aria-label="Matched axial slices" data-label="同一位置的轴位图像">
+  <aside>
+    <h2 id="phantomTitle" data-zh="合成模体">Synthetic phantom</h2>
+    <div id="phantoms" role="group" aria-labelledby="phantomTitle">
+      <button>Closed-Dome</button><button>FORBILD</button>
+    </div>
+    <h2 id="sliceTitle"><span data-zh="切片">Slices</span><span data-zh="FS-Hybrid 预览">FS-Hybrid previews</span></h2>
+    <div id="slices" role="group" aria-label="Slices" data-label="切片"></div>
+  </aside>
+  <section class="viewer" aria-label="Reconstruction comparison" data-label="重建对比">
     <div class="tools">
-      <div class="flex" id="views" role="group" aria-label="Comparison" data-label="比较方式">
-        <button aria-pressed="true">
-          <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M2 4H9V18H2ZM13 4H20V18H13Z"/></svg>
+      <div id="modes" class="modes" role="group" aria-label="View" data-label="视图">
+        <button>
+          <svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 2h9v16H1zM14 2h9v16h-9z"/></svg>
           <span data-zh="并排">Side by side</span>
         </button>
-        <button aria-pressed="false">
-          <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M8 4H2V18H8M14 4H20V18H14M11 1V21M6 9 4 11 6 13M16 9 18 11 16 13"/></svg>
-          <span data-zh="分割对比 + B−A">Split + B−A</span>
+        <button>
+          <svg viewBox="0 0 24 20" aria-hidden="true"><path d="M9 3H1v14h8m6 0h8V3h-8M12 0v20M8 7l-3 3 3 3m8-6 3 3-3 3"/></svg>
+          <span data-zh="滑动">Wipe</span>
         </button>
-        <button aria-pressed="false">
-          <svg viewBox="0 0 22 22" aria-hidden="true"><ellipse cx="11" cy="11" rx="8" ry="9"/><ellipse cx="11" cy="11" rx="6" ry="7"/><circle cx="13" cy="13" r="1.3"/></svg>
-          <span data-zh="模体真值">Ground truth</span>
+        <button>
+          <svg viewBox="0 0 24 20" aria-hidden="true"><path d="M2 1h8v7H2zM14 1h8v7h-8zM2 12h8v7H2zM14 12h8v7h-8z"/></svg>
+          <span data-zh="四图">All four</span>
         </button>
       </div>
-      <span id="conditions"></span>
+      <div class="zoom" role="group" aria-label="Linked zoom" data-label="联动缩放">
+        <span id="hint"></span>
+        <button id="minus" aria-label="Zoom out" data-label="缩小"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10H17"/></svg></button>
+        <output id="factor"></output>
+        <button id="plus" aria-label="Zoom in" data-label="放大"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10H17M10 3V17"/></svg></button>
+        <button id="reset" aria-label="Reset view" data-label="复位"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8a7.3 7.3 0 1 1 1 7M3 2v6h6"/></svg></button>
+      </div>
     </div>
-    <div id="status" role="status"><span id="message">Loading synthetic slices…</span><button hidden id="retry" data-zh="重试">Retry</button></div>
-    <div class="pair" id="pair">
-      <figure>
-        <figcaption><div class="name" id="leftTitle"></div></figcaption>
-        <div class="field">
-          <canvas width="256" height="256" id="left" tabindex="0" role="img" aria-describedby="hint"></canvas>
-          <div class="ruler"><span>20 mm</span></div>
-          <div id="divider" role="slider" aria-label="Split position" data-label="分界线位置" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0" hidden>
-            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="m12 11-5 5 5 5m8-10 5 5-5 5"/></svg>
-          </div>
-          <i class="target"></i>
-          <svg class="cross" viewBox="0 0 36 36" hidden aria-hidden="true"><path d="M0 18H14M22 18H36M18 0V14M18 22V36"/></svg>
-        </div>
-      </figure>
-      <figure>
-        <figcaption><div class="name" id="rightTitle"></div><button id="swap" hidden></button></figcaption>
-        <div class="field">
-          <canvas width="256" height="256" id="right" tabindex="0" role="img" aria-describedby="hint"></canvas>
-          <div class="ruler"><span>20 mm</span></div>
-          <div id="deltaScale" hidden><i></i><div class="row"><span>−30</span><span>0</span><span>+30 HU</span></div></div>
-          <i class="target"></i>
-          <svg class="cross" viewBox="0 0 36 36" hidden aria-hidden="true"><path d="M0 18H14M22 18H36M18 0V14M18 22V36"/></svg>
-        </div>
-      </figure>
-    </div>
-    <div class="readings">
-      <span id="hint" data-zh="悬停、轻触或按方向键查看同一点的 CT 值。">Hover, tap or use arrow keys to inspect matched pixels.</span>
-      <output id="probe" hidden aria-live="off"><span id="xy"></span><span id="firstHU" class="a"></span><span id="secondHU" class="b"></span><span id="diffHU"></span></output>
-      <button id="lesion" class="toggle" aria-pressed="false">
-        <svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8" stroke-dasharray="3 2"/><circle cx="11" cy="11" r="2" fill="currentColor"/></svg>
-        <span data-zh="标出病灶">Mark lesion</span>
+    <div id="board">
+      <button id="swap" aria-label="Swap methods" data-label="交换左右方法">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h16l-4-4M18 14H2l4 4"/></svg>
       </button>
     </div>
-  </section>
-  <aside>
-    <section class="diagram">
-      <div class="row">
-        <h2 id="mechanism"></h2>
-        <div class="flex"><small data-zh="示意图">Schematic</small>
-          <button id="pause"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" stroke-opacity=".6"/><path id="playIcon" fill="currentColor" stroke="none"/></svg></button>
-        </div>
-      </div>
-      <svg id="scheme" viewBox="0 0 300 196" role="img" aria-describedby="takeaway"></svg>
-      <p id="takeaway" aria-live="polite"></p>
-    </section>
-    <div class="settings">
-      <section id="flux" class="setting" hidden>
-        <div class="row"><span id="fluxLabel" data-zh="入射光子数">Incident photons</span><span class="units" data-zh="每通道每视角">per channel / view</span></div>
-        <div id="dose" class="choices" role="group" aria-labelledby="fluxLabel"><button>75k</button><button>300k</button><button>1.2M</button></div>
-      </section>
-      <section class="setting">
-        <div class="row"><span id="sliceLabel" data-zh="轴位层面">Axial slice</span><output id="z"></output></div>
-        <div id="slices" class="choices" role="group" aria-labelledby="sliceLabel">
-          <button data-zh="颅底">Skull base</button><button data-zh="颅顶">Dome</button>
-        </div>
-      </section>
-      <section class="setting">
-        <div class="row"><span id="windowLabel" data-zh="共用窗范围">Window</span><output id="range"></output></div>
-        <div id="windows" class="choices" role="group" aria-labelledby="windowLabel">
-          <button data-zh="脑窗">Brain</button><button data-zh="骨窗">Bone</button>
-        </div>
-        <i class="windowBar"></i>
-      </section>
+    <div class="summary">
+      <div class="scale" id="gray"><span id="lower"></span><i></i><span>100 HU</span></div>
+      <div class="scale" id="diff"><span>−30</span><i></i><span>+30 HU</span></div>
+      <span id="protocol"></span>
     </div>
-  </aside>
+  </section>
 </main>
-<details>
-  <summary data-zh="模拟方法与解读边界">Simulation methods and limits</summary>
-  <div class="methods">
-    <section>
-      <h2 data-zh="模体与真值">Phantom and reference</h2>
-      <p data-zh="封闭颅顶模体由 9 个椭球构成。每层视野为 210 × 210 mm，矩阵为 256 × 256，每个像素取 4 × 4 个子样本计算真值。脑组织为 35 HU，模拟病灶比周围高 20 HU，半径为 7 mm。后颅窝与颅顶的病灶中心分别为 (0, −34) 和 (18, −12) mm。">Nine ellipsoids form a closed skull dome. Each 256 × 256 slice spans 210 × 210 mm. The reference averages 4 × 4 samples per pixel. A 7 mm radius target sits 20 HU above the 35 HU background, centered at (0, −34) mm in the posterior fossa and (18, −12) mm at the dome.</p>
-    </section>
-    <section>
-      <h2 data-zh="扫描几何">Acquisition geometry</h2>
-      <p data-zh="源到等中心和探测器的距离分别为 595 和 1085.6 mm。平板有 640 × 480 个单元，折算到等中心的间距为 0.5 mm。每圈取 600 个视角，每个单元平均 2 × 2 条射线的材料路径长度。圆轨迹位于 z = 0，单圈螺旋从 −24 到 +24 mm，颅顶层面 +46 mm 超出了射线源的轴向范围。">Source distances to isocenter and detector are 595 and 1085.6 mm. The 640 × 480 flat panel has 0.5 mm spacing at isocenter. Each of 600 views averages material paths over 2 × 2 rays per cell. The circle stays at z = 0. The helix spans −24 to +24 mm in one turn, leaving the +46 mm dome outside the source range.</p>
-    </section>
-    <section>
-      <h2 data-zh="同一套近似重建">Shared reconstruction</h2>
-      <p data-zh="轨迹对比采用无噪声的 70 keV 单能束。两者均使用近似 FDK 重建，包含余弦加权、加 Hann 窗的斜坡滤波和双线性反投影。未做螺旋冗余加权或端点校正。探测器覆盖并不保证锥束数据完整，不能据此给两种轨迹排优劣。">Both trajectories use noiseless 70 keV data and the same approximate FDK reconstruction with cosine weighting, a Hann-windowed ramp and bilinear backprojection. There is no helical redundancy weighting or endpoint correction. Detector coverage alone cannot ensure complete cone-beam data. This comparison cannot rank the trajectories in general.</p>
-    </section>
-    <section>
-      <h2 data-zh="束硬化校正">Spectral correction</h2>
-      <p data-zh="束硬化与噪声对比均采用 120 kVp 圆轨迹，能谱分为 22 档（15–120 keV），滤过为 2.5 mm 铝和 0.9 mm 钛。理想骨校正利用真实材料路径，将单能投影与无噪声水校正投影之差加回水校正结果。无噪声时可恢复单能投影，但几何偏差仍然存在。">The hardening and noise comparisons use a 120 kVp circular scan with 22 energy bins from 15 to 120 keV and 2.5 mm Al plus 0.9 mm Ti filtration. Ideal bone correction uses true material paths to add the difference between monoenergetic and noiseless water-corrected projections. This recovers the noiseless monoenergetic signal while retaining geometric bias.</p>
-    </section>
-    <section>
-      <h2 data-zh="如何读数">Reading the differences</h2>
-      <p data-zh="统计区域选取真值为 35 HU 且距其他组织超过 4 个像素的脑组织。均方根差计算 B−A 的幅度。差值图中蓝色为负，琥珀色为正，超过 ±30 HU 时颜色饱和。探针显示原始像素值，不受显示窗影响。真值模式可切换右图与真值比较。">Measurements use 35 HU reference tissue more than four pixels from other values. RMS measures the magnitude of B−A. Blue marks negative differences and amber marks positive ones. Colors saturate at ±30 HU. The probe reads unwindowed values. In ground truth view, switch the right image to compare either reconstruction with the reference.</p>
-    </section>
-    <section>
-      <h2 data-zh="噪声与适用范围">Noise and scope</h2>
-      <p data-zh="每档入射光子数采用一次泊松抽样，模拟能量积分探测器。噪声取有噪声图与无噪声图之差的标准差。未模拟散射或运动。采样、每圈进给量、滤波窗及测量区域均为教学设置。本页受研究启发，采用 CPU 独立模拟，不能复现研究方案、作为已报告的基准结果或用于临床推断。">Each fluence level uses one Poisson draw with energy-integrating detection. Noise is the standard deviation of the noisy image minus its noiseless counterpart. Scatter and motion are omitted. Sampling, table feed, filtering and measurement margins are teaching choices. This study-inspired CPU simulation does not reproduce a study protocol or report benchmark results. It supports no clinical inference.</p>
-    </section>
-  </div>
-</details>
 <footer>
-  <span data-zh="PRISM-CT · 合成模体 · 无患者数据">PRISM-CT · Synthetic phantom · No patient data</span>
-  <span data-zh="CPU 教学模拟 · 仅供教学，不能用于临床推断">CPU teaching simulation · No clinical inference</span>
+  <p data-zh="320 排探测器。FDK 采用圆形轨迹，其余三种采用螺旋轨迹（螺距 1）。与 FDK 的差异同时受算法和轨迹影响。">320 detector rows · Circular FDK vs. three helical methods (pitch 1). Differences from FDK reflect both trajectory and algorithm.</p>
+  <p data-zh="合成模体图像 · 无像素 HU 读数">Synthetic phantom rasters · No pixel HU readout</p>
 </footer>
+<template id="panel">
+  <div class="pane">
+    <div class="caption">
+      <span class="letter"></span>
+      <div class="picker">
+        <span></span>
+        <svg viewBox="0 0 16 10" aria-hidden="true"><path d="M2 2l6 6 6-6"/></svg>
+        <select></select>
+      </div>
+      <span class="meta"></span>
+    </div>
+    <div class="stage">
+      <div class="frame"><div class="layer"><img draggable="false" alt=""></div></div>
+    </div>
+  </div>
+</template>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const all = selector => document.querySelectorAll(selector);
-const N = 256, size = N*N, pitch = 210/N;
-const levels = ['75k','300k','1.2M'];
-const sd = [['24.81','12.39','6.16'],['14.96','7.49','3.75']];
-const windowsHU = [[0,80],[-500,1500]];
-let mode=0, view=0, slice=0, win=0, dose=0, selected=1, split=.5;
-let zh=false, failed=false, data=null, point=null;
-const tr=(en,cn)=>zh?cn:en;
-const clamp=(x,high=1)=>Math.max(0,Math.min(x,high));
-const frames=()=>[[1,2],[4,3],[4,5+dose]][mode];
-const pair=()=>view===2 ? [0,frames()[selected]] : frames();
-const start=f=>(slice*8+f)*size;
-const signed=x=>(x>0?'+':'')+x.toFixed(1).replace('-','−');
-const pressed=(button,on)=>button.setAttribute('aria-pressed',String(on));
-const canvases=[$('left'),$('right')];
-const contexts=canvases.map(c=>c.getContext('2d',{alpha:false}));
-const pixels=contexts.map(ctx=>ctx.createImageData(N,N));
-function paint(onlyLeft=false){
-  if(!data) return;
-  const [a,b]=pair().map(start), [low,high]=windowsHU[win];
-  const gain=255/(high-low), edge=Math.round(split*N);
-  for(let side=0;side<(onlyLeft?1:2);side++){
-    const buf=pixels[side].data;
-    for(let i=0,k=0;i<size;i++,k+=4){
-      if(view===1 && side){
-        const d=data[b+i]-data[a+i], t=clamp(Math.abs(d)/300);
-        buf[k]=t*(d<0?172:234);
-        buf[k+1]=t*(d<0?210:181);
-        buf[k+2]=t*(d<0?230:116);
-      }else{
-        const offset=side || (view===1 && i%N>=edge) ? b:a;
-        buf[k]=buf[k+1]=buf[k+2]=(data[offset+i]/10-low)*gain;
-      }
-      buf[k+3]=255;
-    }
-    contexts[side].putImageData(pixels[side],0,0);
-  }
-}
-function updateStatus(){
-  $('status').hidden=!!data;
-  $('retry').hidden=!failed;
-  $('message').textContent=failed?tr('Could not load the synthetic slices.','无法加载合成切片。'):tr('Loading synthetic slices…','正在加载合成切片…');
-}
-async function loadSlices(){
-  failed=false;
-  updateStatus();
-  try{
-    const response=await fetch('./slices.bin');
-    if(!response.ok) throw Error();
-    const raw=new DataView(await response.arrayBuffer());
-    if(raw.byteLength!==16*size*2) throw Error();
-    const decoded=new Int16Array(16*size);
-    for(let i=0;i<decoded.length;i++) decoded[i]=raw.getInt16(i*2,true);
-    data=decoded;
-  }catch{ failed=true; }
-  updateStatus();
-  paint();
-  probe();
-}
-$('retry').onclick=loadSlices;
-function probe(){
-  const show=!!(point && data);
-  $('probe').hidden=!show;
-  $('hint').hidden=show;
-  all('.cross').forEach(el=>{
-    el.toggleAttribute('hidden',!show);
-    if(show){
-      el.style.left=(point[0]+.5)/N*100+'%';
-      el.style.top=(point[1]+.5)/N*100+'%';
-    }
-  });
-  if(!show) return;
-  const [x,y]=point, i=y*N+x;
-  const [a,b]=pair().map(f=>data[start(f)+i]);
-  const first=view===2?tr('Truth','真值'):'A', second=view===2?'AB'[selected]:'B';
-  $('xy').textContent='x '+signed((x-127.5)*pitch)+'  y '+signed((127.5-y)*pitch)+' mm';
-  $('firstHU').textContent=first+' '+(a/10).toFixed(1);
-  $('secondHU').textContent=second+' '+(b/10).toFixed(1);
-  $('diffHU').textContent=second+'−'+first+' '+signed((b-a)/10)+' HU';
-}
-function inspect(e){
-  const r=e.currentTarget.getBoundingClientRect();
-  point=[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height].map(v=>clamp(Math.floor(v*N),255));
-  probe();
-}
-const arrows={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
-canvases.forEach(c=>{
-  c.onpointerdown=inspect;
-  c.onpointermove=inspect;
-  c.onpointerleave=e=>{if(e.pointerType==='mouse'){point=null; probe();}};
-  c.onkeydown=e=>{
-    if(e.key==='Escape') point=null;
-    else if(arrows[e.key]){
-      e.preventDefault();
-      point=(point||[128,128]).map((v,i)=>clamp(v+arrows[e.key][i]*(e.shiftKey?10:1),255));
-    }else return;
-    probe();
+const board = $('board');
+let zh = false, phantom = 'cd', row = 1, mode = 0, pair = [1,4];
+let zoom = 1, dx = 0, dy = 0, split = 50;
+const tr = (en,cn) => zh ? cn : en;
+const url = (r,c) => 'images/' + phantom + '-' + r + '-' + c + '.png';
+const clamp = (x,lo,hi) => Math.max(lo,Math.min(x,hi));
+const setPressed = (id,selected) => {
+  [...$(id).children].forEach((el,i) => el.setAttribute('aria-pressed',i===selected));
+};
+const panes = Array.from({length:4},(_,i) => {
+  const pane = $('panel').content.firstElementChild.cloneNode(true);
+  pane.querySelector('.letter').textContent = 'ABCD'[i];
+  const select = pane.querySelector('select');
+  select.onchange = () => {
+    const next = Number(select.value);
+    if (pair[1-i] === next) pair[1-i] = pair[i];
+    pair[i] = next;
+    render();
   };
+  board.insertBefore(pane,$('swap'));
+  return pane;
 });
-const divider=$('divider');
-function moveSplit(v){
-  split=clamp(v);
-  divider.style.left=split*100+'%';
-  divider.setAttribute('aria-valuenow',Math.round(split*100));
-  paint(true);
+const topLayer = document.createElement('div');
+topLayer.className = 'layer';
+topLayer.id = 'topLayer';
+topLayer.innerHTML = '<img draggable="false" alt="">';
+const divider = document.createElement('div');
+divider.id = 'divider';
+divider.tabIndex = 0;
+divider.setAttribute('role','slider');
+divider.setAttribute('aria-valuemin',0);
+divider.setAttribute('aria-valuemax',100);
+divider.innerHTML = '<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M13 12l-5 5 5 5M21 12l5 5-5 5"/></svg>';
+panes[0].querySelector('.frame').append(topLayer,divider);
+for (let i=0;i<5;i++) {
+  const btn = document.createElement('button');
+  btn.className = 'slice';
+  btn.innerHTML = '<img alt=""><span><span></span><small></small></span>';
+  btn.onclick = () => {
+    if (row!==i) { row=i; resetView(); render(); }
+  };
+  $('slices').append(btn);
 }
-function drag(e){
-  const r=$('left').getBoundingClientRect();
-  moveSplit((e.clientX-r.left)/r.width);
+[...$('phantoms').children].forEach((btn,i) => btn.onclick = () => {
+  phantom = ['cd','fb'][i];
+  resetView();
+  render();
+});
+[...$('modes').children].forEach((btn,i) => btn.onclick = () => { mode=i; render(); });
+$('swap').onclick = () => { pair.reverse(); render(); };
+function setImage(img,src,alt) {
+  img.alt = alt;
+  if (img.getAttribute('src')!==src) img.src = src;
 }
-divider.onpointerdown=e=>{
-  divider.setPointerCapture(e.pointerId);
-  drag(e);
-};
-divider.onpointermove=e=>{if(divider.hasPointerCapture(e.pointerId)) drag(e);};
-divider.onkeydown=e=>{
-  if(e.key==='Home') moveSplit(0);
-  else if(e.key==='End') moveSplit(1);
-  else if(arrows[e.key]){
-    const [x,y]=arrows[e.key];
-    moveSplit(split+(x-y)*(e.shiftKey ? .1 : .01));
-  }else return;
+function render() {
+  const cd = phantom==='cd', error = row===2 || row===3, four = mode===2, wipe = mode===1;
+  const low = cd ? '−10' : '0', high = cd ? '+46' : '+36';
+  const axial = tr('Axial','轴位'), err = tr(' error','误差');
+  const titles = [axial,axial,axial+err,(cd ? tr('Sagittal','矢状') : tr('Coronal','冠状'))+err,tr('Noisy axial','含噪轴位')];
+  const coords = ['z = '+low,'z = '+high,'z = '+high,cd?'x = 0':'y = 0','z = '+low];
+  const methods = [tr('Ground truth','真值'),'Circular FDK','WFBP','Katsevich','FS-Hybrid'];
+  const meta = [tr('Grayscale','灰阶'),'360°',tr('Helical','螺旋'),tr('Helical · apodized exact 1-PI','螺旋 · 加窗精确 1-PI'),tr('Helical','螺旋')];
+  const cols = four ? [1,2,3,4] : pair;
+  setPressed('phantoms',cd?0:1);
+  setPressed('modes',mode);
+  setPressed('slices',row);
+  [...$('slices').children].forEach((btn,i) => {
+    setImage(btn.querySelector('img'),url(i,4),'');
+    btn.querySelector('span span').textContent = titles[i];
+    btn.querySelector('small').textContent = coords[i]+' mm';
+  });
+  board.className = ['pair','wipe','four'][mode];
+  board.style.setProperty('--ratio',row===3 ? (cd ? 320/224 : 352/128) : 1);
+  $('swap').hidden = four;
+  topLayer.hidden = divider.hidden = !wipe;
+  divider.setAttribute('aria-label',tr('Wipe position','分界线位置'));
+  const describe = col => [cd?'Closed-Dome':'FORBILD',titles[row],coords[row]+' mm',methods[col]].join(' · ');
+  panes.forEach((pane,i) => {
+    const col = cols[i];
+    pane.hidden = col===undefined;
+    if (pane.hidden) return;
+    const select = pane.querySelector('select');
+    select.hidden = pane.querySelector('.picker svg').hidden = four;
+    if (!four) {
+      select.setAttribute('aria-label',tr('Method ','方法 ')+'AB'[i]);
+      select.replaceChildren(...methods.map((name,c) => new Option(
+        name + (c===1?' 360°':c===3?tr(' (apodized exact 1-PI)','（加窗精确 1-PI）'):''),c
+      )));
+      select.value = col;
+    }
+    pane.querySelector('.picker span').textContent = methods[col];
+    pane.querySelector('.meta').textContent = meta[col];
+    pane.querySelector('.stage').hidden = wipe && i===1;
+    if (wipe && i===1) return;
+    const base = wipe ? cols[1] : col;
+    setImage(pane.querySelector('.layer img'),url(row,base),describe(base));
+    if (wipe) setImage(topLayer.firstChild,url(row,col),describe(col));
+  });
+  $('gray').hidden = error && !cols.includes(0);
+  $('lower').textContent = (error ? tr('GT ','真值 ') : '') + (cd ? '−20' : '0');
+  $('diff').hidden = !error;
+  $('protocol').textContent = row===4
+    ? tr('120 kVp · Two-pass BHC · Noisy · Seed 0','120 kVp · 两遍束硬化校正 · 含噪 · 种子 0')
+    : tr('70 keV · Noiseless','70 keV · 无噪声') + (error ? tr(' · Error = reconstruction − GT',' · 误差 = 重建 − 真值') : '');
+  updateView();
+}
+function updateView() {
+  const bound = (zoom-1)/2;
+  dx = clamp(dx,-bound,bound);
+  dy = clamp(dy,-bound,bound);
+  board.style.setProperty('--scale',zoom);
+  board.style.setProperty('--dx',dx*100+'%');
+  board.style.setProperty('--dy',dy*100+'%');
+  board.style.setProperty('--split',split+'%');
+  board.classList.toggle('zoomed',zoom>1);
+  divider.setAttribute('aria-valuenow',Math.round(split));
+  $('factor').textContent = zoom+'×';
+  $('plus').disabled = zoom>=4;
+  $('minus').disabled = zoom<=1;
+  $('hint').textContent = zoom>1 ? tr('Drag to pan','拖动平移')
+    : mode===1 ? tr('Drag the divider','拖动分界线') : tr('Linked zoom','联动缩放');
+}
+function resetView() {
+  zoom=1; dx=dy=0; split=50;
+  updateView();
+}
+function magnify(step) {
+  const prev = zoom;
+  zoom = clamp(zoom+step,1,4);
+  dx *= zoom/prev;
+  dy *= zoom/prev;
+  updateView();
+}
+$('minus').onclick = () => magnify(-0.5);
+$('plus').onclick = () => magnify(0.5);
+$('reset').onclick = resetView;
+divider.onkeydown = e => {
+  const values = {ArrowLeft:split-1,ArrowRight:split+1,Home:0,End:100};
+  if (!(e.key in values)) return;
   e.preventDefault();
+  split = clamp(values[e.key],0,100);
+  updateView();
 };
-function findings(){
-  if(mode===0) return slice?
-    tr('The dome images differ by only 0.64 HU RMS. Both underestimate 35 HU tissue, averaging 22.53 HU for the circle and 22.19 HU for the helix. The slice lies above the source path.',
-       '颅顶两图的均方根差仅 0.64 HU。圆轨迹与螺旋轨迹的均值分别为 22.53 和 22.19 HU，均低于真值 35 HU。该层高于射线源轨迹。'):
-    tr('With the same approximate FDK, the one-turn helix shows pronounced posterior streaks. The two images differ by 11.35 HU RMS in uniform brain tissue.',
-       '在相同的近似 FDK 重建下，单圈螺旋在后颅窝出现明显条纹。两图在均匀脑组织内的均方根差为 11.35 HU。');
-  if(mode===1) return slice?
-    tr('Water-only correction partly offsets the geometric bias at the dome. Its mean of 32.80 HU is closer to 35 HU than the ideal correction’s 22.53 HU.',
-       '在颅顶，单做水校正的残余偏差恰好抵消了部分几何偏差。均值为 32.80 HU，比理想骨校正的 22.53 HU 更接近真值 35 HU。'):
-    tr('Water-only correction leaves streaks near the skull and raises the brain mean to 41.80 HU. Using true bone paths brings it to 33.71 HU against a 35 HU reference.',
-       '只做水校正时，颅骨附近仍有条纹，脑组织均值升至 41.80 HU。用真实骨路径校正后为 33.71 HU，真值为 35 HU。');
-  return tr('At '+levels[dose]+' photons, noise SD at the '+(slice?'dome':'skull base')+' is '+sd[slice][dose]+' HU. Across these single draws, four times the photons roughly halves the SD.',
-    '每通道每视角入射 '+levels[dose]+' 个光子时，'+(slice?'颅顶':'颅底')+'噪声标准差为 '+sd[slice][dose]+' HU。每档仅抽样一次，光子数增至四倍时，标准差约减半。');
+for (const frame of board.querySelectorAll('.frame')) {
+  let drag;
+  frame.onpointerdown = e => {
+    if (!e.isPrimary || e.button!==0) return;
+    const wiping = mode===1 && (zoom===1 || divider.contains(e.target));
+    if (!wiping && zoom===1) return;
+    const box = frame.getBoundingClientRect();
+    drag = {wiping,box,x:e.clientX,y:e.clientY,dx,dy};
+    frame.setPointerCapture(e.pointerId);
+    if (wiping && !divider.contains(e.target)) frame.onpointermove(e);
+  };
+  frame.onpointermove = e => {
+    if (!drag || !frame.hasPointerCapture(e.pointerId)) return;
+    const {box} = drag;
+    if (drag.wiping) split = clamp(100*(e.clientX-box.left)/box.width,0,100);
+    else {
+      dx = drag.dx+(e.clientX-drag.x)/box.width;
+      dy = drag.dy+(e.clientY-drag.y)/box.height;
+    }
+    updateView();
+  };
+  frame.onlostpointercapture = () => { drag=null; };
 }
-all('[data-zh]').forEach(el=>el.dataset.en=el.textContent);
-all('[data-label]').forEach(el=>el.dataset.english=el.getAttribute('aria-label'));
-$('language').onclick=()=>{
-  zh=!zh;
-  document.documentElement.lang=tr('en','zh-CN');
-  document.title=tr('PRISM-CT · Wide-cone head CT','PRISM-CT · 宽锥束头部 CT');
-  $('language').textContent=tr('中文','EN');
-  $('language').lang=tr('zh','en');
-  all('[data-zh]').forEach(el=>el.textContent=tr(el.dataset.en,el.dataset.zh));
-  all('[data-label]').forEach(el=>el.setAttribute('aria-label',tr(el.dataset.english,el.dataset.label)));
-  refresh();
-};
-const groups={modes:i=>mode=i,views:i=>view=i,slices:i=>slice=i,windows:i=>win=i,dose:i=>dose=i};
-Object.entries(groups).forEach(([id,set])=>{
-  all('#'+id+' button').forEach((btn,i)=>btn.onclick=()=>{set(i);refresh();});
-});
-$('swap').onclick=()=>{selected=1-selected;refresh();};
-$('lesion').onclick=()=>pressed($('lesion'),$('pair').classList.toggle('marked'));
-function refresh(){
-  [mode,view,slice,win,dose].forEach((v,j)=>{
-    all('#'+Object.keys(groups)[j]+' button').forEach((btn,i)=>pressed(btn,i===v));
+document.querySelectorAll('[data-zh]').forEach(el => el.dataset.en=el.textContent);
+document.querySelectorAll('[data-label]').forEach(el => el.dataset.english=el.getAttribute('aria-label'));
+function translate() {
+  document.documentElement.lang = tr('en','zh-CN');
+  document.title = tr('PRISM-CT · Reconstruction comparison','PRISM-CT · 重建对比');
+  $('language').textContent = tr('中文','EN');
+  $('language').lang = tr('zh','en');
+  document.querySelectorAll('[data-zh]').forEach(el => el.textContent=tr(el.dataset.en,el.dataset.zh));
+  document.querySelectorAll('[data-label]').forEach(el => {
+    const label = tr(el.dataset.english,el.dataset.label);
+    el.setAttribute('aria-label',label);
+    if (el.tagName==='BUTTON') el.title=label;
   });
-  const labels=[
-    [tr('Circular','圆轨迹'),tr('One-turn helix','单圈螺旋')],
-    [tr('Ideal bone correction','理想骨校正'),tr('Water only','仅水校正')],
-    [tr('Noiseless','无噪声'),tr('Poisson','泊松噪声')+' · '+levels[dose]]
-  ][mode];
-  const title=i=>'<span class="letter '+(i?'b':'a')+'">'+'AB'[i]+'</span><span>'+labels[i]+'</span>';
-  $('leftTitle').innerHTML=view===2?tr('Phantom truth','模体真值'):title(0)+(view===1?title(1):'');
-  $('rightTitle').innerHTML=view===1?tr('B−A · Signed difference','B−A · 带符号差值'):title(view===2?selected:1);
-  canvases.forEach((c,i)=>c.setAttribute('aria-label',$(i?'rightTitle':'leftTitle').innerText));
-  $('swap').hidden=view!==2;
-  $('swap').textContent=tr('Show ','切换至 ')+'BA'[selected]+' ⇄';
-  $('pair').classList.toggle('combined',view===1);
-  divider.hidden=$('deltaScale').hidden=view!==1;
-  $('flux').hidden=mode!==2;
-  $('z').textContent='z = '+(slice?'+46':'−10')+' mm';
-  $('range').textContent=windowsHU[win].join(' … ').replace('-','−')+' HU';
-  $('conditions').textContent=[
-    tr('70 keV · Noiseless · FDK','70 keV · 无噪声 · FDK'),
-    tr('120 kVp · Circular · Noiseless','120 kVp · 圆轨迹 · 无噪声'),
-    tr('120 kVp · Circular · Ideal bone correction','120 kVp · 圆轨迹 · 理想骨校正')
-  ][mode];
-  all('.target').forEach(el=>{
-    el.style.left=(50+(slice?18:0)/2.1)+'%';
-    el.style.top=(50+(slice?12:34)/2.1)+'%';
-  });
-  $('mechanism').textContent=[tr('Source paths','射线源轨迹'),tr('Spectral shift','能谱变化'),tr('Photon arrivals','光子到达')][mode];
-  $('takeaway').textContent=findings();
-  updateStatus(); paint(); probe(); schematic();
+  render();
 }
-const motion=matchMedia('(prefers-reduced-motion: reduce)');
-let paused=motion.matches, phase=.38, lastTime=0, raf=0, animateScheme;
-const blue='#acd2e6', gold='#eab574';
-const label=(x,y,text,cls='')=>'<text x="'+x+'" y="'+y+'" class="'+cls+'" text-anchor="middle">'+text+'</text>';
-const dot=(color,r=2)=>'<circle r="'+r+'" fill="'+color+'" stroke="none"/>';
-function schematic(){
-  const svg=$('scheme');
-  svg.setAttribute('aria-label',$('mechanism').textContent);
-  let html='';
-  if(mode===0){
-    function pos(u,helix){
-      const angle=2*Math.PI*u+.35;
-      return [150+128*Math.cos(angle),102+35*Math.sin(angle)-(helix?76*(u-.5):0)];
-    }
-    const path=h=>Array.from({length:121},(_,i)=>pos(i/120,h).join(',')).join(' ');
-    const y=slice?29:118;
-    html='<path stroke="#51585b" stroke-dasharray="3 4" d="M150 4V165"/>'+
-      '<path stroke="#889498" fill="#192023" d="M110 135V71Q110 17 150 17T190 71V135C190 155 110 155 110 135Z"/>'+
-      '<path stroke="#525d62" d="M117 135V71Q117 25 150 25T183 71V135"/>'+
-      '<ellipse cx="150" cy="'+y+'" rx="'+(slice?26:40)+'" ry="9" stroke="#eeeae1" fill="#eeeae1" fill-opacity=".12"/>'+
-      '<polyline points="'+path(false)+'" stroke="'+blue+'" stroke-dasharray="4 3"/>'+
-      '<polyline points="'+path(true)+'" stroke="'+gold+'" stroke-width="1.8"/>'+
-      '<g id="orbitA">'+dot(blue,4)+'</g><g id="orbitB">'+dot(gold,4)+'</g>'+
-      label(70,187,tr('A  Circle','A  圆轨迹'),'blue')+label(226,187,tr('B  Helix','B  单圈螺旋'),'gold');
-    animateScheme=t=>{
-      const u=(1-Math.cos(2*Math.PI*t))/2;
-      for(const h of [0,1]){
-        const [x,v]=pos(u,h);
-        $(h?'orbitB':'orbitA').setAttribute('transform','translate('+x+' '+v+')');
-      }
-    };
-  }else if(mode===1){
-    html='<ellipse cx="150" cy="90" rx="56" ry="72" stroke="#bfc6c9" fill="#343a3d"/>'+
-      '<ellipse cx="150" cy="90" rx="46" ry="60" stroke="#889498" fill="#151819"/>'+
-      '<path stroke="#bfc6c9" d="M282 43V137"/>';
-    const rays=[];
-    for(let i=0;i<9;i++){
-      const y=54+9*i, low=i%2===0, color=low?blue:gold;
-      const end=low?[106,101,110,189,102][i/2]:282;
-      html+='<path stroke="'+color+'" stroke-opacity=".35" d="M16 '+y+'H'+end+'"/>';
-      for(let j=0;j<4;j++) rays.push({y,end,offset:j/4+i*.137,color});
-    }
-    html+='<g id="beam">'+rays.map(r=>dot(r.color,2.4)).join('')+'</g>'+
-      label(68,184,tr('Lower energy','低能光子'),'blue')+label(232,184,tr('Higher energy','高能光子'),'gold');
-    animateScheme=t=>rays.forEach((r,i)=>{
-      const x=16+266*((t*3+r.offset)%1);
-      const el=$('beam').children[i];
-      el.setAttribute('cx',x); el.setAttribute('cy',r.y);
-      el.setAttribute('opacity',clamp(Math.min(x-16,r.end-x)/10));
-    });
-  }else{
-    const count=[22,44,88][dose];
-    html=label(150,19,levels[dose]+tr(' incident photons',' 个入射光子'),'gold')+
-      '<path stroke="#596064" d="M18 31H282"/>';
-    for(let j=0;j<16;j++){
-      html+='<rect x="'+(23+j*16)+'" y="126" width="14" height="22" stroke="'+blue+'" fill="'+blue+'" fill-opacity=".08"/>';
-    }
-    html+='<g id="arrivals">'+dot(gold,1.9).repeat(count)+'</g>'+label(150,178,tr('Detector channels','探测器通道'),'blue');
-    animateScheme=t=>{
-      const cells=svg.querySelectorAll('rect');
-      const light=new Float32Array(16);
-      for(let i=0;i<count;i++){
-        const channel=Math.floor(16*((i*.618034+.21)%1));
-        const u=(t*4+i*.754878)%1;
-        const el=$('arrivals').children[i];
-        el.setAttribute('cx',30+16*channel);
-        el.setAttribute('cy',32+94*u);
-        el.setAttribute('opacity',clamp(u*9));
-        light[channel]=Math.max(light[channel],clamp(1-u*8));
-      }
-      cells.forEach((cell,j)=>cell.setAttribute('fill-opacity',.08+.72*light[j]));
-    };
-  }
-  svg.innerHTML=html;
-  animateScheme(phase);
-  playback();
-}
-function tick(now){
-  if(lastTime) phase=(phase+Math.min(now-lastTime,80)/10000)%1;
-  lastTime=now;
-  animateScheme(phase);
-  raf=requestAnimationFrame(tick);
-}
-function playback(){
-  cancelAnimationFrame(raf);
-  lastTime=0;
-  $('playIcon').setAttribute('d',paused?'M12 9L22 15L12 21Z':'M10 9h3v12h-3ZM17 9h3v12h-3Z');
-  $('pause').title=paused?tr('Play schematic','播放示意动画'):tr('Pause schematic','暂停示意动画');
-  $('pause').setAttribute('aria-label',$('pause').title);
-  if(!paused && !document.hidden) raf=requestAnimationFrame(tick);
-}
-$('pause').onclick=()=>{paused=!paused;playback();};
-motion.addEventListener('change',e=>{paused=e.matches;playback();});
-document.addEventListener('visibilitychange',playback);
-refresh();
-loadSlices();
+$('language').onclick = () => { zh=!zh; translate(); };
+translate();
 </script>
 <script defer src="https://pulse.musetee.org/t.js" data-site="prism-ct"></script>
 </body>
