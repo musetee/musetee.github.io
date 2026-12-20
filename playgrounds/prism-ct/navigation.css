@@ -1,0 +1,17 @@
+header .pages {
+  display:flex;
+  gap:0;
+  margin:0 auto 0 clamp(16px,3vw,48px);
+  border:1px solid #626567;
+  font-weight:500;
+  font-size:15px;
+  color:var(--ink);
+}
+.pages a { padding:9px 20px; text-align:center; flex:1; white-space:nowrap }
+.pages a:hover { background:#272929; text-decoration:none }
+.pages [aria-current=page] { background:#30271e; color:var(--amber); box-shadow:0 0 0 1px var(--amber) }
+@media (max-width:820px) {
+  header { flex-wrap:wrap; height:auto; padding:8px 0 12px; row-gap:8px }
+  header .pages { order:3; width:100%; margin:0; font-size:14px }
+  .pages a { padding:11px 2px }
+}

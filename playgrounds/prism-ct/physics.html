@@ -34,7 +34,6 @@ header,footer { font-size:13px; color:var(--muted) }
 header { min-height:clamp(64px,8vh,84px); border-bottom:1px solid var(--line) }
 h1 { font:clamp(27px,2.4vw,40px)/1 var(--serif); letter-spacing:-.04em; color:var(--ink) }
 #mark { width:clamp(51px,4.4vw,74px); margin-right:10px }
-.subtitle { border-left:1px solid #494b4c; padding-left:20px; margin-left:20px; font-size:15px }
 nav { gap:26px }
 #language { color:var(--ice); min-width:38px }
 .a { color:var(--ice) }
@@ -164,7 +163,6 @@ footer { padding:17px 0 24px; gap:10px; flex-wrap:wrap }
   body { width:94% }
   header { min-height:56px }
   #mark { width:44px; margin-right:6px }
-  .subtitle { display:none }
   nav { gap:13px }
   .modes button,.modes button:lang(zh) { flex-direction:column; justify-content:flex-start; font-size:clamp(16px,4vw,21px); padding:12px 2px; gap:7px; text-wrap:balance }
   .modes svg { width:47px }
@@ -207,6 +205,7 @@ footer { padding:17px 0 24px; gap:10px; flex-wrap:wrap }
   .choices button { font-size:12px }
 }
 </style>
+<link rel="stylesheet" href="./navigation.css">
 </head>
 <body>
 <header>
@@ -219,9 +218,12 @@ footer { padding:17px 0 24px; gap:10px; flex-wrap:wrap }
       <circle cx="5" cy="29" r="3.3" fill="#eab574" stroke="none"/>
     </svg>
     <h1>PRISM-CT</h1>
-    <span class="subtitle" data-zh="宽锥束头部 CT">Wide-cone head CT</span>
   </div>
-  <nav class="flex"><a href="./index.html" data-zh="← 对比">← Compare</a><a href="/" data-zh="首页">Home</a><button id="language" lang="zh">中文</button></nav>
+  <nav class="pages" aria-label="PRISM-CT">
+    <a href="./index.html" data-zh="重建对比">Reconstruction</a>
+    <a href="./physics.html" aria-current="page" data-zh="物理实验室">Physics lab</a>
+  </nav>
+  <nav class="flex"><a href="/" data-zh="首页">Home</a><button id="language" lang="zh">中文</button></nav>
 </header>
 <div id="modes" class="modes" role="group" aria-label="Effect" data-label="成像因素">
   <button aria-pressed="true">
@@ -655,6 +657,13 @@ motion.addEventListener('change',e=>{paused=e.matches;playback();});
 document.addEventListener('visibilitychange',playback);
 refresh();
 loadSlices();
+const otherPage = document.querySelector('.pages a:not([aria-current])');
+const targetPage = otherPage.getAttribute('href');
+function syncLanguage() {
+  otherPage.href = targetPage + (zh ? '?lang=zh' : '');
+}
+$('language').addEventListener('click', syncLanguage);
+if (new URLSearchParams(location.search).get('lang') === 'zh') $('language').click();
 </script>
 <script defer src="https://pulse.musetee.org/t.js" data-site="prism-ct"></script>
 </body>

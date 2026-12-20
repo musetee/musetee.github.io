@@ -39,10 +39,8 @@ header,footer,.summary,.tools,aside h2 { font-size:13px; color:var(--muted) }
 header { height:var(--head); border-bottom:1px solid var(--line) }
 #mark { width:clamp(51px,4.4vw,74px); margin-right:10px }
 h1 { font:clamp(27px,2.4vw,40px)/1 var(--serif); letter-spacing:-.04em; color:var(--ink) }
-.subtitle { border-left:1px solid #494b4c; padding-left:20px; margin-left:20px; font-size:15px }
 nav { gap:26px }
 #language { color:var(--ice); min-width:38px; min-height:40px }
-nav a span:last-child { color:var(--amber); margin-left:4px }
 main { display:grid; grid-template-columns:minmax(0,1fr) var(--rail); gap:clamp(18px,1.9vw,36px) }
 aside { grid-column:2; grid-row:1; border-left:1px solid var(--line); padding-left:clamp(16px,1.6vw,28px); display:flex; flex-direction:column }
 aside h2 { display:flex; align-items:center; height:var(--tools); justify-content:space-between }
@@ -149,7 +147,6 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
   :root { --head:54px; --tools:48px; --cap:58px }
   #mark { width:43px; margin-right:5px }
   nav { gap:12px }
-  .subtitle { display:none }
   .slice { font-size:clamp(11px,3vw,13px); padding:6px 0 }
   .slice img { width:clamp(40px,12vw,52px) }
   .slice small { font-size:10px }
@@ -189,6 +186,7 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
   h1 { font-size:24px }
 }
 </style>
+<link rel="stylesheet" href="./navigation.css">
 </head>
 <body>
 <header>
@@ -201,12 +199,12 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
       <circle cx="5" cy="29" r="3.3" fill="#eab574" stroke="none"/>
     </svg>
     <h1>PRISM-CT</h1>
-    <span class="subtitle" data-zh="重建对比">Reconstruction comparison</span>
   </div>
-  <nav>
-    <a href="./physics.html"><span data-zh="物理实验室">Physics lab</span><span aria-hidden="true">→</span></a>
-    <button id="language" lang="zh">中文</button>
+  <nav class="pages" aria-label="PRISM-CT">
+    <a href="./index.html" aria-current="page" data-zh="重建对比">Reconstruction</a>
+    <a href="./physics.html" data-zh="物理实验室">Physics lab</a>
   </nav>
+  <nav class="flex"><a href="/" data-zh="首页">Home</a><button id="language" lang="zh">中文</button></nav>
 </header>
 <main>
   <aside>
@@ -459,6 +457,13 @@ function translate() {
 }
 $('language').onclick = () => { zh=!zh; translate(); };
 translate();
+const otherPage = document.querySelector('.pages a:not([aria-current])');
+const targetPage = otherPage.getAttribute('href');
+function syncLanguage() {
+  otherPage.href = targetPage + (zh ? '?lang=zh' : '');
+}
+$('language').addEventListener('click', syncLanguage);
+if (new URLSearchParams(location.search).get('lang') === 'zh') $('language').click();
 </script>
 <script defer src="https://pulse.musetee.org/t.js" data-site="prism-ct"></script>
 </body>
