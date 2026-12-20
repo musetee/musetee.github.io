@@ -107,7 +107,22 @@ aside h2 { display:flex; align-items:center; height:var(--tools); justify-conten
 #divider::before { content:""; position:absolute; inset:0 auto 0 50%; width:1px; background:white; box-shadow:0 0 2px #000 }
 #divider svg { position:relative; width:34px; background:#151718; border:1px solid; border-radius:50%; color:var(--ink) }
 #divider:hover svg,#divider:focus-visible svg { color:var(--amber); outline:2px solid }
-#board.four { grid-template-rows:repeat(2,minmax(0,1fr)) }
+#board.four {
+  grid-template-columns:repeat(2,minmax(0,1fr)) clamp(160px,14vw,220px);
+  grid-template-rows:repeat(2,minmax(0,1fr));
+}
+#reference {
+  grid-column:3; grid-row:1/3; display:grid; align-content:center; gap:16px;
+  background:var(--panel); padding:12px; font-size:15px;
+}
+#compareGT { display:grid; gap:10px; text-align:left }
+#compareGT .stage { width:100%; aspect-ratio:1 }
+#compareGT img { object-fit:contain }
+#compareGT:hover .stage { outline:1px solid var(--ice) }
+#reference small { display:block; font-size:12px; color:var(--muted); margin-top:2px }
+#reference label { font-size:12px; color:var(--muted) }
+#against { display:block; width:100%; padding:5px 0; font-size:14px; color:var(--ice); border-bottom:1px solid var(--line) }
+#against option { background:var(--panel) }
 .four .pane { grid-template-rows:36px minmax(0,1fr) }
 .four .pane .caption { padding:0 14px }
 .four .picker { font-size:15px }
@@ -141,6 +156,13 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
   .slice small { margin-top:2px; font-size:11px }
   #board { --field:min(47vw,490px) }
   #board.wipe,#board.four { --field:min(75vw,560px) }
+  #board.four {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:repeat(2,minmax(0,1fr)) 72px;
+    height:calc(var(--field) + var(--cap) + 73px);
+  }
+  #reference { grid-column:1/-1; grid-row:3; grid-template-columns:1fr 36%; align-items:center; gap:8px; padding:6px 10px }
+  #compareGT { grid-template-columns:60px 1fr; align-items:center; font-size:14px }
   footer { padding-bottom:20px }
 }
 @media (max-width:680px) {
@@ -243,10 +265,17 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
       <button id="swap" aria-label="Swap methods" data-label="交换左右方法">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h16l-4-4M18 14H2l4 4"/></svg>
       </button>
+      <div id="reference" hidden>
+        <button id="compareGT">
+          <span class="stage"><span class="frame"><span class="layer"><img draggable="false" alt=""></span></span></span>
+          <span><span data-zh="真值">Ground truth</span><small data-zh="灰阶 · 并排对比 ↗">Grayscale · Compare ↗</small></span>
+        </button>
+        <label><span data-zh="对比方法">Compare with</span><select id="against"></select></label>
+      </div>
     </div>
     <div class="summary">
       <div class="scale" id="gray"><span id="lower"></span><i></i><span>100 HU</span></div>
-      <div class="scale" id="diff"><span>−30</span><i></i><span>+30 HU</span></div>
+      <div class="scale" id="diff"><span data-zh="误差">Error</span><span>−30</span><i></i><span>+30 HU</span></div>
       <span id="protocol"></span>
     </div>
   </section>
@@ -275,7 +304,7 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
 'use strict';
 const $ = id => document.getElementById(id);
 const board = $('board');
-let zh = false, phantom = 'cd', row = 1, mode = 0, pair = [1,4];
+let zh = false, phantom = 'cd', row = 1, mode = 2, pair = [1,4];
 let zoom = 1, dx = 0, dy = 0, split = 50;
 const tr = (en,cn) => zh ? cn : en;
 const url = (r,c) => 'images/' + phantom + '-' + r + '-' + c + '.png';
@@ -324,6 +353,14 @@ for (let i=0;i<5;i++) {
 });
 [...$('modes').children].forEach((btn,i) => btn.onclick = () => { mode=i; render(); });
 $('swap').onclick = () => { pair.reverse(); render(); };
+let draggedGT = false;
+$('compareGT').onclick = e => {
+  if (draggedGT && e.detail) return;
+  pair = [0,Number($('against').value)];
+  mode = 0;
+  render();
+  $('modes').firstElementChild.focus({preventScroll:true});
+};
 function setImage(img,src,alt) {
   img.alt = alt;
   if (img.getAttribute('src')!==src) img.src = src;
@@ -350,13 +387,28 @@ function render() {
   $('swap').hidden = four;
   topLayer.hidden = divider.hidden = !wipe;
   divider.setAttribute('aria-label',tr('Wipe position','分界线位置'));
-  const describe = col => [cd?'Closed-Dome':'FORBILD',titles[row],coords[row]+' mm',methods[col]].join(' · ');
+  const describe = col => [cd?'Closed-Dome':'FORBILD',col===0 && error ? titles[row].replace(err,'') : titles[row],coords[row]+' mm',methods[col]].join(' · ');
+  $('reference').hidden = !four;
+  if (four) {
+    setImage($('compareGT').querySelector('img'),url(row,0),describe(0));
+    const against = $('against');
+    const chosen = against.value || '4';
+    against.replaceChildren(...methods.slice(1).map((name,i) => new Option(name,i+1)));
+    against.value = chosen;
+    against.onchange = () => {
+      const label = tr('Compare ground truth side by side with ','真值并排对比 · ') + methods[against.value];
+      $('compareGT').setAttribute('aria-label',label);
+      $('compareGT').title = label;
+    };
+    against.onchange();
+  }
   panes.forEach((pane,i) => {
     const col = cols[i];
     pane.hidden = col===undefined;
     if (pane.hidden) return;
     const select = pane.querySelector('select');
-    select.hidden = pane.querySelector('.picker svg').hidden = four;
+    select.hidden = four;
+    pane.querySelector('.picker svg').toggleAttribute('hidden', four);
     if (!four) {
       select.setAttribute('aria-label',tr('Method ','方法 ')+'AB'[i]);
       select.replaceChildren(...methods.map((name,c) => new Option(
@@ -372,7 +424,7 @@ function render() {
     setImage(pane.querySelector('.layer img'),url(row,base),describe(base));
     if (wipe) setImage(topLayer.firstChild,url(row,col),describe(col));
   });
-  $('gray').hidden = error && !cols.includes(0);
+  $('gray').hidden = error && !four && !cols.includes(0);
   $('lower').textContent = (error ? tr('GT ','真值 ') : '') + (cd ? '−20' : '0');
   $('diff').hidden = !error;
   $('protocol').textContent = row===4
@@ -417,6 +469,7 @@ divider.onkeydown = e => {
   split = clamp(values[e.key],0,100);
   updateView();
 };
+$('compareGT').onpointerdown = () => { draggedGT = false; };
 for (const frame of board.querySelectorAll('.frame')) {
   let drag;
   frame.onpointerdown = e => {
@@ -433,6 +486,7 @@ for (const frame of board.querySelectorAll('.frame')) {
     const {box} = drag;
     if (drag.wiping) split = clamp(100*(e.clientX-box.left)/box.width,0,100);
     else {
+      if (frame.closest('#compareGT') && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4) draggedGT = true;
       dx = drag.dx+(e.clientX-drag.x)/box.width;
       dy = drag.dy+(e.clientY-drag.y)/box.height;
     }
