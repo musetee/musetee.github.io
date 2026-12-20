@@ -231,10 +231,11 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
 #holdHint { display:flex; align-items:center; gap:14px }
 #lensToggle { display:flex; align-items:center; gap:5px; min-height:30px; color:var(--muted) }
 #lensToggle[aria-pressed=true] { color:var(--amber) }
+.modes button, #lensToggle { white-space:nowrap }
 #lensPower { font:12px var(--mono); min-width:4ch }
 #lensToggle svg { width:16px; height:16px; stroke:currentColor; stroke-width:1.6; fill:none }
 @media (any-hover:none) { #lensToggle { display:none } }
-@media (min-width:681px) and (max-width:1220px) {
+@media (min-width:681px) and (max-width:1350px) {
   #holdHint { flex-direction:column; gap:0; align-items:start; font-size:11px }
   #lensToggle { min-height:22px }
   #holdHint:not([hidden]) + .zoom #hint { display:none }
@@ -670,14 +671,14 @@ const lenses = [...board.querySelectorAll('.stage')].map(stage => {
   stage.append(lens);
   return {stage,lens,frame:stage.querySelector('.frame'),img:stage.querySelector('img')};
 });
-let tracking = null, pendingLens = 0, pin = null, power = 3;
+let tracking = null, pendingLens = 0, pin = null, power = 3, diameterPct = 100;
 function lensHelp() {
   const enabled = $('lensToggle').ariaPressed==='true' && matchMedia('(any-hover:hover)').matches;
   $('lensPower').textContent = power+'×';
   $('holdHelp').textContent = !enabled ? tr('Hold image or Space for GT','按住图像或空格看真值')
     : pin ? tr('Pinned · Esc to release · Hold for GT','已固定 · Esc 解除 · 按住看真值')
-    : tr('Wheel zoom · Right-click pin · Hold for GT','滚轮调倍率 · 右键固定 · 按住看真值');
-  $('lensToggle').title = tr('Wheel to zoom · Right-click or F to pin · Esc to release','滚轮调倍率 · 右键或 F 固定 · Esc 解除');
+    : tr('Wheel zoom · Shift + wheel size · Right-click pin · Hold for GT','滚轮调倍率 · Shift + 滚轮调直径 · 右键固定 · 按住看真值');
+  $('lensToggle').title = tr('Wheel to zoom · Shift + wheel to resize · Right-click or F to pin · Esc to release','滚轮调倍率 · Shift + 滚轮调直径 · 右键或 F 固定 · Esc 解除');
 }
 function clearLens() {
   pin = null;
@@ -715,7 +716,8 @@ function paintLens() {
   const width = power * views[0].rect.width, height = width / board.style.getPropertyValue('--ratio');
   if (!pin) tracking.stage.classList.add('tracking');
   for (const {lens,rect,area,img} of views) {
-    const size = Math.round(Math.min(156, area.width*.8, area.height*.54));
+    const base = Math.min(156, area.width*.8, area.height*.54);
+    const size = Math.round(Math.min(base*diameterPct/100, area.width*.94));
     lens.hidden = false;
     Object.assign(lens.style, {
       left:rect.left-area.left+u*rect.width+'px', top:rect.top-area.top+v*rect.height+'px',
@@ -744,19 +746,24 @@ for (const item of lenses) {
     e.preventDefault();
     togglePin();
   });
-  let accumulated = 0, lastWheel = 0;
+  let accumulated = 0, lastWheel = 0, resizing = false;
   stage.addEventListener('wheel', e => {
-    if (mode!==2 || e.ctrlKey || e.metaKey || !e.deltaY || $('lensToggle').ariaPressed!=='true') return;
+    // Some browsers report Shift + wheel as horizontal scrolling.
+    const delta = e.deltaY || (e.shiftKey && e.deltaX);
+    if (mode!==2 || e.ctrlKey || e.metaKey || !delta || $('lensToggle').ariaPressed!=='true') return;
     const at = {...item,x:e.clientX,y:e.clientY};
     if (!pointAt(at)) return;
     e.preventDefault();
     follow(e);
     // Accumulate small trackpad deltas, limiting a single wheel notch to one step.
-    if (e.timeStamp-lastWheel>180 || accumulated*e.deltaY<0) accumulated=0;
+    if (e.timeStamp-lastWheel>180 || accumulated*delta<0 || resizing!==e.shiftKey) accumulated=0;
+    resizing=e.shiftKey;
     lastWheel=e.timeStamp;
-    accumulated += e.deltaMode ? Math.sign(e.deltaY)*40 : e.deltaY;
+    accumulated += e.deltaMode ? Math.sign(delta)*40 : delta;
     if (Math.abs(accumulated)<30) return;
-    power = clamp(power-Math.sign(accumulated)*0.5,1.5,8);
+    const step = -Math.sign(accumulated);
+    if (resizing) diameterPct = clamp(diameterPct+step*10,50,170);
+    else power = clamp(power+step*0.5,1.5,8);
     accumulated=0;
     lensHelp();
     queueLens();
