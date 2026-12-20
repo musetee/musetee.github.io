@@ -58,10 +58,10 @@ h1 { margin: 0; font: 400 clamp(44px, 4.8vw, 80px)/1 var(--serif); letter-spacin
 h1:lang(zh) { letter-spacing: normal; font-size: clamp(40px, 4vw, 70px) }
 p { margin: 0 }
 #description { color: #c4c6c5; margin-top: 12px; font-size: clamp(14px, 1.15vw, 17px) }
-.modes { display: grid; grid-template-columns: repeat(5, 1fr); width: min(52%, 720px); flex-shrink: 0 }
+.modes { display: grid; grid-template-columns: .8fr .9fr 1.1fr 1.2fr 1.1fr 1.1fr 1.35fr; width: min(56%, 790px); flex-shrink: 0 }
 .modes button {
   display: grid; justify-items: center; gap: 8px; padding: 8px 0 12px;
-  color: var(--muted); border-bottom: 1px solid var(--line); font-size: clamp(13px, 1vw, 16px);
+  color: var(--muted); border-bottom: 1px solid var(--line); font-size: clamp(12px, .94vw, 14px);
 }
 .modes svg { height: 32px; width: 52px; fill: none; stroke: currentColor; stroke-width: 1.3 }
 .modes button:hover { color: var(--ink); background: #17191a }
@@ -73,7 +73,8 @@ p { margin: 0 }
   grid-template-rows: clamp(382px, calc(82svh - 170px), 810px) auto;
   grid-template-areas: "view data" "controls controls";
 }
-.view { grid-area: view; position: relative; background: radial-gradient(ellipse, #1a1d1e, #131516 72%) }
+.view { grid-area: view; display: flex; flex-direction: column; min-width: 0; background: radial-gradient(ellipse, #1a1d1e, #131516 72%) }
+.stage { position: relative; flex: 1 }
 canvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0; touch-action: pan-y; cursor: crosshair }
 #geometry { cursor: grab; touch-action: none }
 #geometry:active { cursor: grabbing }
@@ -86,6 +87,27 @@ canvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0
 .key span::before { content: ""; width: 9px; height: 9px; background: var(--amber); border-radius: 50% }
 .key span + span::before { border-radius: 0; background: repeating-linear-gradient(90deg, var(--ice) 0 2px, transparent 2px 3px) }
 .hint { bottom: 4% }
+.focus { display: none; container-type: inline-size }
+.cone .focus {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 0 3.4%; padding: 8px 0; border-top: 1px solid var(--line);
+}
+.focus-options { flex: 1; max-width: 420px }
+.focus-title { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; column-gap: 8px }
+.focus-title small { font-size: 12px; color: var(--muted) }
+#spots { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px }
+#spots button { min-height: 34px; border-bottom: 1px solid transparent }
+#spots [aria-pressed=true] { color: var(--amber); border-color: currentColor }
+#phase { display: grid; justify-items: center; color: var(--ice); font: 12px var(--mono) }
+#phase:disabled { color: var(--muted); cursor: default }
+#phase:enabled:hover { color: var(--ink) }
+#phase svg { width: 76px; height: 50px; fill: var(--muted); font-size: 11px }
+#phase:enabled span::after { content: ' ›' }
+@container (max-width: 455px) {
+  .focus-title { display: block }
+  .focus-title small { display: block; font-size: 11px }
+  #spots { font-size: clamp(11px, 3.8cqw, 13px) }
+}
 .measurements {
   grid-area: data; display: grid; grid-template-rows: 2fr 3fr; min-width: 0;
   border-left: 1px solid var(--line); padding: clamp(16px, 2.4vh, 30px) 0 18px 6%;
@@ -133,8 +155,6 @@ footer a { color: var(--ice) }
   .control:last-child { padding-left: 16px }
   .transport, .control, .readout { gap: 12px }
   .intro { gap: 12px }
-  .modes { width: 54% }
-  .modes button { font-size: 12px }
   .measurements { padding-left: 4% }
   .instrument { grid-template-columns: 55% 45% }
   .plot-title { font-size: 14px }
@@ -143,7 +163,6 @@ footer a { color: var(--ice) }
 @media (max-width: 850px) {
   .intro { display: block; padding: 20px 0 0 }
   .modes { width: 100%; margin-top: 12px }
-  .modes button { font-size: 14px }
   .instrument { border-top: none; grid-template-rows: 48vw auto }
   .readout { font-size: 13px; gap: 6px }
   output { font-size: 14px }
@@ -157,10 +176,15 @@ footer a { color: var(--ice) }
   h1, h1:lang(zh) { font-size: clamp(32px, 9.6vw, 50px) }
   #description { margin-top: 8px; font-size: 13px; min-height: 2.9em }
   .intro { padding-top: 16px }
-  .modes { margin-top: 0 }
+  .modes { margin-top: 0; grid-template-columns: repeat(12, 1fr) }
+  .modes button { grid-column: span 4 }
+  .modes button:nth-child(n+4) { grid-column: span 3 }
   .modes svg { width: 40px; height: 24px }
   .modes button { font-size: clamp(11px, 3vw, 14px); gap: 6px; padding: 6px 1px 9px }
   .instrument { grid-template-columns: 100%; grid-template-rows: min(88vw, 440px) auto auto; grid-template-areas: "view" "controls" "data" }
+  .instrument.cone { grid-template-rows: auto auto auto }
+  .cone .stage { flex: none; height: min(88vw, 440px) }
+  .cone .focus { margin-inline: 8px }
   .key, .hint { font-size: 11px; left: 8px }
   #geometry { top: 26px; height: calc(100% - 26px); touch-action: pan-y }
   .key { display: flex; gap: 12px; top: 8px }
@@ -175,10 +199,10 @@ footer a { color: var(--ice) }
   .ticks { font-size: 10px }
   footer { font-size: 12px; gap: 6px }
 }
-@media (max-width: 460px) {
+@media (max-width: 540px), (min-width: 851px) and (max-width: 1170px) {
   .modes button { line-height: 1.25; align-content: start }
-  .modes span { max-width: 8ch; text-wrap: balance }
-  .modes span:lang(zh) { max-width: none }
+  .modes button:nth-child(n+4) span:lang(en) { max-width: 9ch }
+  .modes span { text-wrap: balance }
 }
 </style>
 </head>
@@ -218,15 +242,48 @@ footer a { color: var(--ice) }
         <svg viewBox="0 0 52 32" aria-hidden="true"><path d="M26 2C-6 2 -6 15 21 12S46 2 21 8S-6 25 21 22S46 12 21 18S-6 31 16 30"/><path class="sensor" stroke-width="2" d="M38 10L49 15V29L38 24Z"/></svg>
         <span data-t="helix">Cone · helical</span>
       </button>
+      <button>
+        <svg viewBox="0 0 52 32" aria-hidden="true"><path d="M3 9C8 18 13 29 22 28S37 10 42 7"/><path stroke-dasharray="3 2" d="M42 7C35 1 30 16 21 15S7 1 3 9"/><path class="sensor" stroke-width="2" d="M37 10L49 15V29L37 24Z"/></svg>
+        <span data-t="saddle">Cone · saddle</span>
+      </button>
+      <button>
+        <svg viewBox="0 0 52 32" aria-hidden="true"><ellipse cx="22" cy="16" rx="17" ry="10" stroke-dasharray="2 3" opacity=".6"/><path d="M3 19C3 11 15 12 23 8S42 2 42 12S30 20 21 24S3 30 3 19Z"/><path class="sensor" stroke-width="2" d="M37 10L49 15V29L37 24Z"/></svg>
+        <span data-t="sinusoidal">Cone · sinusoidal</span>
+      </button>
     </div>
   </div>
   <div class="instrument">
     <div class="view">
-      <canvas id="geometry" role="img"></canvas>
-      <div class="key"><span data-t="source">Source</span><span data-t="detector">Detector</span></div>
-      <div class="hint">
-        <svg width="17" height="14" viewBox="0 0 17 14" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 3L1 7L4 11M1 7H16M13 3L16 7L13 11"/></svg>
-        <span data-t="drag">Drag to rotate</span>
+      <div class="stage">
+        <canvas id="geometry" role="img"></canvas>
+        <div class="key"><span data-t="source">Source</span><span data-t="detector">Detector</span></div>
+        <div class="hint">
+          <svg width="17" height="14" viewBox="0 0 17 14" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 3L1 7L4 11M1 7H16M13 3L16 7L13 11"/></svg>
+          <span data-t="drag">Drag to rotate</span>
+        </div>
+      </div>
+      <div class="focus">
+        <div class="focus-options">
+          <div class="focus-title">
+            <span id="focusTitle" data-t="focus">Flying focal spot</span>
+            <small data-t="offsets">Illustrative offsets · One spot per view</small>
+          </div>
+          <div id="spots" role="group" aria-labelledby="focusTitle">
+            <button data-t="fixed">Fixed</button>
+            <button data-t="tangent">Tangential</button>
+            <button data-t="axial">Axial z</button>
+            <button data-t="combined">Combined</button>
+          </div>
+        </div>
+        <button id="phase" disabled>
+          <svg viewBox="0 0 76 50" aria-hidden="true">
+            <path d="M6 25H64M35 3V47" stroke="#515659"/>
+            <text x="66" y="28">t</text><text x="39" y="10">z</text>
+            <g id="positions" fill="none" stroke="#a6abad"></g>
+            <circle id="spot" cx="35" cy="25" r="5" fill="#eab574" stroke="#101112"/>
+          </svg>
+          <span></span>
+        </button>
       </div>
     </div>
     <div class="measurements">
@@ -266,12 +323,18 @@ const copy = {
   en: {
     title:'Forward projection', home:'Home', notes:'Study notes', modes:'Scan geometry',
     parallel:'Parallel', flat:'Fan · flat', arc:'Fan · curved', circle:'Cone · circular', helix:'Cone · helical',
+    saddle:'Cone · saddle', sinusoidal:'Cone · sinusoidal',
+    focus:'Flying focal spot', offsets:'Illustrative offsets · One spot per view',
+    fixed:'Fixed', tangent:'Tangential', axial:'Axial z', combined:'Combined',
+    phase:'Phase', next:'Pause and step to the next focal spot',
     descriptions:[
       'Parallel rays sample the slice at equal offsets.',
       'A point source fans out to evenly spaced detector cells.',
       'A curved detector samples the fan at equal angles.',
       'A cone sweeps the volume at a fixed height.',
-      'The source rises as it circles the volume twice.'
+      'The source rises as it circles the volume twice.',
+      'Radius and height each oscillate twice per turn.',
+      'The radius varies twice per turn at a fixed height.'
     ],
     source:'Source', detector:'Detector', drag:'Drag to rotate', profile:'Projection profile',
     sinogram:'Sinogram', panel:'Detector image', angle:'Angle', channel:'Ray u', play:'Play', pause:'Pause',
@@ -284,12 +347,18 @@ const copy = {
   zh: {
     title:'CT 正投影', home:'首页', notes:'学习笔记', modes:'扫描几何',
     parallel:'平行束', flat:'平板扇束', arc:'弧形扇束', circle:'圆轨锥束', helix:'螺旋锥束',
+    saddle:'马鞍锥束', sinusoidal:'正弦锥束',
+    focus:'飞焦点', offsets:'偏移量仅作示意 · 每次投影一个焦点',
+    fixed:'固定', tangent:'切向', axial:'轴向 z', combined:'四相组合',
+    phase:'相位', next:'暂停并切换到下一焦点',
     descriptions:[
       '平行射线按相等间距穿过切面。',
       '射线从一点发散，平板探测器按等间距采样。',
       '弧形探测器以射线源为圆心，按等角度采样。',
       '射线源在固定高度绕体模旋转，锥束覆盖三维空间。',
-      '射线源绕体模旋转两周，高度随角度连续上升。'
+      '射线源绕体模旋转两周，高度随角度连续上升。',
+      '每转一周，轨道半径和高度各起伏两次。',
+      '轨道高度固定，半径每转一周按正弦规律变化两次。'
     ],
     source:'射线源', detector:'探测器', drag:'拖动旋转', profile:'投影曲线',
     sinogram:'正弦图', panel:'探测器图像', angle:'角度', channel:'射线 u', play:'播放', pause:'暂停',
@@ -305,7 +374,12 @@ const isCone = () => mode >= 3;
 const sweep = () => mode === 4 ? 720 : 360;
 const rad = Math.PI / 180;
 const R = 2.1, L = 3.18, W = 1.68, halfFan = Math.atan(W / L);
-const heightAt = a => mode === 4 ? (a / 360 - 1) * 1.25 : 0;
+// Local (tangent, axial) offsets, one per view. Illustrative phantom units.
+const spotOffset = .035;
+const patterns = [
+  [[0,0]], [[-1,0],[1,0]], [[0,-1],[0,1]], [[-1,-1],[1,-1],[1,1],[-1,1]]
+];
+let pattern=0, phase=0, phaseTime=0;
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const amber = '#eab574', ice = '#acd2e6';
 const mono = '11px ui-monospace, Consolas, monospace';
@@ -334,16 +408,23 @@ const body = [
 
 function axes(a) {
   const c = Math.cos(a*rad), s = Math.sin(a*rad);
-  return {d:[c,-s,0], t:[s,c,0], z:heightAt(a)};
+  const varying = mode===5 || mode===6;
+  const sid = varying ? R+.22*Math.sin(2*a*rad) : R;
+  const z = mode===4 ? (a/360-1)*1.25 : mode===5 ? .32*Math.cos(2*a*rad) : 0;
+  // Keep the panel beyond the phantom even at maximum SID (3.36 - 2.32 > .925).
+  // Keep the panel size fixed across the sweep, including saddle peaks.
+  const sdd = varying ? 3.36 : L, half = varying ? 2.56 : W;
+  return {d:[c,-s,0], t:[s,c,0], z, sid, sdd, half};
 }
 // Normalized u goes from -1 to +1 on every detector. Arc cells are equiangular.
-function ray({d,t,z}, q, h=0) {
-  const offset = mode === 0 ? q : 0;
-  const along = mode === 2 ? L*Math.cos(q*halfFan) : L;
-  const across = mode === 2 ? L*Math.sin(q*halfFan) : mode === 0 ? q : q*W;
+function ray({d,t,z,sid,sdd,half}, q, h=0) {
+  const [dt,dz] = isCone() ? patterns[pattern][phase] : patterns[0][0];
+  const offset = mode === 0 ? q : dt*spotOffset;
+  const along = mode === 2 ? L*Math.cos(q*halfFan) : sdd;
+  const across = mode === 2 ? L*Math.sin(q*halfFan) : mode === 0 ? q : q*half;
   return [
-    [-R*d[0]+offset*t[0], -R*d[1]+offset*t[1], z],
-    [(along-R)*d[0]+across*t[0], (along-R)*d[1]+across*t[1], z+h*W]
+    [-sid*d[0]+offset*t[0], -sid*d[1]+offset*t[1], z+dz*spotOffset],
+    [(along-sid)*d[0]+across*t[0], (along-sid)*d[1]+across*t[1], z+h*half]
   ];
 }
 
@@ -448,8 +529,9 @@ function sinogram() {
   }
   return sinograms[mode];
 }
-function detectorImage({d,t,z}) {
-  project(detector.data,size,[-R*d[0],-R*d[1],z], [L*d[0],L*d[1],0], [W*t[0],W*t[1],0], [0,0,W]);
+function detectorImage(frame) {
+  const {t,half}=frame, [origin,panel]=ray(frame,0);
+  project(detector.data,size,origin,panel.map((x,i)=>x-origin[i]), [half*t[0],half*t[1],0], [0,0,half]);
   return tone(detector,peak);
 }
 
@@ -539,8 +621,9 @@ function drawSlice(frame, profile) {
 
 function drawVolume(frame) {
   const {ctx,w,h}=surface('geometry');
-  const scale=Math.min(w/5.15,h/(mode===4?7.35:5.2));
-  ctx.translate(w/2,h/2-scale*(mode===4 ? .125 : .24));
+  // Fixed camera bounds for each full orbit, including the near panel corners.
+  const scale=mode>=5 ? Math.min((w-16)/7.1,(h-16)/7.8) : Math.min(w/5.15,h/(mode===4?7.35:5.2));
+  ctx.translate(w/2,h/2-scale*(mode>=5 ? .4 : mode===4 ? .125 : .24));
   function screen([x,y,z]) {
     const k=eye*scale/(eye+cs*y-sn*z);
     return [k*x,-k*(sn*y+cs*z)];
@@ -550,9 +633,12 @@ function drawVolume(frame) {
   ctx.setLineDash([4,5]);
   path(ctx,[screen([0,0,-1.9]),screen([0,0,1.9])],'#a6abad70');
   ctx.setLineDash([]);
-  // The trace, focus and panel all use the same world-to-camera transform.
+  // Trace the nominal orbit. Only the active emitter leaves this path.
   const trail=[];
-  for (let i=0;i<=sweep();i+=2) trail.push(screen(ray(axes(i),0)[0]));
+  for (let i=0;i<=sweep();i+=2) {
+    const {d,sid,z}=axes(i);
+    trail.push(screen([-sid*d[0],-sid*d[1],z]));
+  }
   path(ctx,trail,'#eab57462',1.2);
   path(ctx,trail.slice(0,Math.floor(angle/2)+1),'#eab574bd',1.6);
   for (let i=0;i<trail.length;i+=15) dotAt(ctx,trail[i],1.6,amber);
@@ -658,8 +744,37 @@ function render() {
 }
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 let playing=!motion.matches, lastTime=0, animation=0;
+function showPhase(index) {
+  phase=index;
+  phaseTime=0;
+  const [t,z]=patterns[pattern][phase], button=$('phase'), text=copy[lang];
+  $('spot').setAttribute('cx',35+t*16);
+  $('spot').setAttribute('cy',25-z*16);
+  const label=pattern ? text.phase+' '+(phase+1)+'/'+patterns[pattern].length : text.fixed;
+  button.querySelector('span').textContent=label;
+  button.ariaLabel=button.title=pattern ? label+' · '+text.next : label;
+}
+function configureFocus() {
+  [...$('spots').children].forEach((el,i)=>el.setAttribute('aria-pressed',pattern===i));
+  $('phase').disabled=pattern===0;
+  $('positions').replaceChildren(...patterns[pattern].map(([t,z])=>{
+    const mark=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    mark.setAttribute('cx',35+t*16);
+    mark.setAttribute('cy',25-z*16);
+    mark.setAttribute('r',3.5);
+    return mark;
+  }));
+  showPhase(phase);
+}
+function nextPhase() {
+  showPhase((phase+1)%patterns[pattern].length);
+}
 function tick(now) {
-  if (lastTime) angle=(angle+Math.min(now-lastTime,80)*.014)%sweep();
+  if (lastTime) {
+    const elapsed=Math.min(now-lastTime,80), flying=isCone() && pattern!==0;
+    angle=(angle+elapsed*(flying ? .003 : .014))%sweep();
+    if (flying && (phaseTime+=elapsed)>=1300) nextPhase();
+  }
   lastTime=now;
   render();
   animation=requestAnimationFrame(tick);
@@ -700,6 +815,7 @@ function configure() {
     return label;
   }));
   document.querySelector('.instrument').classList.toggle('cone',cone);
+  if (cone) configureFocus();
   playback(playing);
   render();
 }
@@ -712,6 +828,13 @@ function configure() {
   configure();
 });
 $('language').onclick=()=>{ lang=lang==='en'?'zh':'en'; configure() };
+[...$('spots').children].forEach((el,i)=>el.onclick=()=>{
+  pattern=i;
+  phase=0;
+  configureFocus();
+  render();
+});
+$('phase').onclick=()=>{ playback(false); nextPhase(); render() };
 $('play').onclick=()=>playback(!playing);
 $('angle').oninput=e=>{ playback(false); angle=+e.target.value; render() };
 $('channel').oninput=e=>{ selectRay(+e.target.value,v); render() };
