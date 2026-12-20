@@ -48,12 +48,17 @@ aside h2 { display:flex; align-items:center; height:var(--tools); justify-conten
 #phantoms button { height:39px; color:#c8cccd; font-size:13px }
 #phantoms button[aria-pressed=true] { color:var(--amber); background:#2c2823; outline:1px solid #947249 }
 #phantoms button:hover { color:white }
-#slices { display:grid; grid-template-rows:repeat(5,1fr); flex:1; padding-bottom:12px }
-.slice { width:100%; text-align:left; gap:clamp(9px,1vw,18px); padding:6px 8px; border-top:1px solid var(--line); position:relative }
-.slice:hover { background:#191b1c }
-.slice[aria-pressed=true] { background:#24221f; color:var(--amber) }
-.slice[aria-pressed=true]::before { content:""; position:absolute; inset:0 auto 0 0; width:2px; background:var(--amber) }
-.slice img { width:clamp(48px,min(4.5vw,7.6vh),78px); aspect-ratio:1; object-fit:contain; background:#000 }
+aside h2:not(#phantomTitle) { height:clamp(38px,6vh,60px) }
+#results,#slices { display:grid; border-bottom:1px solid var(--line) }
+#results button,.slice { text-align:left; position:relative; border-top:1px solid var(--line); padding:clamp(7px,1.1vh,13px) 12px }
+#results button:hover,.slice:hover { background:#191b1c }
+#results button[aria-pressed=true],.slice[aria-pressed=true] { background:#24221f; color:var(--amber) }
+#results button[aria-pressed=true]::before,.slice[aria-pressed=true]::before { content:""; position:absolute; inset:0 auto 0 0; width:2px; background:var(--amber) }
+#results small { display:block; font-size:12px; color:var(--muted); margin-top:2px }
+#results small span::before { content:" · " }
+#sliceTitle span { font-size:12px }
+.slice { gap:clamp(9px,1vw,18px) }
+.slice img { width:clamp(52px,min(5.5vw,9.5vh),96px); aspect-ratio:1; object-fit:contain; background:#000 }
 .slice small { display:block; margin-top:4px; font:12px var(--mono); color:var(--muted) }
 .viewer { min-width:0 }
 .tools { height:var(--tools); gap:8px }
@@ -70,6 +75,7 @@ aside h2 { display:flex; align-items:center; height:var(--tools); justify-conten
 #factor { font:13px var(--mono); color:var(--ink); min-width:42px; text-align:center }
 #reset { color:var(--ice); margin-left:6px }
 #hint { margin-right:9px; font-size:12px }
+#holdHint { font-size:12px; color:var(--ice); margin-left:auto; margin-right:12px }
 #board {
   --field:clamp(370px,calc(100svh - var(--head) - var(--tools) - var(--cap) - 105px),830px);
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); position:relative; gap:1px; background:var(--line);
@@ -128,6 +134,12 @@ aside h2 { display:flex; align-items:center; height:var(--tools); justify-conten
 .four .picker { font-size:15px }
 .four .picker span { padding:0 }
 .four .letter { font-size:21px }
+.four .pane .stage { cursor:pointer; touch-action:none; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none }
+.four.zoomed .pane .stage { cursor:grab }
+.four.zoomed .pane .stage:active { cursor:grabbing }
+.four .pane .stage:focus-visible { outline-offset:-3px; z-index:1 }
+.four .pane.holding .caption { background:#1c2a31; color:var(--ice) }
+.holding .picker,.holding .meta { color:inherit }
 .summary { min-height:50px; gap:8px 18px; flex-wrap:wrap; padding:8px 0 }
 .scale { gap:8px; white-space:nowrap; font:12px var(--mono) }
 .scale i { display:block; width:clamp(68px,8vw,140px); height:6px; background:linear-gradient(90deg,black,white) }
@@ -149,10 +161,12 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
   aside { border:0; padding:0; display:grid; grid-template-columns:1fr auto; align-items:center; margin:4px 0 }
   #phantoms { width:221px }
   #phantoms button { height:34px }
-  #sliceTitle { display:none }
-  #slices { grid-column:1/-1; grid-template-rows:auto; grid-template-columns:repeat(5,1fr); padding:0; border-bottom:1px solid var(--line) }
-  .slice { flex-direction:column; text-align:center; gap:5px; padding:8px 1px; font-size:13px }
-  .slice[aria-pressed=true]::before { inset:auto 0 0; height:2px; width:auto }
+  #sliceTitle,#resultTitle { display:none }
+  #results,#slices { grid-column:1/-1; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr) }
+  #results { border:0 }
+  #results button,.slice { text-align:center; justify-content:center; padding:7px 2px; font-size:13px }
+  #results button[aria-pressed=true]::before,.slice[aria-pressed=true]::before { inset:auto 0 0; height:2px; width:auto }
+  .slice { gap:9px; text-align:left }
   .slice small { margin-top:2px; font-size:11px }
   #board { --field:min(47vw,490px) }
   #board.wipe,#board.four { --field:min(75vw,560px) }
@@ -169,10 +183,16 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
   :root { --head:54px; --tools:48px; --cap:58px }
   #mark { width:43px; margin-right:5px }
   nav { gap:12px }
-  .slice { font-size:clamp(11px,3vw,13px); padding:6px 0 }
+  #phantomTitle { font-size:12px }
+  #results button,.slice { font-size:12px; padding:5px 1px }
+  #results small { font-size:11px; line-height:1.25 }
+  #results small span { display:block }
+  #results small span::before { content:none }
   .slice img { width:clamp(40px,12vw,52px) }
   .slice small { font-size:10px }
-  .modes { gap:clamp(8px,3vw,16px) }
+  .tools:has(#holdHint:not([hidden])) { height:auto; flex-wrap:wrap; row-gap:0 }
+  #holdHint { order:3; width:100%; margin:0; padding:4px 0 7px }
+  .modes { height:var(--tools); gap:clamp(8px,3vw,16px) }
   .modes button { font-size:12px; gap:4px }
   .modes svg { width:17px }
   .zoom { gap:0 }
@@ -192,6 +212,7 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
   #board.wipe { --field:94vw }
   #board.four { --field:calc(94vw + 40px) }
   .four .pane { grid-template-rows:48px minmax(0,1fr) }
+  .four .meta { line-height:1.15; text-wrap:balance }
   .summary,footer { font-size:12px }
   .summary { gap:8px 14px; padding:12px 0 }
   #protocol { width:100%; text-align:left }
@@ -234,6 +255,12 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
     <div id="phantoms" role="group" aria-labelledby="phantomTitle">
       <button>Closed-Dome</button><button>FORBILD</button>
     </div>
+    <h2 id="resultTitle" data-zh="结果">Results</h2>
+    <div id="results" role="group" aria-labelledby="resultTitle">
+      <button><span data-zh="无噪声">Noiseless</span><small>70 keV</small></button>
+      <button><span data-zh="含噪">Noisy</span><small>120 kVp<span data-zh="两遍束硬化校正">Two-pass BHC</span></small></button>
+      <button><span data-zh="误差图">Error maps</span><small>70 keV<span>±30 HU</span></small></button>
+    </div>
     <h2 id="sliceTitle"><span data-zh="切片">Slices</span><span data-zh="FS-Hybrid 预览">FS-Hybrid previews</span></h2>
     <div id="slices" role="group" aria-label="Slices" data-label="切片"></div>
   </aside>
@@ -253,6 +280,7 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
           <span data-zh="四图">All four</span>
         </button>
       </div>
+      <span id="holdHint" data-zh="按住图像或空格键查看真值" hidden>Hold a panel or Space to see GT</span>
       <div class="zoom" role="group" aria-label="Linked zoom" data-label="联动缩放">
         <span id="hint"></span>
         <button id="minus" aria-label="Zoom out" data-label="缩小"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10H17"/></svg></button>
@@ -305,6 +333,9 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
 const $ = id => document.getElementById(id);
 const board = $('board');
 let zh = false, phantom = 'cd', row = 1, mode = 2, pair = [1,4];
+const resultRows = [[0,1],[4],[2,3]];
+const lastRow = [1,4,2];
+let result = 0;
 let zoom = 1, dx = 0, dy = 0, split = 50;
 const tr = (en,cn) => zh ? cn : en;
 const url = (r,c) => 'images/' + phantom + '-' + r + '-' + c + '.png';
@@ -337,15 +368,22 @@ divider.setAttribute('aria-valuemin',0);
 divider.setAttribute('aria-valuemax',100);
 divider.innerHTML = '<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M13 12l-5 5 5 5M21 12l5 5-5 5"/></svg>';
 panes[0].querySelector('.frame').append(topLayer,divider);
-for (let i=0;i<5;i++) {
+[...$('results').children].forEach((btn,i) => btn.onclick = () => {
+  if (result===i) return;
+  result = i;
+  row = lastRow[i];
+  resetView();
+  render();
+});
+const previews = Array.from({length:5},(_,i) => {
   const btn = document.createElement('button');
   btn.className = 'slice';
   btn.innerHTML = '<img alt=""><span><span></span><small></small></span>';
   btn.onclick = () => {
-    if (row!==i) { row=i; resetView(); render(); }
+    if (row!==i) { row=lastRow[result]=i; resetView(); render(); }
   };
-  $('slices').append(btn);
-}
+  return btn;
+});
 [...$('phantoms').children].forEach((btn,i) => btn.onclick = () => {
   phantom = ['cd','fb'][i];
   resetView();
@@ -366,18 +404,25 @@ function setImage(img,src,alt) {
   if (img.getAttribute('src')!==src) img.src = src;
 }
 function render() {
+  endHold();
   const cd = phantom==='cd', error = row===2 || row===3, four = mode===2, wipe = mode===1;
   const low = cd ? '−10' : '0', high = cd ? '+46' : '+36';
-  const axial = tr('Axial','轴位'), err = tr(' error','误差');
-  const titles = [axial,axial,axial+err,(cd ? tr('Sagittal','矢状') : tr('Coronal','冠状'))+err,tr('Noisy axial','含噪轴位')];
+  const axial = tr('Axial','轴位');
+  const titles = [axial,axial,axial,cd ? tr('Sagittal','矢状') : tr('Coronal','冠状'),axial];
   const coords = ['z = '+low,'z = '+high,'z = '+high,cd?'x = 0':'y = 0','z = '+low];
   const methods = [tr('Ground truth','真值'),'Circular FDK','WFBP','Katsevich','FS-Hybrid'];
   const meta = [tr('Grayscale','灰阶'),'360°',tr('Helical','螺旋'),tr('Helical · apodized exact 1-PI','螺旋 · 加窗精确 1-PI'),tr('Helical','螺旋')];
   const cols = four ? [1,2,3,4] : pair;
   setPressed('phantoms',cd?0:1);
   setPressed('modes',mode);
-  setPressed('slices',row);
-  [...$('slices').children].forEach((btn,i) => {
+  setPressed('results',result);
+  const rows = resultRows[result];
+  if ($('slices').firstElementChild!==previews[rows[0]]) {
+    $('slices').replaceChildren(...rows.map(i => previews[i]));
+  }
+  setPressed('slices',rows.indexOf(row));
+  rows.forEach(i => {
+    const btn = previews[i];
     setImage(btn.querySelector('img'),url(i,4),'');
     btn.querySelector('span span').textContent = titles[i];
     btn.querySelector('small').textContent = coords[i]+' mm';
@@ -385,9 +430,12 @@ function render() {
   board.className = ['pair','wipe','four'][mode];
   board.style.setProperty('--ratio',row===3 ? (cd ? 320/224 : 352/128) : 1);
   $('swap').hidden = four;
+  $('holdHint').hidden = !four;
   topLayer.hidden = divider.hidden = !wipe;
   divider.setAttribute('aria-label',tr('Wipe position','分界线位置'));
-  const describe = col => [cd?'Closed-Dome':'FORBILD',col===0 && error ? titles[row].replace(err,'') : titles[row],coords[row]+' mm',methods[col]].join(' · ');
+  const resultTitle = error ? titles[row]+tr(' error','误差')
+    : row===4 ? tr('Noisy axial','含噪轴位') : titles[row];
+  const describe = col => [cd?'Closed-Dome':'FORBILD',col===0 ? titles[row] : resultTitle,coords[row]+' mm',methods[col]].join(' · ');
   $('reference').hidden = !four;
   if (four) {
     setImage($('compareGT').querySelector('img'),url(row,0),describe(0));
@@ -404,6 +452,17 @@ function render() {
   }
   panes.forEach((pane,i) => {
     const col = cols[i];
+    const stage = pane.querySelector('.stage');
+    if (four) {
+      stage.tabIndex = 0;
+      stage.setAttribute('role','button');
+      stage.setAttribute('aria-label',methods[col] + tr(' · Hold for ground truth',' · 按住查看真值'));
+      stage.setAttribute('aria-describedby','holdHint');
+      stage.setAttribute('aria-keyshortcuts','Space');
+      stage.setAttribute('aria-pressed','false');
+    } else {
+      for (const attr of ['tabindex','role','aria-label','aria-describedby','aria-keyshortcuts','aria-pressed']) stage.removeAttribute(attr);
+    }
     pane.hidden = col===undefined;
     if (pane.hidden) return;
     const select = pane.querySelector('select');
@@ -418,7 +477,7 @@ function render() {
     }
     pane.querySelector('.picker span').textContent = methods[col];
     pane.querySelector('.meta').textContent = meta[col];
-    pane.querySelector('.stage').hidden = wipe && i===1;
+    stage.hidden = wipe && i===1;
     if (wipe && i===1) return;
     const base = wipe ? cols[1] : col;
     setImage(pane.querySelector('.layer img'),url(row,base),describe(base));
@@ -470,10 +529,84 @@ divider.onkeydown = e => {
   updateView();
 };
 $('compareGT').onpointerdown = () => { draggedGT = false; };
+function pan(drag,e) {
+  dx = drag.dx+(e.clientX-drag.x)/drag.box.width;
+  dy = drag.dy+(e.clientY-drag.y)/drag.box.height;
+  updateView();
+}
+
+// Keep the frame in place so the reference follows the same linked transform.
+let hold = null;
+function beginHold(stage) {
+  if (hold?.stage===stage) return;
+  endHold();
+  const pane = stage.closest('.pane');
+  const name = pane.querySelector('.picker span'), meta = pane.querySelector('.meta');
+  const img = stage.querySelector('img'), gt = $('compareGT').querySelector('img');
+  const src = img.getAttribute('src'), alt = img.alt;
+  const method = name.textContent, details = meta.textContent;
+  hold = {stage, restore() {
+    setImage(img,src,alt);
+    name.textContent = method;
+    meta.textContent = details;
+    pane.classList.remove('holding');
+    stage.setAttribute('aria-pressed','false');
+  }};
+  setImage(img,gt.getAttribute('src'),gt.alt);
+  name.textContent = tr('Ground truth (GT)','真值 (GT)');
+  meta.textContent = tr('Grayscale','灰阶');
+  pane.classList.add('holding');
+  stage.setAttribute('aria-pressed','true');
+}
+function endHold() {
+  if (!hold) return;
+  const {stage,pointerId,restore} = hold;
+  hold = null;
+  restore();
+  if (pointerId!=null && stage.hasPointerCapture(pointerId)) stage.releasePointerCapture(pointerId);
+}
+function releasePointer(e) {
+  if (!hold || hold.pointerId!==e.pointerId) return;
+  hold.pointerId = null;
+  if (!hold.space) endHold();
+}
+window.addEventListener('pointerup',releasePointer,true);
+window.addEventListener('pointercancel',releasePointer,true);
+window.addEventListener('blur',endHold);
+document.addEventListener('visibilitychange',() => { if (document.hidden) endHold(); });
+window.addEventListener('keyup',e => {
+  if (!hold?.space || (e.code!=='Space' && e.key!==' ')) return;
+  hold.space = false;
+  if (hold.pointerId==null) endHold();
+});
+for (const pane of panes) {
+  const stage = pane.querySelector('.stage'), frame = stage.querySelector('.frame');
+  stage.onkeydown = e => {
+    if (mode!==2 || (e.code!=='Space' && e.key!==' ')) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    beginHold(stage);
+    hold.space = true;
+  };
+  stage.onblur = () => { if (hold?.stage===stage) endHold(); };
+  stage.oncontextmenu = e => { if (mode===2) e.preventDefault(); };
+  stage.onpointerdown = e => {
+    if (mode!==2 || !e.isPrimary || e.button!==0) return;
+    stage.setPointerCapture(e.pointerId);
+    beginHold(stage);
+    hold.pointerId = e.pointerId;
+    hold.drag = {box:frame.getBoundingClientRect(),x:e.clientX,y:e.clientY,dx,dy};
+  };
+  stage.onpointermove = e => {
+    if (hold?.stage===stage && hold.pointerId===e.pointerId && zoom>1) pan(hold.drag,e);
+  };
+  stage.onlostpointercapture = e => { if (e.target===stage) releasePointer(e); };
+}
 for (const frame of board.querySelectorAll('.frame')) {
   let drag;
   frame.onpointerdown = e => {
     if (!e.isPrimary || e.button!==0) return;
+    if (mode===2 && frame.closest('.pane')) return;
     const wiping = mode===1 && (zoom===1 || divider.contains(e.target));
     if (!wiping && zoom===1) return;
     const box = frame.getBoundingClientRect();
@@ -487,8 +620,7 @@ for (const frame of board.querySelectorAll('.frame')) {
     if (drag.wiping) split = clamp(100*(e.clientX-box.left)/box.width,0,100);
     else {
       if (frame.closest('#compareGT') && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4) draggedGT = true;
-      dx = drag.dx+(e.clientX-drag.x)/box.width;
-      dy = drag.dy+(e.clientY-drag.y)/box.height;
+      return pan(drag,e);
     }
     updateView();
   };
