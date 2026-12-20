@@ -228,6 +228,34 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
   nav { gap:5px }
   h1 { font-size:24px }
 }
+#holdHint { display:flex; align-items:center; gap:14px }
+#lensToggle { display:flex; align-items:center; gap:5px; min-height:30px; color:var(--muted) }
+#lensToggle[aria-pressed=true] { color:var(--amber) }
+#lensToggle svg { width:16px; height:16px; stroke:currentColor; stroke-width:1.6; fill:none }
+@media (any-hover:none) { #lensToggle { display:none } }
+@media (min-width:681px) and (max-width:1220px) {
+  #holdHint { flex-direction:column; gap:0; align-items:start; font-size:11px }
+  #lensToggle { min-height:22px }
+  #holdHint:not([hidden]) + .zoom #hint { display:none }
+}
+.four .stage { position:relative }
+.loupe {
+  position:absolute; pointer-events:none; z-index:2; border-radius:50%;
+  background:#000 no-repeat; transform:translate(-50%,-50%);
+  box-shadow:0 0 0 1px var(--ice),0 0 0 2px #0009,0 3px 14px #0006;
+}
+.loupe::after {
+  content:""; position:absolute; inset:0; border-radius:50%;
+  background:linear-gradient(currentColor 0 0) top center/1px 8px,
+    linear-gradient(currentColor 0 0) bottom center/1px 8px,
+    linear-gradient(currentColor 0 0) left center/8px 1px,
+    linear-gradient(currentColor 0 0) right center/8px 1px;
+  background-repeat:no-repeat; color:var(--ice);
+}
+.four .stage.tracking { cursor:none }
+#board.four .stage.tracking .frame { cursor:none }
+.tracking .loupe { box-shadow:0 0 0 1px var(--amber),0 0 0 2px #0009,0 3px 14px #0006 }
+.tracking .loupe::after { color:var(--amber) }
 </style>
 <link rel="stylesheet" href="./navigation.css">
 </head>
@@ -280,7 +308,10 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
           <span data-zh="四图">All four</span>
         </button>
       </div>
-      <span id="holdHint" data-zh="按住图像或空格键查看真值" hidden>Hold a panel or Space to see GT</span>
+      <div id="holdHint" hidden>
+        <button id="lensToggle" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="8" cy="8" r="6"/><path d="M12 12l6 6M5 8h6M8 5v6"/></svg><span data-zh="联动放大镜 3×">Linked lens 3×</span></button>
+        <span id="holdHelp" data-zh="按住图像或空格看真值">Hold image or Space for GT</span>
+      </div>
       <div class="zoom" role="group" aria-label="Linked zoom" data-label="联动缩放">
         <span id="hint"></span>
         <button id="minus" aria-label="Zoom out" data-label="缩小"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10H17"/></svg></button>
@@ -404,6 +435,7 @@ function setImage(img,src,alt) {
   if (img.getAttribute('src')!==src) img.src = src;
 }
 function render() {
+  hideLens();
   endHold();
   const cd = phantom==='cd', error = row===2 || row===3, four = mode===2, wipe = mode===1;
   const low = cd ? '−10' : '0', high = cd ? '+46' : '+36';
@@ -457,7 +489,7 @@ function render() {
       stage.tabIndex = 0;
       stage.setAttribute('role','button');
       stage.setAttribute('aria-label',methods[col] + tr(' · Hold for ground truth',' · 按住查看真值'));
-      stage.setAttribute('aria-describedby','holdHint');
+      stage.setAttribute('aria-describedby','holdHelp');
       stage.setAttribute('aria-keyshortcuts','Space');
       stage.setAttribute('aria-pressed','false');
     } else {
@@ -626,6 +658,66 @@ for (const frame of board.querySelectorAll('.frame')) {
   };
   frame.onlostpointercapture = () => { drag=null; };
 }
+// Use the transformed image bounds, not the panel: the GT viewport and section
+// aspect ratios differ. All lenses sample the same source point at one scale.
+const lenses = [...board.querySelectorAll('.stage')].map(stage => {
+  const lens = document.createElement('span');
+  lens.className = 'loupe';
+  lens.hidden = true;
+  stage.append(lens);
+  return {stage,lens,frame:stage.querySelector('.frame'),img:stage.querySelector('img')};
+});
+let tracking = null, pendingLens = 0;
+function hideLens() {
+  if (!tracking) return;
+  tracking.stage.classList.remove('tracking');
+  tracking = null;
+  for (const {lens} of lenses) lens.hidden = true;
+}
+function paintLens() {
+  pendingLens = 0;
+  if (!tracking) return;
+  const {stage,frame,img,x,y} = tracking;
+  const box = frame.getBoundingClientRect();
+  if (x<box.left || x>box.right || y<box.top || y>box.bottom) return hideLens();
+  const source = img.getBoundingClientRect();
+  const u = (x-source.left)/source.width, v = (y-source.top)/source.height;
+  const views = lenses.map(item => ({...item,rect:item.img.getBoundingClientRect(),area:item.stage.getBoundingClientRect()}));
+  const width = 3 * views[0].rect.width, height = width / board.style.getPropertyValue('--ratio');
+  stage.classList.add('tracking');
+  for (const {lens,rect,area,img} of views) {
+    const size = Math.round(Math.min(156, area.width*.8, area.height*.54));
+    lens.hidden = false;
+    Object.assign(lens.style, {
+      left:rect.left-area.left+u*rect.width+'px', top:rect.top-area.top+v*rect.height+'px',
+      width:size+'px', height:size+'px', backgroundImage:'url("'+img.src+'")',
+      backgroundSize:width+'px '+height+'px',
+      backgroundPosition:(size/2-u*width)+'px '+(size/2-v*height)+'px'
+    });
+  }
+}
+function queueLens() {
+  if (tracking && !pendingLens) pendingLens=requestAnimationFrame(paintLens);
+}
+for (const item of lenses) {
+  const {stage,img} = item;
+  stage.addEventListener('pointermove', e => {
+    if (mode!==2 || e.pointerType==='touch' || $('lensToggle').ariaPressed!=='true') return;
+    if (tracking?.stage!==stage) hideLens();
+    tracking = {...item,x:e.clientX,y:e.clientY};
+    queueLens();
+  });
+  stage.addEventListener('pointerleave',hideLens);
+  stage.addEventListener('pointercancel',hideLens);
+  img.addEventListener('load',queueLens);
+}
+$('lensToggle').onclick = () => {
+  hideLens();
+  $('lensToggle').ariaPressed = String($('lensToggle').ariaPressed!=='true');
+};
+window.addEventListener('blur',hideLens);
+window.addEventListener('resize',hideLens);
+window.addEventListener('scroll',hideLens);
 document.querySelectorAll('[data-zh]').forEach(el => el.dataset.en=el.textContent);
 document.querySelectorAll('[data-label]').forEach(el => el.dataset.english=el.getAttribute('aria-label'));
 function translate() {
