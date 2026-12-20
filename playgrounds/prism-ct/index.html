@@ -231,6 +231,7 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
 #holdHint { display:flex; align-items:center; gap:14px }
 #lensToggle { display:flex; align-items:center; gap:5px; min-height:30px; color:var(--muted) }
 #lensToggle[aria-pressed=true] { color:var(--amber) }
+#lensPower { font:12px var(--mono); min-width:4ch }
 #lensToggle svg { width:16px; height:16px; stroke:currentColor; stroke-width:1.6; fill:none }
 @media (any-hover:none) { #lensToggle { display:none } }
 @media (min-width:681px) and (max-width:1220px) {
@@ -309,8 +310,8 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
         </button>
       </div>
       <div id="holdHint" hidden>
-        <button id="lensToggle" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="8" cy="8" r="6"/><path d="M12 12l6 6M5 8h6M8 5v6"/></svg><span data-zh="联动放大镜 3×">Linked lens 3×</span></button>
-        <span id="holdHelp" data-zh="按住图像或空格看真值">Hold image or Space for GT</span>
+        <button id="lensToggle" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="8" cy="8" r="6"/><path d="M12 12l6 6M5 8h6M8 5v6"/></svg><span data-zh="联动放大镜">Linked lens</span><span id="lensPower">3×</span></button>
+        <span id="holdHelp" data-zh="按住看真值">Hold for GT</span>
       </div>
       <div class="zoom" role="group" aria-label="Linked zoom" data-label="联动缩放">
         <span id="hint"></span>
@@ -435,7 +436,8 @@ function setImage(img,src,alt) {
   if (img.getAttribute('src')!==src) img.src = src;
 }
 function render() {
-  hideLens();
+  if (!pin || mode!==2 || pin.row!==row || pin.phantom!==phantom) clearLens();
+  else lensHelp();
   endHold();
   const cd = phantom==='cd', error = row===2 || row===3, four = mode===2, wipe = mode===1;
   const low = cd ? '−10' : '0', high = cd ? '+46' : '+36';
@@ -524,6 +526,7 @@ function render() {
   updateView();
 }
 function updateView() {
+  if (pin) queueLens();
   const bound = (zoom-1)/2;
   dx = clamp(dx,-bound,bound);
   dy = clamp(dy,-bound,bound);
@@ -667,9 +670,37 @@ const lenses = [...board.querySelectorAll('.stage')].map(stage => {
   stage.append(lens);
   return {stage,lens,frame:stage.querySelector('.frame'),img:stage.querySelector('img')};
 });
-let tracking = null, pendingLens = 0;
+let tracking = null, pendingLens = 0, pin = null, power = 3;
+function lensHelp() {
+  const enabled = $('lensToggle').ariaPressed==='true' && matchMedia('(any-hover:hover)').matches;
+  $('lensPower').textContent = power+'×';
+  $('holdHelp').textContent = !enabled ? tr('Hold image or Space for GT','按住图像或空格看真值')
+    : pin ? tr('Pinned · Esc to release · Hold for GT','已固定 · Esc 解除 · 按住看真值')
+    : tr('Wheel zoom · Right-click pin · Hold for GT','滚轮调倍率 · 右键固定 · 按住看真值');
+  $('lensToggle').title = tr('Wheel to zoom · Right-click or F to pin · Esc to release','滚轮调倍率 · 右键或 F 固定 · Esc 解除');
+}
+function clearLens() {
+  pin = null;
+  hideLens();
+  lensHelp();
+}
+function pointAt({frame,img,x,y}) {
+  const box = frame.getBoundingClientRect();
+  if (x<box.left || x>box.right || y<box.top || y>box.bottom) return null;
+  const source = img.getBoundingClientRect();
+  return {u:(x-source.left)/source.width,v:(y-source.top)/source.height};
+}
+function togglePin() {
+  if (pin) return clearLens();
+  const point = tracking && pointAt(tracking);
+  if (!point) return;
+  pin = {...point,row,phantom};
+  tracking.stage.classList.remove('tracking');
+  lensHelp();
+  queueLens();
+}
 function hideLens() {
-  if (!tracking) return;
+  if (pin || !tracking) return;
   tracking.stage.classList.remove('tracking');
   tracking = null;
   for (const {lens} of lenses) lens.hidden = true;
@@ -677,14 +708,12 @@ function hideLens() {
 function paintLens() {
   pendingLens = 0;
   if (!tracking) return;
-  const {stage,frame,img,x,y} = tracking;
-  const box = frame.getBoundingClientRect();
-  if (x<box.left || x>box.right || y<box.top || y>box.bottom) return hideLens();
-  const source = img.getBoundingClientRect();
-  const u = (x-source.left)/source.width, v = (y-source.top)/source.height;
+  const point = pin || pointAt(tracking);
+  if (!point) return hideLens();
+  const {u,v} = point;
   const views = lenses.map(item => ({...item,rect:item.img.getBoundingClientRect(),area:item.stage.getBoundingClientRect()}));
-  const width = 3 * views[0].rect.width, height = width / board.style.getPropertyValue('--ratio');
-  stage.classList.add('tracking');
+  const width = power * views[0].rect.width, height = width / board.style.getPropertyValue('--ratio');
+  if (!pin) tracking.stage.classList.add('tracking');
   for (const {lens,rect,area,img} of views) {
     const size = Math.round(Math.min(156, area.width*.8, area.height*.54));
     lens.hidden = false;
@@ -701,22 +730,52 @@ function queueLens() {
 }
 for (const item of lenses) {
   const {stage,img} = item;
-  stage.addEventListener('pointermove', e => {
-    if (mode!==2 || e.pointerType==='touch' || $('lensToggle').ariaPressed!=='true') return;
+  function follow(e) {
+    if (pin || mode!==2 || e.pointerType==='touch' || $('lensToggle').ariaPressed!=='true') return;
     if (tracking?.stage!==stage) hideLens();
     tracking = {...item,x:e.clientX,y:e.clientY};
     queueLens();
+  }
+  stage.addEventListener('pointermove',follow);
+  stage.addEventListener('contextmenu', e => {
+    if (mode!==2 || e.pointerType==='touch' || $('lensToggle').ariaPressed!=='true') return;
+    follow(e);
+    if (!pin && !pointAt(tracking)) return;
+    e.preventDefault();
+    togglePin();
   });
+  let accumulated = 0, lastWheel = 0;
+  stage.addEventListener('wheel', e => {
+    if (mode!==2 || e.ctrlKey || e.metaKey || !e.deltaY || $('lensToggle').ariaPressed!=='true') return;
+    const at = {...item,x:e.clientX,y:e.clientY};
+    if (!pointAt(at)) return;
+    e.preventDefault();
+    follow(e);
+    // Accumulate small trackpad deltas, limiting a single wheel notch to one step.
+    if (e.timeStamp-lastWheel>180 || accumulated*e.deltaY<0) accumulated=0;
+    lastWheel=e.timeStamp;
+    accumulated += e.deltaMode ? Math.sign(e.deltaY)*40 : e.deltaY;
+    if (Math.abs(accumulated)<30) return;
+    power = clamp(power-Math.sign(accumulated)*0.5,1.5,8);
+    accumulated=0;
+    lensHelp();
+    queueLens();
+  },{passive:false});
   stage.addEventListener('pointerleave',hideLens);
   stage.addEventListener('pointercancel',hideLens);
   img.addEventListener('load',queueLens);
 }
 $('lensToggle').onclick = () => {
-  hideLens();
   $('lensToggle').ariaPressed = String($('lensToggle').ariaPressed!=='true');
+  clearLens();
 };
 window.addEventListener('blur',hideLens);
-window.addEventListener('resize',hideLens);
+window.addEventListener('resize',() => pin ? queueLens() : hideLens());
+window.addEventListener('keydown', e => {
+  if (!tracking || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target.matches?.('input,textarea,select,[contenteditable]')) return;
+  if (e.key==='Escape' && pin) clearLens();
+  else if (e.key.toLowerCase()==='f') togglePin();
+});
 window.addEventListener('scroll',hideLens);
 document.querySelectorAll('[data-zh]').forEach(el => el.dataset.en=el.textContent);
 document.querySelectorAll('[data-label]').forEach(el => el.dataset.english=el.getAttribute('aria-label'));
