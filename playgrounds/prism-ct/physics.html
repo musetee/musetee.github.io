@@ -217,10 +217,10 @@ footer { padding:17px 0 24px; gap:10px; flex-wrap:wrap }
       <path stroke="#eab574" stroke-width="2.5" d="M62 8V44"/>
       <circle cx="5" cy="29" r="3.3" fill="#eab574" stroke="none"/>
     </svg>
-    <h1>PRISM-CT</h1>
+    <h1><a id="overview" href="./">PRISM-CT</a></h1>
   </div>
   <nav class="pages" aria-label="PRISM-CT">
-    <a href="./index.html" data-zh="重建对比">Reconstruction</a>
+    <a href="./reconstruction.html" data-zh="重建对比">Reconstruction</a>
     <a href="./physics.html" aria-current="page" data-zh="物理实验室">Physics lab</a>
   </nav>
   <nav class="flex"><a href="/" data-zh="首页">Home</a><button id="language" lang="zh">中文</button></nav>
@@ -660,6 +660,7 @@ loadSlices();
 const otherPage = document.querySelector('.pages a:not([aria-current])');
 const targetPage = otherPage.getAttribute('href');
 function syncLanguage() {
+  document.getElementById("overview").href = zh ? "./?lang=zh" : "./";
   otherPage.href = targetPage + (zh ? '?lang=zh' : '');
 }
 $('language').addEventListener('click', syncLanguage);
