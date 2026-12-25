@@ -31,7 +31,7 @@ a:hover { text-decoration:underline; text-underline-offset:4px }
 button:hover,a:hover { color:white }
 :focus-visible { outline:2px solid var(--ice); outline-offset:-2px }
 svg { display:block; fill:none; stroke:currentColor; stroke-width:1.55; flex:none }
-.flex,header,nav,.tools,.modes,.modes button,.zoom,.caption,.summary,.scale,footer,.slice {
+.flex,header,nav,.tools,.modes,.modes button,.zoom,.caption,.summary,.scale,footer {
   display:flex; align-items:center;
 }
 header,nav,.tools,.summary,footer { justify-content:space-between }
@@ -49,17 +49,26 @@ aside h2 { display:flex; align-items:center; height:var(--tools); justify-conten
 #phantoms button[aria-pressed=true] { color:var(--amber); background:#2c2823; outline:1px solid #947249 }
 #phantoms button:hover { color:white }
 aside h2:not(#phantomTitle) { height:clamp(38px,6vh,60px) }
-#results,#slices { display:grid; border-bottom:1px solid var(--line) }
-#results button,.slice { text-align:left; position:relative; border-top:1px solid var(--line); padding:clamp(7px,1.1vh,13px) 12px }
-#results button:hover,.slice:hover { background:#191b1c }
-#results button[aria-pressed=true],.slice[aria-pressed=true] { background:#24221f; color:var(--amber) }
-#results button[aria-pressed=true]::before,.slice[aria-pressed=true]::before { content:""; position:absolute; inset:0 auto 0 0; width:2px; background:var(--amber) }
-#results small { display:block; font-size:12px; color:var(--muted); margin-top:2px }
-#results small span::before { content:" · " }
-#sliceTitle span { font-size:12px }
-.slice { gap:clamp(9px,1vw,18px) }
-.slice img { width:clamp(52px,min(5.5vw,9.5vh),96px); aspect-ratio:1; object-fit:contain; background:#000 }
-.slice small { display:block; margin-top:4px; font:12px var(--mono); color:var(--muted) }
+#sliceTitle span + span { font-size:12px }
+/* One row per slice, one column per result: every row shows the same slice three ways. */
+#results,.slice { display:grid; grid-template-columns:var(--label) repeat(3,minmax(0,1fr)); column-gap:6px; --label:clamp(48px,3.7vw,58px) }
+#results { border-top:1px solid var(--line) }
+#results > * { text-align:left; position:relative; padding:clamp(6px,1vh,10px) 0; font-size:clamp(11px,.88vw,13px); line-height:1.25; white-space:nowrap }
+#results button { color:#c8cccd }
+#corner { color:var(--muted) }
+#results button[aria-pressed=true] { color:var(--amber) }
+#results button[aria-pressed=true]::after { content:""; position:absolute; inset:auto 0 -1px; height:2px; background:var(--amber) }
+#results small { display:block; font:11px var(--mono); color:var(--muted); margin-top:2px; white-space:nowrap }
+#slices { display:grid; border-bottom:1px solid var(--line) }
+.slice { align-items:center; border-top:1px solid var(--line); padding:6px 0 }
+.slice p { font-size:12px; line-height:1.3; color:var(--muted) }
+.slice p small { display:block; font:11px var(--mono); white-space:nowrap }
+.slice .unit { display:none }
+.slice.current p { color:var(--amber) }
+.slice button { display:block; background:#000; aspect-ratio:var(--thumb,1) }
+.slice img { width:100%; height:100%; display:block; object-fit:contain }
+.slice button:hover { box-shadow:0 0 0 1px var(--bg),0 0 0 2px #7d8284 }
+.slice button[aria-pressed=true] { box-shadow:0 0 0 1px var(--bg),0 0 0 3px var(--amber) }
 .viewer { min-width:0 }
 .tools { height:var(--tools); gap:8px }
 .modes { gap:clamp(16px,2.2vw,40px); height:100% }
@@ -161,13 +170,18 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
   aside { border:0; padding:0; display:grid; grid-template-columns:1fr auto; align-items:center; margin:4px 0 }
   #phantoms { width:221px }
   #phantoms button { height:34px }
-  #sliceTitle,#resultTitle { display:none }
-  #results,#slices { grid-column:1/-1; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr) }
-  #results { border:0 }
-  #results button,.slice { text-align:center; justify-content:center; padding:7px 2px; font-size:13px }
-  #results button[aria-pressed=true]::before,.slice[aria-pressed=true]::before { inset:auto 0 0; height:2px; width:auto }
-  .slice { gap:9px; text-align:left }
-  .slice small { margin-top:2px; font-size:11px }
+  #sliceTitle { display:none }
+  #results,#slices { grid-column:1/-1 }
+  #results { grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:0; border:0 }
+  #results button { text-align:center; padding:7px 2px; font-size:13px }
+  #corner { display:none }
+  .slice .unit { display:inline }
+  #results button[aria-pressed=true]::after { inset:auto 0 0 }
+  #slices { grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); border-top:1px solid var(--line) }
+  .slice { grid-template-columns:minmax(0,1fr); grid-template-rows:var(--tile) auto; justify-items:center; row-gap:5px; border:0; padding:8px 2px 7px; text-align:center; --tile:clamp(44px,13vw,60px) }
+  .slice p { order:1 }
+  .slice button { width:min(100%,var(--tile)) }
+  .slice button:not(.shown) { display:none }
   #board { --field:min(47vw,490px) }
   #board.wipe,#board.four { --field:min(75vw,560px) }
   #board.four {
@@ -184,12 +198,10 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
   #mark { width:43px; margin-right:5px }
   nav { gap:12px }
   #phantomTitle { font-size:12px }
-  #results button,.slice { font-size:12px; padding:5px 1px }
-  #results small { font-size:11px; line-height:1.25 }
-  #results small span { display:block }
-  #results small span::before { content:none }
-  .slice img { width:clamp(40px,12vw,52px) }
-  .slice small { font-size:10px }
+  #results button { font-size:12px; padding:5px 1px }
+  .slice { padding:6px 1px 5px }
+  .slice p { font-size:11px }
+  .slice p small { font-size:10px }
   .tools:has(#holdHint:not([hidden])) { height:auto; flex-wrap:wrap; row-gap:0 }
   #holdHint { order:3; width:100%; margin:0; padding:4px 0 7px }
   .modes { height:var(--tools); gap:clamp(8px,3vw,16px) }
@@ -285,14 +297,14 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
     <div id="phantoms" role="group" aria-labelledby="phantomTitle">
       <button>Closed-Dome</button><button>FORBILD</button>
     </div>
-    <h2 id="resultTitle" data-zh="结果">Results</h2>
-    <div id="results" role="group" aria-labelledby="resultTitle">
+    <h2 id="sliceTitle"><span data-zh="切片 × 结果">Slice × result</span><span data-zh="FS-Hybrid 预览">FS-Hybrid previews</span></h2>
+    <div id="results" role="group" aria-label="Result" data-label="结果">
+      <span id="corner"><span data-zh="切面">Plane</span><small>mm</small></span>
       <button><span data-zh="无噪声">Noiseless</span><small>70 keV</small></button>
-      <button><span data-zh="含噪">Noisy</span><small>120 kVp<span data-zh="两遍束硬化校正">Two-pass BHC</span></small></button>
-      <button><span data-zh="误差图">Error maps</span><small>70 keV<span>±30 HU</span></small></button>
+      <button><span data-zh="含噪">Noisy</span><small>120 kVp</small></button>
+      <button><span data-zh="误差">Error</span><small>±30 HU</small></button>
     </div>
-    <h2 id="sliceTitle"><span data-zh="切片">Slices</span><span data-zh="FS-Hybrid 预览">FS-Hybrid previews</span></h2>
-    <div id="slices" role="group" aria-label="Slices" data-label="切片"></div>
+    <div id="slices"></div>
   </aside>
   <section class="viewer" aria-label="Reconstruction comparison" data-label="重建对比">
     <div class="tools">
@@ -365,13 +377,21 @@ footer { min-height:52px; border-top:1px solid var(--line); padding:10px 0; gap:
 'use strict';
 const $ = id => document.getElementById(id);
 const board = $('board');
-let zh = false, phantom = 'cd', row = 1, mode = 2, pair = [1,4];
-const resultRows = [[0,1],[4],[2,3]];
-const lastRow = [1,4,2];
-let result = 0;
+let zh = false, phantom = 'cd', result = 0, mode = 2, pair = [1,4];
+// Each slice exists for every result, so a slice and a result are chosen independently.
+// [file id, plane (0 axial, 1 coronal, 2 sagittal), position in mm]
+const slices = {
+  cd:[['zm10',0,'z = −10'],['z0',0,'z = 0'],['zp46',0,'z = +46'],['cor',1,'y = 0'],['sag',2,'x = 0']],
+  fb:[['z0',0,'z = 0'],['zp36',0,'z = +36'],['cor',1,'y = 0'],['sag',2,'x = 0']]
+};
+const section = {cd:320/224,fb:352/128};
+const pick = {cd:2,fb:1};
+const kinds = ['clean','noisy','error'], files = ['gt','fdk','wfbp','kat','fsh'];
 let zoom = 1, dx = 0, dy = 0, split = 50;
 const tr = (en,cn) => zh ? cn : en;
-const url = (r,c) => 'images/' + phantom + '-' + r + '-' + c + '.png';
+const stem = s => 'images/' + phantom + '-' + slices[phantom][s][0];
+const url = col => stem(pick[phantom]) + (col ? '-' + kinds[result] : '') + '-' + files[col] + '.png';
+const preview = (s,r) => stem(s).replace('/','/thumb/') + '-' + kinds[r] + '.png';
 const clamp = (x,lo,hi) => Math.max(lo,Math.min(x,hi));
 const setPressed = (id,selected) => {
   [...$(id).children].forEach((el,i) => el.setAttribute('aria-pressed',i===selected));
@@ -401,21 +421,23 @@ divider.setAttribute('aria-valuemin',0);
 divider.setAttribute('aria-valuemax',100);
 divider.innerHTML = '<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M13 12l-5 5 5 5M21 12l5 5-5 5"/></svg>';
 panes[0].querySelector('.frame').append(topLayer,divider);
-[...$('results').children].forEach((btn,i) => btn.onclick = () => {
-  if (result===i) return;
-  result = i;
-  row = lastRow[i];
-  resetView();
+// Changing only the result keeps the slice, the zoom and a pinned lens in place.
+function choose(s,r) {
+  if (s===pick[phantom] && r===result) return;
+  if (s!==pick[phantom]) { pick[phantom] = s; resetView(); }
+  result = r;
   render();
-});
-const previews = Array.from({length:5},(_,i) => {
-  const btn = document.createElement('button');
-  btn.className = 'slice';
-  btn.innerHTML = '<img alt=""><span><span></span><small></small></span>';
-  btn.onclick = () => {
-    if (row!==i) { row=lastRow[result]=i; resetView(); render(); }
-  };
-  return btn;
+}
+const tabs = [...$('results').querySelectorAll('button')];
+tabs.forEach((btn,r) => btn.onclick = () => choose(pick[phantom],r));
+const rows = Array.from({length:5},(_,s) => {
+  const el = document.createElement('div');
+  el.className = 'slice';
+  el.setAttribute('role','group');
+  el.innerHTML = '<p><span></span><small><span></span><span class="unit"> mm</span></small></p>' + '<button><img alt="" draggable="false"></button>'.repeat(3);
+  el.querySelectorAll('button').forEach((btn,r) => btn.onclick = () => choose(s,r));
+  $('slices').append(el);
+  return el;
 });
 [...$('phantoms').children].forEach((btn,i) => btn.onclick = () => {
   phantom = ['cd','fb'][i];
@@ -437,43 +459,52 @@ function setImage(img,src,alt) {
   if (img.getAttribute('src')!==src) img.src = src;
 }
 function render() {
-  if (!pin || mode!==2 || pin.row!==row || pin.phantom!==phantom) clearLens();
+  const list = slices[phantom], current = pick[phantom];
+  if (!pin || mode!==2 || pin.slice!==current || pin.phantom!==phantom) clearLens();
   else lensHelp();
   endHold();
-  const cd = phantom==='cd', error = row===2 || row===3, four = mode===2, wipe = mode===1;
-  const low = cd ? '−10' : '0', high = cd ? '+46' : '+36';
-  const axial = tr('Axial','轴位');
-  const titles = [axial,axial,axial,cd ? tr('Sagittal','矢状') : tr('Coronal','冠状'),axial];
-  const coords = ['z = '+low,'z = '+high,'z = '+high,cd?'x = 0':'y = 0','z = '+low];
+  const cd = phantom==='cd', error = result===2, four = mode===2, wipe = mode===1;
+  const [,plane,where] = list[current];
+  const planes = [tr('Axial','轴位'),tr('Coronal','冠状'),tr('Sagittal','矢状')];
+  const results = [tr('Noiseless','无噪声'),tr('Noisy','含噪'),tr('Error map','误差图')];
+  const conditions = [
+    tr('70 keV · Noiseless','70 keV · 无噪声'),
+    tr('120 kVp · Two-pass BHC · Noisy · Seed 0','120 kVp · 两遍束硬化校正 · 含噪 · 种子 0'),
+    tr('70 keV · Noiseless · Error = reconstruction − GT','70 keV · 无噪声 · 误差 = 重建 − 真值')
+  ];
   const methods = [tr('Ground truth','真值'),'Circular FDK','WFBP','Katsevich','FS-Hybrid'];
   const meta = [tr('Grayscale','灰阶'),'360°',tr('Helical','螺旋'),tr('Helical · apodized exact 1-PI','螺旋 · 加窗精确 1-PI'),tr('Helical','螺旋')];
   const cols = four ? [1,2,3,4] : pair;
   setPressed('phantoms',cd?0:1);
   setPressed('modes',mode);
-  setPressed('results',result);
-  const rows = resultRows[result];
-  if ($('slices').firstElementChild!==previews[rows[0]]) {
-    $('slices').replaceChildren(...rows.map(i => previews[i]));
-  }
-  setPressed('slices',rows.indexOf(row));
-  rows.forEach(i => {
-    const btn = previews[i];
-    setImage(btn.querySelector('img'),url(i,4),'');
-    btn.querySelector('span span').textContent = titles[i];
-    btn.querySelector('small').textContent = coords[i]+' mm';
+  tabs.forEach((btn,r) => { btn.title = conditions[r]; btn.setAttribute('aria-pressed',r===result); });
+  rows.forEach((el,s) => {
+    el.hidden = s>=list.length;
+    if (el.hidden) return;
+    const name = planes[list[s][1]] + ' · ' + list[s][2] + ' mm';
+    el.setAttribute('aria-label',name);
+    el.classList.toggle('current',s===current);
+    el.style.setProperty('--thumb',list[s][1] ? section[phantom] : 1);
+    el.querySelector('span').textContent = planes[list[s][1]];
+    el.querySelector('small span').textContent = list[s][2];
+    el.querySelectorAll('button').forEach((btn,r) => {
+      btn.setAttribute('aria-pressed',s===current && r===result);
+      btn.setAttribute('aria-label',name + ' · ' + results[r]);
+      btn.title = name + ' · ' + results[r];
+      btn.classList.toggle('shown',r===result);
+      setImage(btn.firstChild,preview(s,r),'');
+    });
   });
   board.className = ['pair','wipe','four'][mode];
-  board.style.setProperty('--ratio',row===3 ? (cd ? 320/224 : 352/128) : 1);
+  board.style.setProperty('--ratio',plane ? section[phantom] : 1);
   $('swap').hidden = four;
   $('holdHint').hidden = !four;
   topLayer.hidden = divider.hidden = !wipe;
   divider.setAttribute('aria-label',tr('Wipe position','分界线位置'));
-  const resultTitle = error ? titles[row]+tr(' error','误差')
-    : row===4 ? tr('Noisy axial','含噪轴位') : titles[row];
-  const describe = col => [cd?'Closed-Dome':'FORBILD',col===0 ? titles[row] : resultTitle,coords[row]+' mm',methods[col]].join(' · ');
+  const describe = col => [cd?'Closed-Dome':'FORBILD',planes[plane],where+' mm',...(col ? [results[result]] : []),methods[col]].join(' · ');
   $('reference').hidden = !four;
   if (four) {
-    setImage($('compareGT').querySelector('img'),url(row,0),describe(0));
+    setImage($('compareGT').querySelector('img'),url(0),describe(0));
     const against = $('against');
     const chosen = against.value || '4';
     against.replaceChildren(...methods.slice(1).map((name,i) => new Option(name,i+1)));
@@ -515,15 +546,13 @@ function render() {
     stage.hidden = wipe && i===1;
     if (wipe && i===1) return;
     const base = wipe ? cols[1] : col;
-    setImage(pane.querySelector('.layer img'),url(row,base),describe(base));
-    if (wipe) setImage(topLayer.firstChild,url(row,col),describe(col));
+    setImage(pane.querySelector('.layer img'),url(base),describe(base));
+    if (wipe) setImage(topLayer.firstChild,url(col),describe(col));
   });
   $('gray').hidden = error && !four && !cols.includes(0);
   $('lower').textContent = (error ? tr('GT ','真值 ') : '') + (cd ? '−20' : '0');
   $('diff').hidden = !error;
-  $('protocol').textContent = row===4
-    ? tr('120 kVp · Two-pass BHC · Noisy · Seed 0','120 kVp · 两遍束硬化校正 · 含噪 · 种子 0')
-    : tr('70 keV · Noiseless','70 keV · 无噪声') + (error ? tr(' · Error = reconstruction − GT',' · 误差 = 重建 − 真值') : '');
+  $('protocol').textContent = conditions[result];
   updateView();
 }
 function updateView() {
@@ -695,7 +724,7 @@ function togglePin() {
   if (pin) return clearLens();
   const point = tracking && pointAt(tracking);
   if (!point) return;
-  pin = {...point,row,phantom};
+  pin = {...point,slice:pick[phantom],phantom};
   tracking.stage.classList.remove('tracking');
   lensHelp();
   queueLens();
