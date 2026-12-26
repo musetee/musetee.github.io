@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Playgrounds — musetee.org</title>
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="./hub.css">
+<script defer src="./hub.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header><nav class="wrap mast" aria-label="Site">
+<a class="brand" href="../#playgrounds">musetee.org</a>
+<a href="./" aria-current="page">Playgrounds</a>
+<a href="./ct/">CT guide</a>
+</nav></header>
+<main id="main" class="wrap">
+<div class="hero">
+<div><h1>Playgrounds</h1>
+<p>Explore a scanner, change a model or test an idea. Open a project or jump to a specific experiment.</p>
+<a class="guide" href="ct/">Follow the CT guide <span aria-hidden="true">→</span></a></div>
+<img src="helix.svg" width="620" height="290" alt="A fan of X-rays reaches a curved detector as the source follows a helical path.">
+</div>
+<div id="tools" hidden>
+<div class="filters"><div class="topics" role="group" aria-label="Filter by subject"><button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="ct" aria-pressed="false">CT</button><button type="button" data-filter="mri" aria-pressed="false">MRI &amp; imaging AI</button><button type="button" data-filter="physics" aria-pressed="false">Physics</button><button type="button" data-filter="reasoning" aria-pressed="false">Statistics &amp; reasoning</button><button type="button" data-filter="tools" aria-pressed="false">Developer tools</button></div>
+<label class="search"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M12 12L18 18"/></svg><input id="query" type="search" aria-label="Find a project or view" placeholder="Find a project or view" maxlength="80"></label></div>
+</div>
+<div class="legend"><span role="status" id="count">16 projects</span><span>Experiments &amp; links</span></div>
+<section aria-label="Project directory" id="projects">
+<article class="entry" id="diffct" data-topics="ct">
+<svg class="glyph" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8L13 43H56L8 8L34 43M8 8L23 43M8 8L45 43M18 45V48M26 45V48M34 45V48M42 45V48M50 45V48"/><path d="M8 8L34 43M6 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" stroke="var(--amber)"/></svg>
+<div><h2><a class="project" href="/playgrounds/diffct.html">diffct</a></h2><p>Trace a ray through a phantom and watch its detector reading change.</p></div>
+<div class="views"><a class="" href="/playgrounds/diffct.html">Forward projection</a><a class="" href="/playgrounds/diffct-notes.html">Siddon, adjoint, solvers &amp; calibration</a></div>
+</article>
+<article class="entry" id="prism" data-topics="ct">
+<svg class="glyph" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8L19 44Q46 48 56 19ZM13 8L37 42M13 8L50 31M16 40Q43 44 53 16M28 34a10 10 0 1 1 15 -13"/><path d="M13 8L44 38M27 44L28 48M42 38L44 42" stroke="var(--amber)"/></svg>
+<div><h2><a class="project" href="/playgrounds/prism-ct/">PRISM-CT</a></h2><p>Explore wide-cone head CT and compare four reconstruction methods.</p></div>
+<div class="views"><a class="" href="/playgrounds/prism-ct/">Scanner tour</a><a class="" href="/playgrounds/prism-ct/physics.html">Physics lab</a><a class="" href="/playgrounds/prism-ct/reconstruction.html">FDK, wFBP, Katsevich &amp; FS-Hybrid</a></div>
+</article>
+<article class="entry" id="katnet" data-topics="ct">
+<svg class="glyph" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M8 40C8 28 56 33 56 22S8 12 8 22S56 29 56 39S8 51 8 40M8 22C8 12 56 16 56 7C56 1 13 1 8 9"/><path d="M10 19L54 37M30 28a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" stroke="var(--amber)"/></svg>
+<div><h2><a class="project" href="https://katnet.musetee.org/">KatNet</a></h2><p>Move a voxel along the scan volume and follow its PI-line.</p></div>
+<div class="views"><a class="" href="https://katnet.musetee.org/geometry">Geometry</a><a class="" href="https://katnet.musetee.org/3d">3D reconstruction &amp; Hilbert window</a><details><summary>5 more views</summary><div class="extra"><a class="" href="https://katnet.musetee.org/geometry#geometry">Helix and κ-plane</a><a class="" href="https://katnet.musetee.org/geometry#pi-line">Why is the PI-line unique?</a><a class="" href="https://katnet.musetee.org/geometry#3pi">3π lines</a><a class="" href="https://katnet.musetee.org/geometry#crossings">One vs. three crossings</a><a class="" href="https://katnet.musetee.org/geometry#td-window">Tam–Danielsson window</a></div></details></div>
+</article>
+<article class="entry" id="rebin" data-topics="ct">
+<svg class="glyph" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16L42 7L57 23L22 32ZM7 29L22 45L57 36M7 22L22 38L57 29"/><path d="M7 33L42 13L57 21L22 41Z" stroke="var(--amber)"/></svg>
+<div><h2><a class="project" href="/playgrounds/helical-rebinning/">Helical rebinning</a></h2><p>Compare axial slices, tilted slices and volume reconstruction.</p></div>
+<div class="views"><a class="" href="/playgrounds/helical-rebinning/#cb-ssrb">CB-SSRB · Flat</a><a class="" href="/playgrounds/helical-rebinning/#cb-ssrb-curved">CB-SSRB · Curved</a><a class="" href="/playgrounds/helical-rebinning/#assr">ASSR</a><a class="" href="/playgrounds/helical-rebinning/#wfbp">wFBP</a></div>
+</article>
+<article class="entry" id="photon" data-topics="ct">
+<svg class="glyph" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10V43H56M14 35L19 37L24 25L29 32L34 15L39 21L44 8L49 22L54 18"/><path d="M13 39Q32 37 53 9" stroke="var(--amber)"/></svg>
+<div><h2><a class="project" href="/playgrounds/photon-efficiency/">Photon use in helical CT</a></h2><p>See how pitch, tube current and scan time affect sphere visibility.</p></div>
+<div class="views"><a class="" href="/playgrounds/photon-efficiency/#compare">Compare exposure settings</a><a class="" href="/playgrounds/photon-efficiency/#model">Model details</a></div>
+</article>
+<article class="entry" id="rings" data-topics="ct">
+<svg class="glyph" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M53 26a21 21 0 1 1 -42 0a21 21 0 1 1 42 0M40 26a8 8 0 1 1 -16 0a8 8 0 1 1 16 0"/><path d="M47 26a15 15 0 1 1 -30 0a15 15 0 1 1 30 0M32 26L45 13" stroke="var(--amber)"/></svg>
+<div><h2><a class="project" href="/playgrounds/pcct-rings/">PCCT ring artifacts</a></h2><p>Follow a detector error into the image and test four corrections.</p></div>
+<div class="views"><a class="" href="/playgrounds/pcct-rings/#mechanism">Ring formation</a><a class="" href="/playgrounds/pcct-rings/#compare">Compare corrections</a><details><summary>5 more views</summary><div class="extra"><a class="" href="/playgrounds/pcct-rings/#sources">Source papers</a><a class="" href="/playgrounds/pcct-rings/#flat">Matched flat field</a><a class="" href="/playgrounds/pcct-rings/#fill">Interpolation</a><a class="" href="/playgrounds/pcct-rings/#redundant">Hsieh · Two scans</a><a class="" href="/playgrounds/pcct-rings/#polar">Su · Polar coordinates</a></div></details></div>
+</article>
+<article class="entry" id="geo" data-topics="ct mri physics">
+<svg class="glyph" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M8 41L32 27L57 39M32 27V4M30 8L32 4L34 8M7 40L11 36M52 39H57L55 35M17 25L32 34L47 25L32 16Z"/><path d="M32 27L47 12M42 13L47 12L46 17" stroke="var(--amber)"/></svg>
+<div><h2><a class="project" href="https://geolang.musetee.org/">GeoLang Studio</a></h2><p>Change reference frames in CT and MRI, then explore fields and symmetry.</p></div>
+<div class="views"><a class="" href="https://geolang.musetee.org/#file=examples%2Fct_mr%2F06_helical_ct.geo">Helical CT in a rotating scanner</a><a class="" href="https://geolang.musetee.org/#file=examples%2Fct_mr%2F08_mri_rotating_frame.geo">MRI rotating frame</a><details><summary>11 more views</summary><div class="extra"><a class="" href="https://geolang.musetee.org/#file=lessons%2Flesson00.geo">Frames and points</a><a class="" href="https://geolang.musetee.org/#file=examples%2Felectromagnetism%2F02_moving_charge.geo">Moving charge</a><a class="" href="https://geolang.musetee.org/#file=examples%2Felectromagnetism%2F09_em_conventions.geo">Sign conventions</a><a class="" href="https://geolang.musetee.org/#file=examples%2Felectromagnetism%2F10_charge_energy_field.geo">Charge and field energy</a><a class="" href="https://geolang.musetee.org/#file=examples%2Felectromagnetism%2F11_em_wave_poynting.geo">Electromagnetic waves and the Poynting vector</a><a class="" href="https://geolang.musetee.org/#file=examples%2Ffundamental_physics%2F11_minkowski_light_cone.geo">Minkowski light cone</a><a class="" href="https://geolang.musetee.org/#file=examples%2Ffundamental_physics%2F12_bivector_vs_pseudovector.geo">Bivectors and pseudovectors</a><a class="" href="https://geolang.musetee.org/#file=examples%2Ffundamental_physics%2F13_noether_symmetry.geo">Noether symmetry</a><a class="" href="https://geolang.musetee.org/#file=examples%2Ffundamental_physics%2F14_u1_phase_and_gauge.geo">U(1) phase and gauge</a><a class="" href="https://geolang.musetee.org/#file=examples%2Ffundamental_physics%2F15_spin_force_sign.geo">Spin and force sign</a><a class="" href="https://geolang.musetee.org/#file=examples%2Ffundamental_physics%2F16_parity_violation_co60.geo">Parity violation in cobalt-60</a></div></details></div>
+</article>
+<article class="entry" id="seg" data-topics="ct mri">
+<svg class="glyph" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20C9 1 51 1 57 19C61 31 48 46 32 46S4 34 7 20ZM24 16Q12 11 14 26T28 28Z"/><path d="M39 17Q51 11 50 26T36 28ZM29 38H35" stroke="var(--amber)"/></svg>
+<div><h2><a class="project" href="https://seg2med.musetee.org/">seg2med</a></h2><p>Paint a slice or rotate a synthetic abdomen to explore CT and MR synthesis.</p></div>
+<div class="views"><a class="" href="https://seg2med.musetee.org/#2d">2D CT and MR synthesis</a><a class="" href="https://seg2med.musetee.org/#3d">3D volume &amp; DDPM</a><a class="" href="https://huggingface.co/spaces/Zeyu0601/seg2med-demo">Hugging Face Space</a></div>
+</article>
+<article class="entry" id="mri" data-topics="mri">
+<svg class="glyph" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M5 26H59M10 39H54M18 35V42M44 35V42M10 13H54"/><path d="M5 26Q8 26 10 14T17 26T24 26T32 26T40 26T48 26T56 26" stroke="var(--amber)"/></svg>
+<div><h2><a class="project" href="/playgrounds/mri-physics.html">MRI Physics Lab</a></h2><p>Adjust TR, TE and TI to compare T1, T2 and FLAIR contrast.</p></div>
+<div class="views"><a class="" href="/playgrounds/mri-physics.html">Open project</a></div>
+</article>
+<article class="entry" id="flow" data-topics="mri">
+<svg class="glyph" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6H14V24H5ZM20 16H28V33H20ZM36 16H44V33H36ZM50 6H59V24H50ZM28 33V43H36V33M14 20L20 26M44 26L50 20"/><path d="M14 10H50M28 22H36" stroke="var(--amber)"/></svg>
+<div><h2><a class="project" href="/playgrounds/rflow-unet.html">RFlow-UNet</a></h2><p>Inspect a 3D diffusion network for brain MRI layer by layer.</p></div>
+<div class="views"><a class="" href="/playgrounds/rflow-unet.html">Open project</a></div>
+</article>
+<article class="entry" id="lesion" data-topics="mri">
+<svg class="glyph" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9H28V43H5ZM36 9H59V43H36ZM11 26Q16 10 22 26Q17 41 11 26Z"/><path d="M40 26Q46 5 54 25Q48 45 40 26Z" stroke="var(--amber)"/></svg>
+<div><h2><a class="project" href="https://lesion.musetee.org/">Lesion Change Viewer</a></h2><p>Compare synthetic FLAIR volumes across time points.</p></div>
+<div class="views"><a class="" href="https://lesion.musetee.org/">Open project</a></div>
+</article>
+<article class="entry" id="stats" data-topics="reasoning">
+<svg class="glyph" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6V43H57M9 43L53 8"/><path d="M9 43V31H13V21H18V14H25V11H33V8H54" stroke="var(--amber)"/></svg>
+<div><h2><a class="project" href="/playgrounds/stats-lab.html">Clinical AI Statistics Lab</a></h2><p>Explore thresholds, ROC curves, calibration and grouped validation.</p></div>
+<div class="views"><a class="" href="/playgrounds/stats-lab.html">Open project</a></div>
+</article>
+<article class="entry" id="mobius" data-topics="reasoning">
+<svg class="glyph" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M6 26C6 3 21 5 32 26S58 49 58 26S43 3 32 26S6 49 6 26Z"/><path d="M6 26C11 9 23 14 32 26S53 43 58 26" stroke="var(--amber)"/></svg>
+<div><h2><a class="project" href="/playgrounds/mobius.html">Mobius</a></h2><p>Practice reasoning from first principles and applying Occam’s razor.</p></div>
+<div class="views"><a class="" href="https://mobius.musetee.workers.dev/">Prompt reference</a></div>
+</article>
+<article class="entry" id="swarm" data-topics="tools">
+<svg class="glyph" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M7 26H23L39 9H57M23 26L39 43H57M23 26H57M41 6V12M46 40V46"/><path d="M7 26H23L39 9H57L53 5M57 9L53 13" stroke="var(--amber)"/></svg>
+<div><h2><a class="project" href="https://swarm.musetee.org/">Muse Swarm</a></h2><p>Simulate model selection and routing under quota constraints.</p></div>
+<div class="views"><a class="" href="https://swarm.musetee.org/">Open project</a></div>
+</article>
+<article class="entry" id="hive" data-topics="tools">
+<svg class="glyph" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15L22 9L32 15V27L22 33L12 27ZM32 15L42 9L52 15V27L42 33L32 27Z"/><path d="M22 33L32 27L42 33V44L32 49L22 44Z" stroke="var(--amber)"/></svg>
+<div><h2><a class="project" href="https://musetee.org/musehive/demo/">MuseHive demo</a></h2><p>Follow agent activity in a read-only workspace.</p></div>
+<div class="views"><a class="" href="https://musetee.org/musehive/demo/">Open project</a></div>
+</article>
+<article class="entry" id="pad" data-topics="tools">
+<svg class="glyph" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M14 13Q18 7 25 12H39Q47 7 50 13L58 35Q59 50 44 36L40 32H24L20 36Q5 50 6 35Z"/><path d="M15 22H25M20 17V27M40 24H42M46 20H48" stroke="var(--amber)"/></svg>
+<div><h2><a class="project" href="https://musetee.org/gamepad-vibe-coding/">Pad Studio</a></h2><p>Map gamepad buttons to keyboard shortcuts.</p></div>
+<div class="views"><a class="" href="https://musetee.org/gamepad-vibe-coding/shortcuts-en.html">English shortcuts</a><a class="" href="https://musetee.org/gamepad-vibe-coding/shortcuts.html">Chinese shortcuts</a></div>
+</article>
+</section>
+<div id="empty" hidden><p>No projects match this selection.</p><button id="reset">Show all projects</button></div>
+</main>
+<footer class="wrap"><a href="../#playgrounds">← Home</a><a href="#top">Back to top ↑</a></footer>
+</body></html>

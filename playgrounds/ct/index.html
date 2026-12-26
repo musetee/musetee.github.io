@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>CT guide — musetee.org</title>
+<link rel="icon" href="../../favicon.svg">
+<link rel="stylesheet" href="../hub.css">
+<script defer src="../hub.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header><nav class="wrap mast" aria-label="Site">
+<a class="brand" href="../../#playgrounds">musetee.org</a>
+<a href="../">Playgrounds</a>
+<a href="../ct/" aria-current="page">CT guide</a>
+</nav></header>
+<main id="main" class="wrap">
+<div class="hero course">
+<div><a class="back" href="../">← All playgrounds</a>
+<h1>CT guide</h1>
+<p>Follow a ray from source to image. Start with projection or jump to a question below.</p></div>
+<img src="../helix.svg" width="620" height="290" alt="Helical CT source trajectory, fan beam and detector.">
+</div>
+<div class="reader">
+<nav aria-label="CT topics" id="contents"><p class="kicker">Learning order</p><a href="#projection"><span>01</span>Projection</a><a href="#helix"><span>02</span>Helical geometry</a><a href="#reconstruction"><span>03</span>Reconstruction</a><a href="#noise"><span>04</span>Noise and rings</a><a href="#related"><span>05</span>Related models</a><a class="all" href="../?topic=ct">6 core + 2 shared projects →</a></nav>
+<div><section id="projection" class="chapter" aria-labelledby="projection-heading">
+<h2 id="projection-heading" tabindex="-1"><i>01</i>How does a ray become a projection?</h2>
+<div class="experiment">
+<div><h3><a class="direct" href="/playgrounds/diffct.html">Forward projection</a></h3><p>Drag the source to compare parallel, fan and cone beams.</p></div>
+<a class="source" href="/playgrounds/diffct.html">diffct</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="/playgrounds/diffct-notes.html">Siddon, adjoint, solvers &amp; calibration</a></h3><p>Open section 2 for the adjoint and solvers or section 4 for geometry calibration.</p></div>
+<a class="source" href="/playgrounds/diffct.html">diffct</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="/playgrounds/prism-ct/">Scanner tour</a></h3><p>Follow the source and detector around the head.</p></div>
+<a class="source" href="/playgrounds/prism-ct/">PRISM-CT</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="/playgrounds/prism-ct/physics.html">Physics lab</a></h3><p>Change acquisition settings and inspect the projections.</p></div>
+<a class="source" href="/playgrounds/prism-ct/">PRISM-CT</a></div></section>
+<section id="helix" class="chapter" aria-labelledby="helix-heading">
+<h2 id="helix-heading" tabindex="-1"><i>02</i>Which rays does a helical scan need?</h2>
+<div class="experiment">
+<div><h3><a class="direct" href="https://katnet.musetee.org/geometry#geometry">Helix and κ-plane</a></h3><p>Move a voxel to follow its PI-line and the filtering plane.</p></div>
+<a class="source" href="https://katnet.musetee.org/">KatNet</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="https://katnet.musetee.org/geometry#pi-line">Why is the PI-line unique?</a></h3><p>Compare chords at the same transverse position.</p></div>
+<a class="source" href="https://katnet.musetee.org/">KatNet</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="https://katnet.musetee.org/geometry#3pi">3π lines</a></h3><p>Extend the source interval beyond one turn.</p></div>
+<a class="source" href="https://katnet.musetee.org/">KatNet</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="https://katnet.musetee.org/geometry#crossings">One vs. three crossings</a></h3><p>Count where the plane intersects the helix.</p></div>
+<a class="source" href="https://katnet.musetee.org/">KatNet</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="https://katnet.musetee.org/geometry#td-window">Tam–Danielsson window</a></h3><p>Trace the window boundaries on the detector.</p></div>
+<a class="source" href="https://katnet.musetee.org/">KatNet</a></div></section>
+<section id="reconstruction" class="chapter" aria-labelledby="reconstruction-heading">
+<h2 id="reconstruction-heading" tabindex="-1"><i>03</i>How do reconstruction methods differ?</h2>
+<div class="experiment">
+<div><h3><a class="direct" href="/playgrounds/helical-rebinning/#cb-ssrb">CB-SSRB · Flat</a></h3><p>Match an oblique ray to an axial slice on a flat panel.</p></div>
+<a class="source" href="/playgrounds/helical-rebinning/">Helical rebinning</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="/playgrounds/helical-rebinning/#cb-ssrb-curved">CB-SSRB · Curved</a></h3><p>Keep the ray and change the detector surface.</p></div>
+<a class="source" href="/playgrounds/helical-rebinning/">Helical rebinning</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="/playgrounds/helical-rebinning/#assr">ASSR</a></h3><p>Fit a tilted plane and inspect the height error.</p></div>
+<a class="source" href="/playgrounds/helical-rebinning/">Helical rebinning</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="/playgrounds/helical-rebinning/#wfbp">wFBP</a></h3><p>Choose a row for each voxel and compare half-turn weights.</p></div>
+<a class="source" href="/playgrounds/helical-rebinning/">Helical rebinning</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="https://katnet.musetee.org/3d">3D reconstruction &amp; Hilbert window</a></h3><p>Change the reconstruction blend and Hilbert window.</p></div>
+<a class="source" href="https://katnet.musetee.org/">KatNet</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="/playgrounds/prism-ct/reconstruction.html">FDK, wFBP, Katsevich &amp; FS-Hybrid</a></h3><p>Compare all four reconstructions against the same reference.</p></div>
+<a class="source" href="/playgrounds/prism-ct/">PRISM-CT</a></div></section>
+<section id="noise" class="chapter" aria-labelledby="noise-heading">
+<h2 id="noise-heading" tabindex="-1"><i>04</i>Where do noise and rings enter the image?</h2>
+<div class="experiment">
+<div><h3><a class="direct" href="/playgrounds/photon-efficiency/#compare">Compare exposure settings</a></h3><p>Vary pitch, current and scan time. Watch sphere visibility.</p></div>
+<a class="source" href="/playgrounds/photon-efficiency/">Photon use in helical CT</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="/playgrounds/photon-efficiency/#model">Model details</a></h3><p>Expand “How the model works” to inspect the dose proxy.</p></div>
+<a class="source" href="/playgrounds/photon-efficiency/">Photon use in helical CT</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="/playgrounds/pcct-rings/#mechanism">Ring formation</a></h3><p>Trace a detector error from the sinogram to the image.</p></div>
+<a class="source" href="/playgrounds/pcct-rings/">PCCT ring artifacts</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="/playgrounds/pcct-rings/#compare">Compare corrections</a></h3><p>Inspect the residual after each correction.</p></div>
+<a class="source" href="/playgrounds/pcct-rings/">PCCT ring artifacts</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="/playgrounds/pcct-rings/#flat">Matched flat field</a></h3><p>Use a matching detector calibration.</p></div>
+<a class="source" href="/playgrounds/pcct-rings/">PCCT ring artifacts</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="/playgrounds/pcct-rings/#fill">Interpolation</a></h3><p>Replace a faulty channel using its neighbours.</p></div>
+<a class="source" href="/playgrounds/pcct-rings/">PCCT ring artifacts</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="/playgrounds/pcct-rings/#redundant">Hsieh · Two scans</a></h3><p>Combine shifted acquisitions.</p></div>
+<a class="source" href="/playgrounds/pcct-rings/">PCCT ring artifacts</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="/playgrounds/pcct-rings/#polar">Su · Polar coordinates</a></h3><p>Inspect the correction in a polar image.</p></div>
+<a class="source" href="/playgrounds/pcct-rings/">PCCT ring artifacts</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="/playgrounds/pcct-rings/#sources">Source papers</a></h3><p>Read the papers behind the two correction methods.</p></div>
+<a class="source" href="/playgrounds/pcct-rings/">PCCT ring artifacts</a></div></section>
+<section id="related" class="chapter" aria-labelledby="related-heading">
+<h2 id="related-heading" tabindex="-1"><i>05</i>How else can we model the scanner and the body?</h2>
+<div class="experiment">
+<div><h3><a class="direct" href="https://geolang.musetee.org/#file=examples%2Fct_mr%2F06_helical_ct.geo">Helical CT in a rotating scanner</a></h3><p>Follow the source and detector in the scanner frame.</p></div>
+<a class="source" href="https://geolang.musetee.org/">GeoLang Studio</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="https://seg2med.musetee.org/#2d">2D CT and MR synthesis</a></h3><p>Paint anatomy and compare synthetic CT and MR slices.</p></div>
+<a class="source" href="https://seg2med.musetee.org/">seg2med</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="https://seg2med.musetee.org/#3d">3D volume &amp; DDPM</a></h3><p>Rotate a synthetic abdomen and explore the diffusion model.</p></div>
+<a class="source" href="https://seg2med.musetee.org/">seg2med</a></div>
+<div class="experiment">
+<div><h3><a class="direct" href="https://huggingface.co/spaces/Zeyu0601/seg2med-demo">Hugging Face Space</a></h3><p>Open the hosted synthesis demo.</p></div>
+<a class="source" href="https://seg2med.musetee.org/">seg2med</a></div></section></div>
+</div>
+</main>
+<footer class="wrap"><a href="../../#playgrounds">← Home</a><a href="#top">Back to top ↑</a></footer>
+</body></html>
