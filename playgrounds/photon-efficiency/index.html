@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#101112">
+<link rel="icon" href="data:,">
+<title>Photon use in helical CT · KatNet</title>
+<style>
+:root{color-scheme:dark;--bg:#101112;--fg:#f3f0e9;--gray:#a6abad;--rule:#343739;--blue:#acd2e6;--gold:#eab574;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace;--pad:clamp(18px,3.8vw,82px)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:15px/1.48 'Helvetica Neue',Arial,sans-serif}
+main,header,footer{margin:auto;max-width:1780px;padding-inline:var(--pad)}
+header,.brand,nav,.line,.legend,.bar,.intro,.fighead,.modes,footer{display:flex;align-items:center;gap:16px}
+header{height:62px;border-bottom:1px solid var(--rule);gap:5vw;font-size:14px}
+.brand{font-size:23px;font-weight:600;letter-spacing:-.055em;gap:10px}
+.brand svg{color:var(--gold);width:34px}
+nav{height:100%;gap:2.5vw}
+a,button,summary{color:inherit;cursor:pointer;text-underline-offset:4px}
+nav a,.brand{text-decoration:none}
+nav a{height:100%;display:flex;align-items:center;color:var(--gray);padding-top:2px;border-bottom:2px solid transparent}
+nav a:first-child{color:var(--fg);border-color:var(--gold)}
+#liveScore{margin-left:auto;color:var(--gold);font:14px var(--mono)}header button{margin-left:10px}
+button{color:var(--gray);font:inherit;background:transparent;border:0;padding:7px 0}
+a:hover,button:hover,summary:hover{color:var(--gold)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+h1,h2,h3,p{margin:0;font-weight:400}
+.intro,.fighead,.line,.bar,footer{justify-content:space-between}
+.intro{padding:clamp(22px,3.7vh,54px) 0}
+h1{font:normal clamp(40px,4.1vw,76px)/1.04 'Times New Roman',serif;letter-spacing:-.045em}
+.intro p{max-width:440px;color:var(--gray)}
+.intro small{display:block;color:var(--gold);font-size:12px;margin-top:4px}
+.stage,.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));--space:clamp(18px,2.1vw,38px)}
+.stage{border-block:1px solid var(--rule)}
+figure{margin:0;padding:16px 0 20px;min-width:0}
+figure:first-child{border-right:1px solid var(--rule);padding-right:var(--space)}
+figure+figure{padding-left:var(--space)}
+h2{font-size:clamp(19px,1.52vw,25px);letter-spacing:-.025em}
+i{font:italic 1.15em 'Times New Roman',serif;margin-right:13px;color:var(--gold)}
+.fighead{min-height:40px;flex-wrap:wrap;gap:6px}
+.fighead span,.modes,.bar,.legend,footer{font-size:13px;color:var(--gray)}
+.modes button[aria-pressed=true]{color:var(--gold);box-shadow:inset 0 -1px}
+canvas{display:block;width:100%;height:clamp(264px,min(24vw,38vh),435px)}
+.legend{font-size:12px;gap:18px;flex-wrap:wrap}
+.legend span:before{content:'';display:inline-block;width:17px;border-top:2px solid var(--swatch);vertical-align:middle;margin-right:7px}
+.bar{margin:10px 0 14px;min-height:46px;border-block:1px solid var(--rule);gap:10px;flex-wrap:wrap;padding:5px 0}
+.bar button{color:var(--fg);min-width:58px;text-align:left}
+.line{gap:4px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:7px 7%}
+label[hidden]{display:none}label{min-width:0;display:block;font-size:14px}
+label:has(input:disabled){opacity:.6}
+output,td,th:not(:first-child),strong,.formula{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:400}
+output{color:var(--blue);font-size:13px;white-space:nowrap}
+input[type=range]{appearance:none;display:block;width:100%;min-width:0;margin:0;height:26px;background:none;cursor:pointer;accent-color:var(--blue)}
+input:disabled{cursor:default}
+input::-webkit-slider-runnable-track{background:var(--rail);height:2px}
+input::-moz-range-track{background:var(--rail);height:2px}
+input::-webkit-slider-thumb{appearance:none;background:var(--blue);height:14px;width:14px;border-radius:50%;margin-top:-6px}
+input::-moz-range-thumb{background:var(--blue);height:14px;width:14px;border-radius:50%;border:0}
+input:hover::-webkit-slider-thumb{background:var(--fg)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:11px;border-top:1px solid var(--rule);padding-top:13px;color:var(--gray);font-size:12px;gap:5px}
+.stats strong{display:block;font-size:clamp(15px,1.26vw,21px);color:var(--fg)}
+.stats div:last-child strong{color:var(--gold)}
+#compare{padding:18px 0 26px}
+#presets{display:flex;gap:18px;font-size:13px;flex-wrap:wrap}
+#presets button{color:var(--blue);text-decoration:underline;text-underline-offset:4px}
+#status{color:var(--gold);margin:7px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0}
+th,td{text-align:right;border-top:1px solid var(--rule);padding:9px 5px}
+th:first-child,td:first-child{text-align:left;padding-left:0;font-family:inherit}
+th{font-size:12px;font-weight:400;color:var(--gray)}
+tbody tr:last-child{color:var(--gold);background:#191816}
+.hint,.notes,footer{color:var(--gray);font-size:14px}
+details,footer{border-top:1px solid var(--rule)}
+summary{padding:16px 0;font-size:16px}
+.notes{gap:20px 6%;padding:0 0 24px}
+.notes p+p{margin-top:7px}
+h3{font-size:16px;color:var(--fg);margin-bottom:5px}
+.notes a,.formula{color:var(--blue)}
+.formula{font-size:13px}
+footer{padding-block:21px;font-size:12px}
+@media(max-width:1030px){
+ .controls{column-gap:4%}label,.bar,output{font-size:12px}.intro p{max-width:375px}
+ .legend{gap:10px}.stats strong{font-size:14px}
+}
+@media(max-width:850px){
+ header{height:56px;gap:18px;font-size:13px}.brand{font-size:20px;gap:6px}.brand svg{width:27px}
+ .intro,.stage,.notes{display:block}.intro p{margin-top:10px;max-width:520px;font-size:14px}
+ figure:first-child{padding-right:0;border-right:none;border-bottom:1px solid var(--rule)}
+ figure+figure{padding-left:0}canvas{height:clamp(228px,65vw,344px)}
+ label{font-size:14px}output{font-size:13px}.controls{column-gap:7%}
+ .notes>div+div{margin-top:17px}.stats strong{font-size:16px}
+ table,tbody,thead{display:block}tr{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--rule);padding:6px 0}
+ td,th{border:none;text-align:left;padding:3px 0;font-size:13px}
+ td:first-child{grid-column:1/-1;color:var(--blue);font-size:15px}
+ thead{display:none}td:not(:first-child):before{content:attr(data-label);display:block;color:var(--gray);font:11px/1.6 'Helvetica Neue',Arial,sans-serif}
+ #presets{gap:12px}#status{font-size:14px}
+}
+@media(max-width:535px){
+ .controls{column-gap:6%}.controls .line{display:block}.line output{display:block}
+ .legend{font-size:11px}.legend span:before{width:11px;margin-right:4px}
+ .stats strong{font-size:14px}.stats{font-size:11px}.fighead{gap:4px}.modes{gap:12px;font-size:12px}
+ .bar{gap:6px}.bar output{font-size:12px}#clock{display:none}
+ nav{gap:12px}nav a+ a{display:none}#liveScore{font-size:12px}header button{margin-left:0}h1{font-size:37px}
+ footer{flex-wrap:wrap;gap:4px}
+}
+@media(max-width:375px){nav{display:none}header{gap:12px}.legend{gap:7px}label,output{font-size:12px}.stats strong{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+<a class="brand" href="#top"><svg viewBox="0 0 36 42" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+<path d="M4 10 C4 1 32 1 32 10 S4 19 4 10 V32 C4 41 32 41 32 32 V10" stroke-dasharray="2 3" opacity=".48"/>
+<path d="M32 10 C32 17 4 16 4 23 S32 30 32 23 S4 17 4 10 S32 2 32 10 M4 23 C4 31 32 25 32 32 S4 40 4 32"/></svg>KatNet</a>
+<nav><a href="#top">Photon use</a><a href="#compare">Compare</a><a href="#model">Model</a></nav>
+<span id="liveScore"></span><button id="reset">Reset</button>
+</header>
+<main id="top">
+<div class="intro"><h1>Photon use in helical CT</h1>
+<p>With the same exposure budget, which rays help reveal a small sphere? Move the target or change how the scan uses repeated measurements.
+<small>Synthetic teaching model · No clinical use</small></p></div>
+<div class="stage">
+<figure>
+<div class="fighead"><h2><i>a</i>Helical coverage</h2><span id="turns"></span></div>
+<canvas id="helix" aria-label="Source path and sampled intervals visible from the target"></canvas>
+<div class="legend"><span style="--swatch:#eab574">Single PI</span><span style="--swatch:#acd2e6">Extra rays</span><span style="--swatch:#676d70">Outside support</span></div>
+<div class="bar"><button id="play">Ⅱ Pause</button><input id="cursor" style="flex:1" type="range" min="0" max="1000" value="500" aria-label="Source position along scan"><output id="clock" for="cursor"></output><output id="where" for="cursor"></output></div>
+<div class="controls" id="geometry"></div>
+<div class="stats" id="geoStats"></div>
+</figure>
+<figure>
+<div class="fighead"><h2><i>b</i>Exposure &amp; weight</h2>
+<div class="modes"><button id="equal" aria-pressed="true">Equal budget</button><button id="fixed" aria-pressed="false">Fixed mA</button></div></div>
+<canvas id="profile" aria-label="Tube current and contribution per angular sector versus time"></canvas>
+<div class="legend"><span style="--swatch:#acd2e6">Tube current</span><span style="--swatch:#eab574">PI weight</span><span style="--swatch:#acd2e6">Extra weight</span></div>
+<div class="bar"><span id="budget"></span><output id="error"></output></div>
+<div class="controls" id="allocation"></div>
+<div class="stats" id="useStats"></div>
+</figure>
+</div>
+<section id="compare">
+<div class="fighead"><h2><i>c</i>Can you detect the sphere?</h2>
+<div id="presets"><button id="independent">Independent rays</button><button id="copies">Identical copies</button><button id="edge">Scan end</button></div></div>
+<p id="status" role="status"></p>
+<p class="hint" id="comparison"></p>
+<p class="hint">Exposure matches charge per length at fixed spectrum and collimation. CTDIvol and absorbed dose are outside this model.</p>
+<table aria-label="Detectability under four acquisition and reconstruction combinations">
+<thead><tr><th>Comparison</th><th>mAs/mm</th><th>Visible sectors</th><th>Extra weight</th><th>Detected</th><th>Log SD</th><th>Score d′</th><th>Info d′²</th><th>Δ d′</th></tr></thead>
+<tbody id="results"></tbody></table>
+<p class="hint">A 4 mm sphere with 0.002 mm⁻¹ contrast adds 0.008 to the central line integral. All rows assume the same location, spatial response and zero bias. Higher d′ means better separation of signal and noise for this one task. “Detected” counts expected photons in visible sectors.</p>
+</section>
+<details id="model"><summary>How the model works</summary>
+<div class="notes">
+<div><h3>Travel and exposure</h3>
+<p>Travel L = 160 mm and collimation C = 40 mm are locked. Pitch p moves the table pC per turn. With rotation period τ, scan time is Lτ/(pC). The model omits overrange and acceleration.</p>
+<p>Equal budget scales the current to deliver the selected mAs over L at fixed spectrum and collimation. The current varies as 1 + m cos(2λ) for source angle λ measured from midscan. On axis, positive m favors the long diameter of the ellipse. A 600 mA ceiling scales down the whole schedule if necessary. Fixed mA holds current constant and disables modulation.</p>
+<p>Charge per length is an exposure proxy. CTDIvol is a standardized scanner output index in mGy. Absorbed dose describes energy deposited per mass. Neither is computed here.</p></div>
+<div><h3>Which rays reach the target?</h3>
+<p>The source orbits at 500 mm. A PI line joins two points on the helix less than one turn apart through the target. Its angular interval supplies one ray per transverse line direction. We divide this interval into 72 equal direction bins at the target, then test repeats every half-turn in target azimuth.</p>
+<p>Each sector integrates current over its source-angle span. The central ray must fall within the 40 mm projected flat aperture and the source travel. The drawing stretches the axial dimension. Away from the axis, opposite sectors can span different angles. Incomplete PI support suppresses the score.</p></div>
+<div><h3>From current to counts</h3>
+<p>A synthetic channel receives 200,000 incident photons per mAs. Full-scan incident counts refer to that channel before attenuation. Detected counts include only the visible sectors, assuming unit efficiency and transmission exp(−0.018 ℓ), with ℓ the transverse chord in mm through an ellipse of radii 130 and 85 mm. We neglect cone obliquity and scatter.</p>
+<p>The high-count approximation assigns log variance 1/N to a sector with N expected detections. No model of photon starvation, electronic noise, motion or calibration error is included.</p></div>
+<div><h3>From weights to detectability</h3>
+<p>At 0% blending only the PI ray contributes. The thin strip below the weights marks visible sectors. At 100% each visible repeat in that direction gets equal weight, including the PI ray. The slider interpolates between these limits. Within a direction, standardized noise has pairwise correlation ρ. Different directions are independent.</p>
+<p class="formula">V = (1 − ρ) Σ w²/N + ρ (Σ w/√N)²</p>
+<p>Weights w sum to one per direction. The observer averages all 72 directions equally, so SD = √(Σ V)/72 and d′ = 0.008/SD. Information here means d′² for this scalar observer. The copy preset uses equal counts and ρ = 1 to reproduce the variance of reusing one sample. Expected counts still describe the nominal acquisition.</p></div>
+</div></details>
+<details id="reading"><summary>Published evidence and limits</summary>
+<div class="notes">
+<div><h3>What has been studied?</h3>
+<p><a href="https://pubmed.ncbi.nlm.nih.gov/15248573/" target="_blank" rel="noopener noreferrer">Stierstorfer et al. (2004)</a> describe weighted filtered backprojection that incorporates available helical data.</p>
+<p><a href="https://pubmed.ncbi.nlm.nih.gov/27110053/" target="_blank" rel="noopener noreferrer">Gang et al. (2016)</a> found that some current modulation strategies reduced detectability in a phantom task with penalized-likelihood reconstruction.</p></div>
+<div><h3>What remains open?</h3><p>This illustration assumes a known background, central rays through the sphere and identical spatial response in all directions. It simulates neither full image reconstruction nor a specific scanner. Whether a joint choice improves a real task requires separate measurements of bias, resolution and covariance.</p></div>
+</div></details>
+</main>
+<footer><span>KatNet · Helical CT</span><span>Synthetic data only · Educational use</span></footer>
+<script>
+'use strict';
+const PI=Math.PI, turn=2*PI, M=72, L=160, C=40, R=500, yieldRate=200000;
+const {sin,cos,asin,sqrt,exp,abs,min,max}=Math;
+const defaults={pitch:.8,period:.5,x:0,z:0,charge:400,current:200,mod:35,blend:100,rho:0,fixed:false};
+const config={...defaults};
+function scan(s){
+  const feed=s.pitch*C, turns=L/feed, time=turns*s.period, half=turns*PI;
+  const m=s.fixed?0:s.mod/100, b=s.blend/100, rho=s.rho/100;
+  const area=t=>t+.5*m*sin(2*t);
+  const meanShape=area(half)/half;
+  const request=s.fixed?s.current*time:s.charge;
+  const amplitude=min(request/(time*meanShape),600/(1+abs(m)));
+  const current=t=>amplitude*(1+m*cos(2*t));
+  const integral=(a,c)=>amplitude*s.period*(area(c)-area(a))/turn;
+  const charge=integral(-half,half);
+  const angle=a=>a-asin(s.x*sin(a)/R);
+  const distance=a=>sqrt(R*R-(s.x*sin(a))**2)-s.x*cos(a);
+  const height=t=>t*feed/turn;
+  // Interpolate z on the chord between the two intersections of a line with the orbit.
+  function chord(a){
+    const u=distance(a),v=distance(a+PI);
+    return (v*height(angle(a))+u*height(angle(a+PI)))/(u+v);
+  }
+  let lo=turn*s.z/feed-turn,hi=lo+turn;
+  for(let i=0;i<55;i++){
+    const mid=(lo+hi)/2;
+    if(chord(mid)<s.z) lo=mid; else hi=mid;
+  }
+  const start=(lo+hi)/2,step=PI/M;
+  const piStart=angle(start),piEnd=angle(start+PI);
+  const visible=t=>abs(t)<=half+1e-10 && abs(s.z-height(t))<=C/2*(1-s.x*cos(t)/R)+1e-10;
+  const sectors=[];
+  let variance=0,extra=0,detected=0,used=0,piCount=0,weight=0,visibleCharge=0;
+  let complete=piStart>=-half-1e-10 && piEnd<=half+1e-10 && visible(piStart) && visible(piEnd);
+  for(let j=0;j<M;j++){
+    const a=start+(j+.5)*step, group=[];
+    const A=(cos(a)/130)**2+(sin(a)/85)**2;
+    const B=s.x*cos(a)/(130**2),D=(s.x/130)**2-1;
+    const length=2*sqrt(B*B-A*D)/A;
+    const transmission=exp(-.018*length);
+    for(let k=-5;k<=5;k++){
+      const u=a+k*PI,t=angle(u);
+      if(!visible(t)) continue;
+      const left=max(-half,angle(u-step/2)),right=min(half,angle(u+step/2));
+      const q=integral(left,right), N=q*yieldRate*transmission;
+      const ray={t,left,right,k,j,N,w:0};
+      if(k===0)piCount++;
+      detected+=N;visibleCharge+=q;group.push(ray);sectors.push(ray);
+    }
+    if(!group.some(r=>r.k===0)){complete=false;continue}
+    let diagonal=0,common=0;
+    for(const ray of group){
+      ray.w=(ray.k===0?1-b:0)+b/group.length;
+      weight+=ray.w/M;
+      if(ray.k!==0)extra+=ray.w/M;
+      if(ray.w>0)used++;
+      diagonal+=ray.w**2/ray.N;
+      common+=ray.w/sqrt(ray.N);
+    }
+    variance+=(1-rho)*diagonal+rho*common**2;
+  }
+  if(!complete) for(const r of sectors)r.w=0;
+  sectors.sort((a,b)=>a.t-b.t);
+  const sd=complete?sqrt(variance)/M:null;
+  return {feed,turns,time,half,charge,request,current,peak:amplitude*(1+abs(m)),visible,height,
+    piStart,piEnd,piCount,complete,sectors,weight,extra,used,detected,visibleCharge,
+    sd,score:complete?.008/sd:null,incident:charge*yieldRate,short:charge<request-1e-7};
+}
+function comparisons(s){
+  const ref={...s,pitch:1,period:.5,mod:0};
+  return [scan({...ref,blend:0}),scan({...s,blend:0}),scan(ref),scan(s)];
+}
+const $=id=>document.getElementById(id);
+const fmt=(x,n=2)=>x.toFixed(n);
+const counts=n=>n>=1e6?fmt(n/1e6,2)+' M':fmt(n/1e3,1)+' k';
+const percent=x=>fmt(100*x,1)+'%';
+const delta=(x,y)=>abs(x/y-1)<.0005?'0.0%':(x>y?'+':'−')+percent(abs(x/y-1));
+const fields=[
+ ['pitch','Pitch',.4,1.5,.05,'',2],['period','Rotation time',.25,1,.05,' s',2],
+ ['x','Target x',-105,105,5,' mm',0],['z','Target z',-80,80,1,' mm',0],
+ ['charge','Total charge',100,800,25,' mAs',0],['current','Tube current',50,500,10,' mA',0],
+ ['mod','Modulation',-80,80,5,'%',0],['blend','Repeat blend',0,100,5,'%',0],
+ ['rho','Correlation ρ',0,100,5,'',2]
+];
+for(const [i,[key,name,low,high,step]] of fields.entries()){
+  const label=document.createElement('label');
+  label.id='row-'+key;label.htmlFor=key;
+  label.innerHTML='<span class="line">'+name+'<output id="out-'+key+'" for="'+key+'"></output></span>'+
+   '<input type="range" id="'+key+'" min="'+low+'" max="'+high+'" step="'+step+'">';
+  $(i<4?'geometry':'allocation').append(label);
+  $(key).oninput=()=>{config[key]=+$(key).value;refresh()};
+}
+const gold='#eab574',blue='#acd2e6',gray='#a6abad',white='#f3f0e9',rule='#343739';
+function rail(el){
+  const pct=100*(el.valueAsNumber-Number(el.min))/(el.max-el.min);
+  el.style.setProperty('--rail','linear-gradient(to right,'+blue+' '+pct+'%,#505557 '+pct+'%)');
+}
+function stats(id,values){
+  $(id).innerHTML=values.map(([a,b])=>'<div><strong>'+a+'</strong>'+b+'</div>').join('');
+}
+let active;
+function refresh(){
+  for(const [key,name,low,high,step,unit,digits] of fields){
+    $('row-'+key).hidden=(key==='charge'&&config.fixed)||(key==='current'&&!config.fixed);
+    const el=$(key);
+    el.disabled=key==='mod'&&config.fixed;
+    el.value=el.disabled?0:config[key];
+    $('out-'+key).value=fmt(el.valueAsNumber/(key==='rho'?100:1),digits)+unit;
+    rail(el);
+  }
+  $('fixed').setAttribute('aria-pressed',String(config.fixed));
+  $('equal').setAttribute('aria-pressed',String(!config.fixed));
+  const rows=comparisons(config),ref=rows[0],a=active=rows[3];
+  $('turns').textContent=fmt(a.turns)+' turns · '+fmt(a.feed,0)+' mm/turn';
+  $('budget').textContent=fmt(a.charge,1)+' / '+fmt(a.request,1)+' mAs · '+fmt(a.charge/L,3)+' mAs/mm';
+  $('error').value=(a.short?'Ceiling · ':'Δ ')+delta(a.charge,a.request);
+  stats('geoStats',[[fmt(a.time)+' s','Scan time'],[a.sectors.length,'Visible sectors'],[a.piCount+' / '+M,'PI sectors']]);
+  stats('useStats',[[counts(a.incident),'Incident'],[counts(a.detected),'Detected'],[a.complete?percent(a.extra):'—','Extra weight']]);
+  const match=abs(a.charge-ref.charge)<1e-6;
+  let note=match?'Matched exposure. ':'Unequal exposure. ';
+  if(a.short||ref.short)note+='600 mA ceiling reached. ';
+  if(!a.complete)note+='Incomplete PI support. Move the target toward midscan to restore the score.';
+  else if(!ref.complete)note+='The reference lacks full PI support. Its score is unavailable.';
+  else note+='Joint d′ = '+fmt(a.score)+' ('+delta(a.score,ref.score)+' vs baseline). '+a.used+' sectors carry weight.';
+  $('status').textContent=note;
+  $('liveScore').textContent='d′ '+(a.complete?fmt(a.score):'—');
+  $('comparison').textContent='Baseline uses pitch 1, 0.50 s per turn, flat current and single PI. '+
+    (config.fixed?'Current is locked at '+config.current+' mA.':'The budget is '+config.charge+' mAs over 160 mm.')+
+    ' Candidate peak '+fmt(a.peak,1)+' mA.';
+  const names=['Baseline','Acquisition only','Weighting only','Joint'];
+  const labels=['','mAs/mm','Visible','Extra wt.','Detected','Log SD','Score d′','Info d′²','Δ d′'];
+  $('results').innerHTML=rows.map((r,i)=>{
+    const cells=[names[i],fmt(r.charge/L,3),r.sectors.length,r.complete?percent(r.extra):'—',counts(r.detected),
+      r.complete?fmt(r.sd,5):'—',r.complete?fmt(r.score):'—',r.complete?fmt(r.score**2):'—',
+      r.complete&&ref.complete?delta(r.score,ref.score):'—'];
+    return '<tr>'+cells.map((v,j)=>'<td data-label="'+labels[j]+'">'+v+'</td>').join('')+'</tr>';
+  }).join('');
+  draw();
+}
+function surface(id){
+  const canvas=$(id),ctx=canvas.getContext('2d'),dpr=min(2,window.devicePixelRatio||1);
+  const W=canvas.clientWidth,H=canvas.clientHeight;
+  if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){
+    canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  ctx.lineJoin='round';ctx.lineCap='round';
+  function line(points,color,width=1,opacity=1,fill=false){
+    ctx.globalAlpha=opacity;ctx.beginPath();
+    points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+    if(fill){ctx.fillStyle=color;ctx.fill()}
+    else{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
+    ctx.globalAlpha=1;
+  }
+  function dot([x,y],r,color,alpha=1){
+    ctx.globalAlpha=alpha;ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,turn);ctx.fill();ctx.globalAlpha=1;
+  }
+  function text(str,x,y,color=gray,align='left'){
+    ctx.fillStyle=color;ctx.font='12px Consolas, monospace';ctx.textAlign=align;ctx.fillText(str,x,y);
+  }
+  return {W,H,line,dot,text,ctx};
+}
+const sample=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n));
+function drawHelix(a,t){
+  const {W,H,line,dot,text,ctx}=surface('helix');
+  const radius=min(W*.215,H*.37),long=W*.46-radius*.57;
+  const project=(x,y,z)=>[W*.5+long*z/(L/2)+.53*radius*x/R,H*.48+radius*(.18*x-y*.93)/R-.15*H*z/L];
+  const orbit=u=>project(R*cos(u),R*sin(u),a.height(u));
+  const target=project(config.x,0,config.z);
+  const ring=(z,rx,ry)=>sample(96,v=>project(rx*cos(v*turn),ry*sin(v*turn),z));
+  const sectorColor=u=>u>=a.piStart&&u<=a.piEnd?gold:blue;
+  const a0=project(0,0,-80),a1=project(0,0,80);
+  ctx.setLineDash([3,5]);line([a0,a1],gray,1,.6);ctx.setLineDash([]);
+  for(const z of [-80,80])line(ring(z,R,R),gray,.8,.25);
+  for(let i=0;i<16;i++){
+    const u=i*turn/16;
+    line([-80,80].map(z=>project(130*cos(u),85*sin(u),z)),blue,.7,.21);
+  }
+  for(let i=-8;i<=8;i++)line(ring(i*10,130,85),blue,.75,i%8===0?.75:.22);
+  for(const r of a.sectors)if(r.j%4===0){
+    line([orbit(r.t),target],sectorColor(r.t),.8,.065+r.w*.19);
+  }
+  line(ring(config.z,130,85),gold,1,.13,true);
+  line(ring(config.z,130,85),gold,1,.7);
+  const n=Math.ceil(a.turns*180);
+  for(let i=0;i<n;i++){
+    const u=(2*i/n-1)*a.half,v=u+2*a.half/n,mid=(u+v)*.5;
+    const front=cos(mid)>0,valid=a.visible(mid);
+    line([orbit(u),orbit(v)],valid?sectorColor(mid):'#858b8e',valid?2.3:1.3,
+      (front?1:.56)*(valid?.9:.67));
+  }
+  if(a.piStart>=-a.half&&a.piEnd<=a.half){
+    ctx.setLineDash([4,3]);line([orbit(a.piStart),orbit(a.piEnd)],gold,1.3,.9);ctx.setLineDash([]);
+  }
+  const src=orbit(t),seen=a.visible(t),col=seen?sectorColor(t):gray;
+  const half=C/2*(1-config.x*cos(t)/R);
+  const ends=[-1,1].map(sign=>project(config.x,0,a.height(t)+sign*half));
+  line([src,...ends],col,1,.13,true);line([ends[0],src,ends[1]],col,1,.6);
+  if(seen)line([src,target],white,1.6);
+  dot(target,6,'#101112');dot(target,4,gold);
+  dot(src,12,col,.17);dot(src,6,'#101112');dot(src,4.5,white);
+  text('−80 mm',3,H-13);text('+80 mm',W-3,H-13,gray,'right');
+  text(seen?(col===gold?'PI ray':'Extra ray'):'Outside support',W/2,H-13,col,'center');
+}
+function drawProfile(a,t){
+  const {W,H,line,dot,text,ctx}=surface('profile');
+  const left=14,right=W-14,x=u=>left+(u+a.half)/(2*a.half)*(right-left);
+  const base=H*.415,top=H*.14,floor=H-35,span=floor-H*.635;
+  const ceiling=Math.ceil(a.peak/50)*50;
+  const y=u=>base-(base-top)*a.current(u)/ceiling;
+  text('Current · 0–'+fmt(ceiling,0)+' mA',left,top-13);text(fmt(a.current(t),1)+' mA',right,top-13,blue,'right');
+  line([[left,base],[right,base]],rule);line([[left,top],[right,top]],rule);
+  const curve=sample(600,v=>{const u=(v*2-1)*a.half;return [x(u),y(u)]});
+  line([[left,base],...curve,[right,base]],blue,1,.085,true);line(curve,blue,1.8);
+  text('Weight per direction',left,H*.535);
+  const at=a.sectors.find(r=>r.left<=t&&t<r.right);
+  text(a.complete?percent(at?.w||0):'Incomplete PI',right,H*.535,at?.k===0?gold:blue,'right');
+  for(const value of [0,.5,1]){
+    const v=floor-span*value;
+    line([[left,v],[right,v]],rule);
+    if(value>0)text(fmt(value,1),left,v-4);
+  }
+  for(const r of a.sectors){
+    const l=x(r.left),w=x(r.right)-l;
+    ctx.fillStyle=r.k===0?gold:blue;
+    ctx.globalAlpha=.16;ctx.fillRect(l,floor+3,w,4);
+    ctx.globalAlpha=.88;ctx.fillRect(l,floor-r.w*span,w+.2,r.w*span);ctx.globalAlpha=1;
+  }
+  ctx.setLineDash([3,4]);line([[x(t),top-3],[x(t),floor+7]],white,1,.8);ctx.setLineDash([]);
+  dot([x(t),y(t)],4,blue);dot([x(t),floor-(at?.w||0)*span],3,white);
+  text('0 s',left,H-10);text('Scan time',W/2,H-10,gray,'center');text(fmt(a.time)+' s',right,H-10,gray,'right');
+}
+let fraction=.5,playing=false,previous=0,frame;
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+function draw(){
+  const t=(2*fraction-1)*active.half;
+  drawHelix(active,t);drawProfile(active,t);
+  $('clock').value=fmt(fraction*active.time)+' s';
+  $('where').value='z '+fmt(active.height(t),1)+' mm';
+  $('cursor').value=Math.round(fraction*1000);rail($('cursor'));
+}
+function tick(now){
+  if(!playing)return;
+  if(previous)fraction=(fraction+min(now-previous,80)/(3400*active.turns))%1;
+  previous=now;draw();frame=requestAnimationFrame(tick);
+}
+function play(on){
+  cancelAnimationFrame(frame);playing=on;previous=0;
+  $('play').textContent=on?'Ⅱ Pause':'▷ Play';
+  if(on)frame=requestAnimationFrame(tick);
+}
+function preset(changes={},autoplay=false){
+  Object.assign(config,defaults,changes);fraction=.5;refresh();play(autoplay);
+}
+$('cursor').oninput=e=>{play(false);fraction=+e.target.value/1000;draw()};
+$('play').onclick=()=>play(!playing);
+$('reset').onclick=()=>preset({},!motion.matches);
+$('equal').onclick=()=>{config.fixed=false;refresh()};
+$('fixed').onclick=()=>{config.fixed=true;refresh()};
+$('independent').onclick=()=>preset({pitch:1,mod:0});
+$('copies').onclick=()=>preset({pitch:1,mod:0,rho:100});
+$('edge').onclick=()=>preset({pitch:1,z:76});
+motion.addEventListener('change',()=>{if(motion.matches)play(false)});
+window.addEventListener('resize',draw);
+preset({},!motion.matches);
+</script>
+<script defer src="https://pulse.musetee.org/t.js" data-site="photon-efficiency"></script>
+</body>
+</html>
