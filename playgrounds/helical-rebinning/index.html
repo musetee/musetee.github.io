@@ -152,6 +152,19 @@ footer{color:var(--muted);font-size:12px;padding-block:20px;flex-wrap:wrap}
  .controls{column-gap:4%}.readouts{display:grid;grid-template-columns:1fr 1fr}
  .readouts div:last-child{text-align:left}
 }
+#mode{display:flex;gap:15px;align-items:center;font-size:14px}
+#mode a{color:var(--muted);padding-block:7px;border-bottom:1px solid transparent}
+#mode a[aria-current]{color:var(--amber);border-color:currentColor}
+#nooLine{font-size:13px;gap:8px;display:flex;align-items:center;justify-content:space-between;color:var(--muted);flex-wrap:wrap}
+#nooLine strong{font:13px var(--mono);color:var(--ice)}
+#nooLine a{color:var(--ice)}
+#nooLine a:hover{color:var(--amber)}
+#nooRead .selected strong{color:var(--amber)}
+@media(max-width:520px){
+ .mast{padding-inline:14px;gap:8px}.tabs{gap:13px;font-size:13px}
+ #mode{gap:11px;font-size:13px}.noo h1{font-size:clamp(27px,7.6vw,36px)}
+}
+@media(max-width:354px){.brand{font-size:17px;gap:4px}.brand svg{width:24px}.tabs{gap:10px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -162,7 +175,7 @@ footer{color:var(--muted);font-size:12px;padding-block:20px;flex-wrap:wrap}
       <path d="M33 8C33 18 3 15 3 24S33 28 33 19S3 15 3 11S19 1 29 5M3 24C3 33 33 26 33 32S13 42 5 36"/>
     </svg> KatNet</div>
  <nav class="tabs" aria-label="Reconstruction method">
-  <a id="nav-assr" href="#assr">ASSR</a><a id="nav-wfbp" href="#wfbp">wFBP</a>
+  <a id="nav-assr" href="#assr">ASSR</a><a id="nav-wfbp" href="#wfbp">wFBP</a><a id="nav-cb" href="#cb-ssrb">CB-SSRB</a>
  </nav>
  <span class="links">Synthetic scan · For education only</span>
 </header>
@@ -174,18 +187,26 @@ footer{color:var(--muted);font-size:12px;padding-block:20px;flex-wrap:wrap}
  <div class="stage">
   <section>
    <div class="heading"><h2><i>a</i>Helical trajectory</h2><span>Drag to orbit · z × 3</span><button id="play" class="active-amber"></button></div>
-   <canvas id="orbit" tabindex="0" aria-label="Source path, curved detector and selected ray. Use arrow keys to orbit."></canvas>
+   <canvas id="orbit" tabindex="0" aria-label="Source path, detector and selected ray. Use arrow keys to orbit."></canvas>
    <div class="toolbar">
     <div class="legend"><span>Helix</span><span class="ray" id="rayKey">Ray</span><span id="planeKey"></span></div>
     <button id="reset">Reset ↺</button>
    </div>
    <div class="controls">
-    <label><span class="row">View θ<output id="angleOut" class="warm" for="angle"></output></span><input id="angle" type="range" min="-90" max="90" value="-38" step=".1"></label>
+    <label><span class="row"><span id="viewName">View θ</span><output id="angleOut" class="warm" for="angle"></output></span><input id="angle" type="range" min="-90" max="90" value="-38" step=".1"></label>
     <label><span class="row">Feed<output id="feedOut" for="feed"></output></span><input id="feed" type="range" min="0" max="180" value="64" step="2"></label>
     <label><span class="row">Point x<output id="xOut" for="x"></output></span><input id="x" type="range" min="-150" max="150" value="84"></label>
     <label><span class="row">Point y<output id="yOut" for="y"></output></span><input id="y" type="range" min="-150" max="150" value="68"></label>
+    <label hidden><span class="row">Fan α<output id="fanOut" for="fanAngle"></output></span><input id="fanAngle" type="range" min="-26" max="26" value="17" step=".5"></label>
+    <label hidden><span class="row">Slice z<output id="sliceOut" for="slice"></output></span><input id="slice" type="range" min="-36" max="36" value="11"></label>
    </div>
-   <div class="readouts">
+   <div class="readouts" id="nooRead" hidden>
+    <div><strong id="lambda"></strong>Helix λ</div>
+    <div><strong id="dz"></strong>Gap Δz</div>
+    <div id="flatRead"><strong id="vf"></strong>Flat v</div>
+    <div id="arcRead"><strong id="wc"></strong>Curved w</div>
+   </div>
+   <div class="readouts" id="ordinaryRead">
     <div><strong id="phi"></strong>Source φ</div>
     <div><strong id="alpha"></strong>Fan α</div>
     <div><strong id="t"></strong>Offset t</div>
@@ -194,13 +215,15 @@ footer{color:var(--muted);font-size:12px;padding-block:20px;flex-wrap:wrap}
   </section>
   <section>
    <div class="heading"><h2><i>b</i><span id="mapTitle" style="font:inherit;color:inherit"></span></h2>
-   <span id="mapKey">Synthetic projections</span></div>
+   <span id="mapKey">Synthetic projections</span>
+   <nav id="mode" aria-label="Detector geometry" hidden><a href="#cb-ssrb" id="flat">Flat</a><a href="#cb-ssrb-curved" id="curved">Curved</a></nav></div>
    <canvas id="maps" aria-label="Synthetic measured detector and rebinned data with linked cursors"></canvas>
    <div id="sample"><span id="lookup"></span><span id="blend"></span></div>
    <div id="caption"><strong id="detailTitle"></strong><span id="status"></span></div>
    <canvas id="detail" aria-label="Ray height minus plane height in mm or normalized half-turn weights"></canvas>
    <label id="zlabel"><span>Voxel z</span><input type="range" id="z" min="-100" max="100" value="11"><output id="zOut" for="z"></output></label>
    <div id="fit" class="row"></div>
+   <div id="nooLine" hidden><a href="https://doi.org/10.1088/0031-9155/44/2/019">Noo et al. (1999) ↗</a><strong id="oblique"></strong></div>
   </section>
  </div>
  <section class="flow">
@@ -210,11 +233,18 @@ footer{color:var(--muted);font-size:12px;padding-block:20px;flex-wrap:wrap}
  <details>
   <summary>Geometry and sampling</summary>
   <div class="notes">
-   <div><h3>One synthetic scan</h3>
+   <div id="original"><h3>One synthetic scan</h3>
     <p>A source at radius R = 500 mm moves by one feed per turn. Its cylindrical detector has radius D = 950 mm about the source, 105 channels at 0.5° spacing and 41 rows at 4 mm spacing. Row centres span ±80 mm.</p>
     <p>Angles in formulas use radians. The scan covers source angles ±476°. The five half-turns use parallel views from −450° to +450°. Both ends of the central 180° are available for inspection.</p>
     <p><code>h = feed / (2π) · zₛ = hφ<br>s = x cos θ + y sin θ<br>t = −x sin θ + y cos θ<br>α = asin(t / R) · φ = θ + α</code></p>
     <p>At zero feed the helix becomes a circle. Repeated turns then have identical geometry. The white ray travels inward along (−cos θ, −sin θ) in xy. At transverse distance ℓ its height is <code>zₛ + ℓv/D</code>. A dashed ray needs a row outside the detector. The 3D drawing enlarges all heights threefold.</p>
+   </div>
+   <div id="nooInfo" hidden>
+    <h3>One horizontal slice</h3>
+    <p>At azimuth φ choose the measured source nearest to the slice in height. Its unwrapped angle is λ = φ + 2πk. At a tie take the earlier view. Switching detectors pauses the sweep. Both detectors span ±26° with 105 channels and 41 rows, spaced 4 mm apart from −80 to +80 mm.</p>
+    <p><code>R = 500 mm · D = 950 mm<br>zₛ = feed × λ / (2π) · Δz = z − zₛ<br>L = R cos α · |t| = R |sin α|</code></p>
+    <p>Angles in formulas use radians. The scan extends from −476° to +476°. With zero feed all turns coincide. D is the central source-to-detector distance.</p>
+    <p>The dashed axial ray and the white oblique ray intersect at M, the midpoint of the chord through the circular field of radius R sin 26°. M lies a transverse distance L from the source. The height mismatch away from M makes the rebinning approximate.</p>
    </div>
    <div id="math"></div>
   </div>
@@ -224,9 +254,9 @@ footer{color:var(--muted);font-size:12px;padding-block:20px;flex-wrap:wrap}
   <div class="notes">
    <div><h3>Simulated measurements</h3>
     <p>Each pixel samples the line integral through three overlapping uniform ellipsoids. Both maps use the same linear scale from black (0) to white (8). Integrals are dimensionless. Values above 8 display as white. Hatching marks missing data.</p>
-    <p>The upper map shows one source angle. It interpolates 1° views. The lower map combines different source angles. Sampling is linear in source angle, fan angle and detector height. The amber cross marks the requested coordinates. An edge arrow indicates an out-of-range height.</p>
+    <p>The upper map shows one source angle. The lower map combines different source angles. CB-SSRB uses 1° source views and interpolates in height at each native column. Its cursor can fall between columns. ASSR and wFBP also interpolate between source views and channels. The amber cross marks the requested coordinates. An edge arrow indicates an out-of-range height.</p>
    </div>
-   <div><h3>Scope</h3><p id="scope"></p><p>Both methods are approximate. These noise-free projections illustrate sampling geometry. The figures do not predict image quality or dose. No images are reconstructed.</p>
+   <div><h3>Scope</h3><p id="scope"></p><p>These methods are approximate. These noise-free projections illustrate sampling geometry. The figures do not predict image quality or dose. No images are reconstructed.</p>
    </div>
   </div>
  </details>
@@ -285,7 +315,12 @@ let cache=[],lastFeed;
 function measure(p,i,j,n){
  const key=((i+476)*105+j)*41+n;
  if(cache[key]>=0)return cache[key];
- const phi=i*rad, theta=phi-(j/2-26)*rad, vz=(n*4-V)/D;
+ const val=integral(p,i*rad,(j/2-26)*rad,(n*4-V)/D);
+ cache[key]=val;
+ return cache[key];
+}
+function integral(p,phi,alpha,vz){
+ const theta=phi-alpha;
  const sx=R*cos(phi), sy=R*sin(phi), sz=p.h*phi, dx=-cos(theta), dy=-sin(theta);
  let val=0;
  for(const [x,y,z,rx,ry,rz,mu] of phantom){
@@ -294,8 +329,7 @@ function measure(p,i,j,n){
   const disc=B*B-A*C;
   if(disc>0)val+=mu*2*sqrt(disc)/A*sqrt(1+vz*vz);
  }
- cache[key]=val;
- return cache[key];
+ return val;
 }
 function sample(p,phi,a,v){
  if(abs(v)>V||abs(a)>26*rad+1e-9||abs(phi)>476*rad+1e-9)return NaN;
@@ -346,6 +380,50 @@ function resetCache(p){
  cache=new Float32Array(953*105*41).fill(-1);
  sinogram=null;
 }
+// Noo, Defrise & Clackdoyle (1999), Eqs. 1–3. The native arc uses angle, not u.
+const halfFan=26*rad, U=D*Math.tan(halfFan);
+function sourceAt(p,azimuth){
+ let phi=azimuth, best=Infinity;
+ for(let k=-1;k<=1;k++){
+  const candidate=azimuth+2*PI*k,gap=abs(p.slice-p.h*candidate);
+  if(abs(candidate)<=476*rad+1e-10&&gap<best-1e-10){phi=candidate;best=gap}
+ }
+ return phi;
+}
+function nooRow(gap,a,flat){
+ return D*gap/(R*cos(a)*(flat?cos(a):1));
+}
+function parker(p,phi,a){
+ if(!p.h&&p.slice!==0)return null;
+ const half=PI/2+halfFan, b=(p.h?phi-p.slice/p.h:Math.atan2(sin(phi),cos(phi)))+half;
+ if(b<0||b>2*half)return 0;
+ const rise=2*(halfFan+a),fall=2*(halfFan-a);
+ if(b<rise)return sin(PI*b/(2*rise))**2;
+ if(2*half-b<fall)return sin(PI*(2*half-b)/(2*fall))**2;
+ return 1;
+}
+function nooRay(p,azimuth,a,flat){
+ const phi=sourceAt(p,azimuth),z0=p.h*phi,gap=p.slice-z0;
+ const L=R*cos(a),dist=flat?D/cos(a):D;
+ const vf=nooRow(gap,a,true),wc=nooRow(gap,a,false),v=flat?vf:wc;
+ return {cb:true,flat,a,phi,theta:phi-a,t:R*sin(a),L,z0,gap,vf,wc,v,dist,
+         rows:rows(v),factor:dist/hypot(dist,v),weight:parker(p,phi,a)};
+}
+function channelAngle(j,flat){
+ return flat?Math.atan((j-52)*U/(52*D)):(j-52)*rad/2;
+}
+function nooPixel(p,phi,j,height,flat){
+ const a=channelAngle(j,flat);
+ return integral(p,phi,a,height*(flat?cos(a):1)/D);
+}
+function nooValue(p,phi,j,flat){
+ const a=channelAngle(j,flat),v=nooRow(p.slice-p.h*phi,a,flat),pair=rows(v);
+ if(!pair)return NaN;
+ const dist=flat?hypot(D,(j-52)*U/52):D;
+ const lo=nooPixel(p,phi,j,pair.lo,flat),hi=nooPixel(p,phi,j,pair.hi,flat);
+ return mix(lo,hi,pair.u)*dist/hypot(dist,v);
+}
+
 const range=(n,fn)=>Array.from({length:n},(_,i)=>fn(i));
 function canvas(id){
  const el=$(id), w=el.clientWidth,H=el.clientHeight,d=max(2,min(3,window.devicePixelRatio||1));
@@ -373,14 +451,14 @@ const home=[.13,.37];
 let [yaw,elev]=home;
 function orbit(p,r,assr){
  const {c,w,H}=canvas('orbit'),cy=cos(yaw),sy=sin(yaw),ce=cos(elev),se=sin(elev);
- const extent=PI*min(2.85,1.4+84/(p.feed+1));
- const scale=min((w-26)/1210,(H-32)/(1100*abs(se)+6*max(94,p.feed*extent/(2*PI),p.feed*116/360+80,abs(r.z0+r.v))*ce));
+ const extent=max(abs(r.phi)+.12,PI*min(2.85,1.4+84/(p.feed+1)));
+ const scale=min((w-26)/1210,(H-32)/(1100*abs(se)+6*max(94,p.feed*extent/(2*PI),p.feed*116/360+80,abs(r.z0+r.v),abs(r.z0)+80)*ce));
  function P(x,y,z){
   return [w/2+scale*(x*cy-y*sy),H/2-scale*((x*sy+y*cy)*se+3*z*ce)];
  }
  const helix=f=>P(R*cos(f),R*sin(f),p.h*f);
  const ray=(f,l,v)=>P(R*cos(f.phi)-l*cos(f.theta),R*sin(f.phi)-l*sin(f.theta),p.h*f.phi+l*v/D);
- const detector=(a,v)=>ray(fan(r.phi-a,R*sin(a)),D,v);
+ const detector=(a,v)=>ray({phi:r.phi,theta:r.phi-a},r.flat?D/cos(a):D,r.flat?v*cos(a):v);
  const proj=(x,y)=>P(x,y,p.m*y);
  const curve=(a,b,fn,n=96)=>range(n+1,i=>fn(mix(a,b,i/n)));
  stroke(c,[P(0,0,-94),P(0,0,94)],'#565a5c',1,[3,5]);
@@ -391,7 +469,17 @@ function orbit(p,r,assr){
  }
  c.globalAlpha=1;
  const plane=proj;
- if(assr){
+ if(r.cb){
+  const ring=radius=>curve(0,2*PI,u=>P(radius*cos(u),radius*sin(u),p.slice),144);
+  stroke(c,ring(R),'#eab57483',1,[4,4],'#eab5740c');
+  stroke(c,ring(T),amber,1.2,[],'#eab57426');
+  const virtual=l=>P(R*cos(r.phi)-l*cos(r.theta),R*sin(r.phi)-l*sin(r.theta),p.slice);
+  const half=sqrt(max(0,T*T-r.t*r.t));
+  stroke(c,[virtual(0),virtual(r.dist)],amber,1.4,[4,3]);
+  stroke(c,[virtual(r.L-half),virtual(r.L+half)],amber,2.4);
+  stroke(c,[virtual(0),helix(r.phi)],amber,1.6);
+  dot(c,virtual(0),3,amber);
+ }else if(assr){
   const ellipse=curve(0,2*PI,u=>plane(R*cos(u),R*sin(u)),160);
   stroke(c,ellipse,'#eab574cf',1.25,[5,4],'#eab57421');
   for(let a=-400;a<=400;a+=100){
@@ -411,22 +499,26 @@ function orbit(p,r,assr){
   }
   stroke(c,curve(-26*rad,26*rad,a=>helix(r.theta+a)),amber,2.4);
  }
- stroke(c,curve(-PI/2,PI/2,helix),ice,2);
+ if(r.cb)stroke(c,curve(max(-476*rad,r.phi-PI),min(476*rad,r.phi+PI),helix),ice,1.6);
+ else stroke(c,curve(-PI/2,PI/2,helix),ice,2);
  const arc=v=>curve(-26*rad,26*rad,a=>detector(a,v),52);
  const border=[...arc(-V),...arc(V).reverse(),detector(-26*rad,-V)];
  stroke(c,border,'#a6cfe3',1,[],'#233c49a0');
- for(let i=-24;i<=24;i+=2)stroke(c,[detector(i*rad,-V),detector(i*rad,V)],'#acd2e640',.7);
+ for(let i=-24;i<=24;i+=2){
+  const a=r.flat?Math.atan(i/26*Math.tan(26*rad)):i*rad;
+  stroke(c,[detector(a,-V),detector(a,V)],'#acd2e640',.7);
+ }
  for(let i=-72;i<=72;i+=8)stroke(c,arc(i),'#acd2e640',.7);
- if(assr){
+ if(assr||r.cb){
   let segment=[];
   for(let j=-52;j<=52;j++){
-   const a=j*rad/2,v=planeRow(p,r.phi,a);
+   const a=j*rad/2,v=r.cb?nooRow(r.gap,a,r.flat):planeRow(p,r.phi,a);
    if(abs(v)<=V)segment.push(detector(a,v));
    else if(segment.length){stroke(c,segment,amber,2);segment=[]}
   }
   stroke(c,segment,amber,2);
  }
- const S=helix(r.phi),B=ray(r,D,r.v),A=ray(r,r.L,r.v);
+ const S=helix(r.phi),B=detector(r.a,r.v),A=ray(r,r.L,r.cb?r.wc:r.v);
  stroke(c,[S,B],ink,1.6,r.rows?[]:[4,4]);
  dot(c,S,9,'#acd2e62a');dot(c,S,4.6,ice);
  dot(c,B,4,amber);dot(c,A,3.8,ink);
@@ -440,7 +532,7 @@ function orbit(p,r,assr){
   }
  }
  c.font='12px Arial';
- tag('Source',S,ice);tag(r.rows?'Detector':'Outside',B,amber);tag(assr?'Ray at (x, y)':'Voxel',A,ink);
+ tag('Source',S,ice);tag(r.rows?'Detector':'Outside',B,amber);tag(r.cb?'M':assr?'Ray at (x, y)':'Voxel',A,ink);
 }
 let sinogram;
 function raster(nx,ny,value){
@@ -532,6 +624,99 @@ function detail(p,r,isA,rays){
   $('phase').textContent=active.length?result.toFixed(5)+' mm⁻¹':'Missing';
  }
 }
+let nooCache;
+function nooMaps(p,r){
+ const {c,w,H}=canvas('maps'),left=41,right=w-12,width=right-left,height=(H-106)/2;
+ const key=[p.feed,p.slice,r.flat].join('/');
+ if(nooCache?.key!==key){
+  const sources=range(361,j=>sourceAt(p,(180-j)*rad));
+  nooCache={key,img:raster(105,361,(j,i)=>nooValue(p,sources[i],j,r.flat))};
+ }
+ const raw=raster(105,41,(j,i)=>nooPixel(p,r.phi,j,V-4*i,r.flat));
+ const u=r.flat?D*Math.tan(r.a):r.a/rad,lim=r.flat?U:26;
+ const X=val=>left+width*(.5+.5*val/lim),x=X(u);
+ for(const upper of [true,false]){
+  const y=upper?26:H/2+26,bottom=y+height,span=upper?V:180;
+  const Y=v=>y+height*(.5-.5*v/span),v=upper?r.v:p.angle;
+  const title=upper?(r.flat?'Flat panel  ·  v (mm)':'Curved array  ·  w (mm)'):'Fan sinogram  ·  φ (°)';
+  label(c,title,0,y-14,ink,'left',w<420?12:14);
+  label(c,upper?(r.flat?'u '+mm(u):'α '+deg(r.a)):'z '+mm(p.slice,0),right,y-14,amber,'right',12);
+  const img=upper?raw:nooCache.img;
+  c.drawImage(img,.5,.5,img.width-1,img.height-1,left,y,width,height);
+  for(const i of [-1,0,1]){
+   label(c,fmt(i*span,0),left-8,Y(i*span),muted,'right',11);
+   stroke(c,[[left,Y(i*span)],[right,Y(i*span)]],'#ffffff30',.8);
+   label(c,i?fmt(i*lim,r.flat?1:0):r.flat?'Channel u (mm)':'Fan angle α (°)',X(i*lim),bottom+14,muted,i===0?'center':i<0?'left':'right',11);
+  }
+  c.save();c.beginPath();c.rect(left,y,width,height);c.clip();
+  if(upper){
+   const path=range(105,j=>[left+width*j/104,Y(nooRow(r.gap,channelAngle(j,r.flat),r.flat))]);
+   stroke(c,path,'#16181980',3.4);stroke(c,path,amber,1.8);
+   if(r.rows)for(const h of [r.rows.lo,r.rows.hi])stroke(c,[[x-11,Y(h)],[x+11,Y(h)]],ink,1.2);
+  }else{
+   stroke(c,[[left,Y(v)],[right,Y(v)]],amber,1.4);
+  }
+  stroke(c,[[x,y],[x,bottom]],amber,1,[3,3]);
+  c.restore();
+  if(abs(v)<=span){
+   dot(c,[x,Y(v)],6,'#101112');dot(c,[x,Y(v)],4,amber);
+  }else{
+   const edge=v>0?y:bottom,d=v>0?1:-1;
+   stroke(c,[[x-5,edge+d*6],[x,edge],[x+5,edge+d*6]],amber,2);
+  }
+ }
+}
+function nooProfile(p,r){
+ const {c,w,H}=canvas('detail'),y=(H-18)/2;
+ const X=l=>14+(w-28)*l/r.dist;
+ const scale=(y-8)/max(16,abs(r.gap),abs(r.v-r.gap));
+ const S=[X(0),y+r.gap*scale],M=[X(r.L),y],B=[X(r.dist),y-(r.v-r.gap)*scale];
+ stroke(c,[[S[0],y],S],ice,1.2);
+ stroke(c,[[B[0],y],B],ice,1.2);
+ stroke(c,[S,B],ink,1.6,r.rows?[]:[4,3]);
+ stroke(c,[[S[0],y],[B[0],y]],amber,1.6,[5,3]);
+ for(const [point,col,name,align] of [[S,ice,'Source','left'],[M,amber,'Midpoint M','center'],[B,ink,'Detector','right']]){
+  dot(c,point,3.8,col);label(c,name,point[0],H-9,col,align,12);
+ }
+}
+function drawNoo(p){
+ p.slice=+$('slice').value;
+ const a=+$('fanAngle').value*rad,r=nooRay(p,p.theta,a,flat);
+ const show=(id,v)=>$(id).textContent=v;
+ $('angleOut').value=deg(p.theta);$('feedOut').value=p.feed+' mm/turn';
+ $('fanOut').value=deg(a);$('sliceOut').value=mm(p.slice,0);
+ show('lambda',deg(r.phi));show('dz',mm(r.gap,2));
+ show('vf',mm(r.vf,2));show('wc',mm(r.wc,2));
+ show('rayKey',r.rows?'Oblique ray':'Outside');
+ show('lookup',r.rows?(flat?'v = ':'w = ')+mm(r.v,2):'Outside ±80 mm');
+ const pair=r.rows;
+ show('blend',!pair?'No row pair':pair.u===0?'Exact row '+mm(pair.lo,0):
+  fmt((1-pair.u)*100)+'% at '+fmt(pair.lo,0)+' + '+fmt(100*pair.u)+'% at '+mm(pair.hi,0));
+ show('detailTitle','Side view through M');
+ show('status','L = '+mm(r.L));
+ $('status').className='';
+ show('oblique','Length factor '+fmt(r.factor,5));
+ show('pw',r.weight===null?'unavailable (no crossing)':fmt(r.weight,3));
+ show('rowComparison','w = v × '+fmt(cos(a),5));
+ orbit(p,r,false);nooMaps(p,r);nooProfile(p,r);
+}
+function nooPage(){
+ document.title='CB-SSRB · '+(flat?'Flat':'Curved')+' detector — KatNet';
+ $('nav-cb').setAttribute('aria-current','page');
+ $(flat?'flat':'curved').setAttribute('aria-current','true');
+ $('flatRead').classList.toggle('selected',flat);$('arcRead').classList.toggle('selected',!flat);
+ $('title').innerHTML='<em>CB-SSRB</em> on an axial slice';
+ $('lead').textContent='The oblique ray meets the horizontal fan ray at the chord midpoint M. Switch detectors to compare row heights for the same ray.';
+ $('planeKey').textContent='Axial slice';
+ $('mapTitle').textContent='Detector to fan beam';
+ $('zlabel').hidden=true;$('fit').hidden=true;
+ $('schematic').textContent='The fan sinogram includes the length correction. Image formation is schematic.';
+ const steps=[['fan','Nearest turn'],['slice','Match at M'],['rows','Interpolate rows'],['filter','2D fan FBP'],['axial','Axial slice']];
+ $('pipeline').innerHTML=steps.map(([icon,name],i)=>'<li class="'+(i===2?'chosen':'')+'"><svg viewBox="0 0 54 54" aria-hidden="true">'+icons[icon]+'</svg>'+name+'</li>').join('');
+ $('math').innerHTML='<h3>One ray, two detector coordinates</h3><p><strong>Flat panel · Noo et al. (1999)</strong><br>Channels are equally spaced in u. The selected rows form a parabola when Δz is nonzero.</p><p><code>u = D tan α<br>v = (D² + u²) Δz / (R D)</code></p><p><strong>Native curved detector</strong><br>Channels are equally spaced in angle. Interpolate directly along the cylindrical detector rows.</p><p><code>w = D Δz / (R cos α) = v cos α<br><span id="rowComparison"></span></code></p><p>The transverse distance to the panel is D / cos α and to the arc is D. Both use the same length factor L / √(L² + Δz²). It converts the oblique integral to an estimate along the horizontal ray. Native sampling and edge coverage can differ.</p>';
+ $('scope').innerHTML='Each detector trace supplies one view of the full-turn fan sinogram. Hatching indicates missing rows. The display omits extrapolation at the detector edges. The amber line in the lower map identifies that view. Noo et al. use a centered short scan with Parker weighting. Here its width is 180° + 2 × 26° = 232°. For this ray the geometric Parker weight is <code id="pw"></code>. This separate weight is not applied to either map. Zero feed with a coincident slice uses a reference centre at φ = 0. For a finite scan some short scans may be incomplete. The side view expands the height axis to show the crossing.';
+}
+
 const icons={
  fan:'<path d="M5 8L39 49M5 8L49 28M5 8L23 52M5 8L50 14M22 52Q51 46 50 13M21 47Q47 42 46 13"/><circle cx="5" cy="8" r="2"/>',
  plane:'<ellipse cx="27" cy="27" rx="26" ry="10" transform="rotate(-25 27 27)"/><path d="M5 36L49 18M6 17C17 29 45 12 48 27S4 42 6 25"/>',
@@ -542,8 +727,28 @@ const icons={
  axial:'<ellipse cx="27" cy="21" rx="22" ry="10"/><path d="M5 21V34C5 48 49 48 49 34V21M5 28C5 42 49 42 49 28"/>'
 };
 let isA=true,playing=false,previous=0,direction=1;
+let cb=false,flat=true,lastAngle=-38,nooAngle=-38;
 function page(){
- isA=location.hash.toLowerCase()!=='#wfbp';
+ const hash=location.hash.toLowerCase(),wasCB=cb;
+ cb=['#cb-ssrb','#cb-ssrb-curved'].includes(hash);
+ if(wasCB!==cb){
+  if(cb)lastAngle=+$('angle').value;else nooAngle=+$('angle').value;
+  const a=$('angle');
+  a.min=cb?-180:-90;a.max=cb?180:90;a.step=cb?1:.1;
+  a.value=cb?nooAngle:lastAngle;
+ }
+ if(cb&&wasCB)play(false);
+ if(cb)flat=hash==='#cb-ssrb';
+ $('nav-cb').href=flat?'#cb-ssrb':'#cb-ssrb-curved';
+ document.body.classList.toggle('noo',cb);
+ for(const id of ['fanAngle','slice','x','y'])$(id).closest('label').hidden=cb===(id==='x'||id==='y');
+ for(const id of ['mode','nooRead','nooInfo','nooLine'])$(id).hidden=!cb;
+ for(const id of ['ordinaryRead','original','mapKey'])$(id).hidden=cb;
+ $('viewName').textContent=cb?'View φ':'View θ';
+ $('detail').setAttribute('aria-label',cb?'Side view of the oblique and axial rays crossing at the chord midpoint M':'Ray height minus plane height in mm or normalized half-turn weights');
+ for(const id of ['assr','wfbp','cb','flat','curved'])$(id==='flat'||id==='curved'?id:'nav-'+id).removeAttribute('aria-current');
+ if(cb){nooPage();draw();return}
+ isA=hash!=='#wfbp';
  for(const id of ['assr','wfbp']){
   if((id==='assr')===isA)$('nav-'+id).setAttribute('aria-current','page');
   else $('nav-'+id).removeAttribute('aria-current');
@@ -565,7 +770,9 @@ function page(){
  draw();
 }
 function draw(){
- const p=settings();resetCache(p);
+ const p=settings();
+ if(cb){drawNoo(p);return}
+ resetCache(p);
  const rays=isA?[]:redundancy(p),r=isA?trace(p,true):rays[2];
  for(const id of controls)$(id+'Out').value=id==='angle'?deg(p.theta):id==='feed'?p.feed+' mm/turn':mm(p[id],0);
  $('phi').textContent=deg(r.phi);$('alpha').textContent=deg(r.a);
@@ -585,9 +792,10 @@ function play(on){
 function tick(now){
  if(playing&&!document.hidden){
   if(previous&&now-previous>=38){
-   let a=+$('angle').value+direction*min(100,now-previous)*.012;
-   if(abs(a)>90)direction*=-1;
-   $('angle').value=clamp(-90,a,90);previous=now;draw();
+   const limit=cb?180:90;
+   let a=+$('angle').value+direction*min(100,now-previous)*(cb ? .025 : .012);
+   if(abs(a)>limit)direction*=-1;
+   $('angle').value=clamp(-limit,a,limit);previous=now;draw();
   }
   if(!previous)previous=now;
  }
@@ -596,10 +804,11 @@ function tick(now){
 $('play').onclick=()=>play(!playing);
 $('reset').onclick=()=>{
  play(false);direction=1;[yaw,elev]=home;
- for(const id of controls)$(id).value=$(id).defaultValue;
+ lastAngle=nooAngle=-38;
+ for(const id of [...controls,'slice','fanAngle'])$(id).value=$(id).defaultValue;
  draw();
 };
-for(const id of controls)$(id).oninput=()=>{play(false);draw()};
+for(const id of [...controls,'slice','fanAngle'])$(id).oninput=()=>{play(false);draw()};
 const viewer=$('orbit');
 viewer.onpointerdown=e=>{
  viewer.setPointerCapture(e.pointerId);play(false);
