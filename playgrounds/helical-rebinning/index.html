@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<title>Helical rebinning — KatNet</title>
+<style>
+:root {
+ color-scheme:dark;
+ --bg:#101112;--panel:#161819;--line:#343739;--ink:#f3f0e9;
+ --muted:#a6abad;--ice:#acd2e6;--amber:#eab574;
+ --mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace;
+ --serif:'Times New Roman',Times,serif;
+ --pad:clamp(20px,3.8vw,80px);
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 'Helvetica Neue',Arial,sans-serif;background:var(--bg);color:var(--ink)}
+h1,h2,p{margin:0}
+button,a{color:inherit;text-decoration:none}
+button{cursor:pointer;background:transparent;border:0;padding:0;color:var(--muted);font:inherit;min-height:36px}
+a:hover,button:hover{color:var(--amber)}
+:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.mast,.brand,.tabs,.tabs a,.intro,.toolbar,.heading,.row,.legend,.legend span,.readouts,footer{display:flex;align-items:center}
+.mast{height:62px;padding:0 var(--pad);gap:5vw;border-bottom:1px solid var(--line);font-size:14px}
+.brand{font-weight:600;letter-spacing:-.055em;font-size:23px;gap:11px}
+.brand svg{height:40px;width:34px;color:var(--amber)}
+.tabs,.tabs a{height:100%;gap:2.4vw;color:var(--muted)}
+.tabs a{border-bottom:2px solid transparent;padding-top:2px}
+.tabs a[aria-current]{color:var(--ink);border-color:var(--amber)}
+.links{margin-left:auto;color:var(--muted)}
+main{padding-inline:var(--pad);max-width:1840px;margin-inline:auto}
+.intro,.heading,.toolbar,.row,.readouts,footer{justify-content:space-between}
+.intro{gap:20px;padding:clamp(21px,3.4vh,48px) 0}
+.intro p,.notes,.heading>span,.legend,.readouts{color:var(--muted)}
+h1{font:400 clamp(40px,4vw,70px)/1 var(--serif);letter-spacing:-.045em}
+h2{font-size:clamp(18px,1.48vw,25px);font-weight:500;letter-spacing:-.025em}
+h2 i{font:italic 1.16em var(--serif);color:var(--amber);margin-right:14px}
+.stage,.notes,.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.stage{border-block:1px solid var(--line);--g:clamp(18px,2.1vw,38px)}
+.stage section{min-width:0;padding-block:16px 21px}
+.stage section:first-child{padding-right:var(--g);border-right:1px solid var(--line)}
+.stage section:last-child{padding-left:var(--g)}
+.heading,.toolbar{min-height:40px;flex-wrap:wrap;font-size:13px;gap:6px}
+.toolbar{border-block:1px solid var(--line)}
+.toolbar button{color:var(--ink)}
+.toolbar button:hover,.active-amber{color:var(--amber)}
+.legend{gap:16px;font-size:12px}
+.legend span{gap:7px}
+.legend span:before{content:'';height:2px;background:var(--ice);width:20px}
+.legend span:last-child:before{background:var(--amber)}
+canvas{display:block;width:100%}
+.controls{gap:10px 8%}
+label,input{min-width:0}
+.row{font-size:14px;flex-wrap:wrap}
+output,code{font:13px var(--mono);color:var(--ice)}
+input[type=range]{display:block;cursor:pointer;appearance:none;background:transparent;height:26px;width:100%;margin:0;accent-color:var(--ice)}
+input::-webkit-slider-runnable-track{background:#505557;height:2px}
+input::-moz-range-track{background:#505557;height:2px}
+input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;margin-top:-6px;background:var(--knob,var(--ice));border-radius:50%}
+input::-moz-range-thumb{width:14px;height:14px;background:var(--knob,var(--ice));border:0;border-radius:50%}
+.readouts{border-top:1px solid var(--line);font-size:12px}
+.readouts strong{font:16px var(--mono);color:var(--ink);display:block;margin-bottom:3px}
+details{border-bottom:1px solid var(--line)}
+summary{padding:16px 0;list-style:none;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary:after{float:right;content:'+';color:var(--amber);font-size:20px}
+details[open] summary:after{content:'−'}
+.notes{gap:16px 6%;font-size:14px;padding-bottom:24px}
+.notes h3{margin:0 0 6px;font-weight:500;color:var(--ink);font-size:17px}
+@media(max-width:830px){
+ .brand{gap:7px;font-size:20px}.brand svg{width:28px}.tabs{gap:17px;margin-left:auto}
+}
+[hidden]{display:none!important}
+.intro p{max-width:455px}
+.intro h1 em{font-style:normal;color:var(--amber)}
+.mast .links{font:11px var(--mono);letter-spacing:.07em;text-transform:uppercase}
+.tabs a:hover,summary:hover{color:var(--amber)}
+canvas{height:clamp(314px,round(nearest,min(27vw,42vh),1px),490px)}
+#orbit{cursor:grab;touch-action:none}
+#orbit:active{cursor:grabbing}
+.toolbar{margin:8px 0 14px}
+.legend{flex-wrap:wrap}
+.legend .ray:before{background:var(--ink);height:1px}
+.toolbar button{white-space:nowrap}
+#angle,.warm{--knob:var(--amber);color:var(--amber)}
+.readouts{margin-top:11px;padding-top:12px;gap:6px;flex-wrap:wrap}
+.readouts strong{font-size:clamp(14px,1.15vw,19px)}
+.readouts div:last-child{text-align:right}
+.readouts .warm{color:var(--amber)}
+#detail{height:81px}
+#lookup{font:13px var(--mono);color:var(--amber)}
+#sample{display:flex;align-items:center;gap:5%;min-height:44px;border-block:1px solid var(--line);margin:8px 0 10px;font-size:13px;color:var(--muted);justify-content:space-between}
+#sample span{white-space:nowrap}
+#sample b{font-weight:400;color:var(--ink)}
+#zlabel{display:flex;align-items:center;gap:15px;flex:1}
+#zlabel span{white-space:nowrap}
+#zlabel output{min-width:55px;text-align:right}
+#caption{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted);min-height:37px}
+#caption strong{font-weight:400;color:var(--ink)}
+#status{font:12px var(--mono);color:var(--ice)}
+#status.warn{color:var(--amber)}
+.flow{padding:21px 0 23px;border-bottom:1px solid var(--line)}
+ol{display:flex;list-style:none;padding:0;gap:16px;margin:17px 0 0;align-items:center;justify-content:space-between}
+li{display:flex;align-items:center;color:var(--ice);gap:10px;font-size:14px}
+li svg{width:53px;height:53px;stroke:currentColor;fill:none;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
+li:not(:last-child){flex:1}
+li:not(:last-child):after{content:"";flex:1;min-width:14px;height:7px;background:var(--muted);opacity:.7;clip-path:polygon(0 3px,calc(100% - 6px) 3px,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,calc(100% - 6px) 4px,0 4px)}
+li.chosen{color:var(--amber)}
+.notes{line-height:1.6}
+.notes p+p{margin-top:8px}
+.notes a,footer a{color:var(--ice);text-decoration:underline;text-underline-offset:3px}
+.notes a:hover,footer a:hover{color:var(--amber)}
+footer{color:var(--muted);font-size:12px;padding-block:20px;flex-wrap:wrap}
+@media(max-width:1100px){
+ .intro p{max-width:360px}.legend{gap:9px}.legend span:before{width:12px}
+ .row,.readouts,.toolbar,#sample,#caption{font-size:12px}.controls{column-gap:5%}
+ h2{font-size:17px}.heading span{font-size:12px}
+ ol{gap:8px}li{font-size:13px;gap:6px}li svg{width:40px}
+}
+@media(max-width:830px){
+ .mast{height:56px}.intro{display:block;padding:18px 0}.intro p{margin-top:9px;max-width:580px;font-size:14px}
+ .stage,.notes{grid-template-columns:1fr}
+ .stage section:first-child{padding-right:0;border-right:0;border-bottom:1px solid var(--line)}
+ .stage section:last-child{padding-left:0}
+ .stage section{padding-block:12px 16px}
+ .row{font-size:13px}.toolbar{margin:4px 0 10px}.mast .links{display:none}
+ canvas{height:clamp(278px,72vw,375px)}
+ #maps{height:340px}
+ ol{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}
+ li:not(:last-child):after{display:none}li svg{flex-shrink:0}
+ li{font-size:14px}.flow .heading span{width:100%}
+}
+@media(max-width:480px){
+ h1{font-size:clamp(29px,8.5vw,39px)}
+ .readouts{font-size:11px}.readouts strong{font-size:13px}
+ .legend{font-size:11px;gap:9px}.legend span:before{width:9px}.legend span{gap:4px}
+ .toolbar{gap:4px}#sample{flex-wrap:wrap;gap:5px;padding:8px 0}
+ #zlabel{flex-basis:100%}
+ #caption{flex-wrap:wrap;gap:4px;padding-block:4px}
+ #detail{height:90px}li{font-size:12px}
+ .controls{gap:7px 5%}.row{font-size:12px}output{font-size:12px}
+ .heading h2 i{margin-right:8px}
+}
+@media(max-width:520px){
+ .heading h2{font-size:16px}#mapKey{font-size:11px}
+ .stage section:first-child .heading span{font-size:11px}
+}
+@media(max-width:385px){
+ .stage section:first-child .heading span{order:3;flex-basis:100%}
+ .controls{column-gap:4%}.readouts{display:grid;grid-template-columns:1fr 1fr}
+ .readouts div:last-child{text-align:left}
+}
+</style>
+</head>
+<body>
+<header class="mast">
+ <div class="brand" title="KatNet · Helical CT">
+<svg viewBox="0 0 36 42" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+      <path d="M3 32C3 23 33 23 33 32S3 41 3 32V10C3 1 33 1 33 10S3 19 3 10" opacity=".42" stroke-dasharray="2 3"/>
+      <path d="M33 8C33 18 3 15 3 24S33 28 33 19S3 15 3 11S19 1 29 5M3 24C3 33 33 26 33 32S13 42 5 36"/>
+    </svg> KatNet</div>
+ <nav class="tabs" aria-label="Reconstruction method">
+  <a id="nav-assr" href="#assr">ASSR</a><a id="nav-wfbp" href="#wfbp">wFBP</a>
+ </nav>
+ <span class="links">Synthetic scan · For education only</span>
+</header>
+<main>
+ <div class="intro">
+  <h1 id="title"></h1>
+  <p id="lead"></p>
+ </div>
+ <div class="stage">
+  <section>
+   <div class="heading"><h2><i>a</i>Helical trajectory</h2><span>Drag to orbit · z × 3</span><button id="play" class="active-amber"></button></div>
+   <canvas id="orbit" tabindex="0" aria-label="Source path, curved detector and selected ray. Use arrow keys to orbit."></canvas>
+   <div class="toolbar">
+    <div class="legend"><span>Helix</span><span class="ray" id="rayKey">Ray</span><span id="planeKey"></span></div>
+    <button id="reset">Reset ↺</button>
+   </div>
+   <div class="controls">
+    <label><span class="row">View θ<output id="angleOut" class="warm" for="angle"></output></span><input id="angle" type="range" min="-90" max="90" value="-38" step=".1"></label>
+    <label><span class="row">Feed<output id="feedOut" for="feed"></output></span><input id="feed" type="range" min="0" max="180" value="64" step="2"></label>
+    <label><span class="row">Point x<output id="xOut" for="x"></output></span><input id="x" type="range" min="-150" max="150" value="84"></label>
+    <label><span class="row">Point y<output id="yOut" for="y"></output></span><input id="y" type="range" min="-150" max="150" value="68"></label>
+   </div>
+   <div class="readouts">
+    <div><strong id="phi"></strong>Source φ</div>
+    <div><strong id="alpha"></strong>Fan α</div>
+    <div><strong id="t"></strong>Offset t</div>
+    <div><strong id="v" class="warm"></strong>Row v</div>
+   </div>
+  </section>
+  <section>
+   <div class="heading"><h2><i>b</i><span id="mapTitle" style="font:inherit;color:inherit"></span></h2>
+   <span id="mapKey">Synthetic projections</span></div>
+   <canvas id="maps" aria-label="Synthetic measured detector and rebinned data with linked cursors"></canvas>
+   <div id="sample"><span id="lookup"></span><span id="blend"></span></div>
+   <div id="caption"><strong id="detailTitle"></strong><span id="status"></span></div>
+   <canvas id="detail" aria-label="Ray height minus plane height in mm or normalized half-turn weights"></canvas>
+   <label id="zlabel"><span>Voxel z</span><input type="range" id="z" min="-100" max="100" value="11"><output id="zOut" for="z"></output></label>
+   <div id="fit" class="row"></div>
+  </section>
+ </div>
+ <section class="flow">
+  <div class="heading"><h2>From projections to image</h2><span id="schematic"></span></div>
+  <ol id="pipeline"></ol>
+ </section>
+ <details>
+  <summary>Geometry and sampling</summary>
+  <div class="notes">
+   <div><h3>One synthetic scan</h3>
+    <p>A source at radius R = 500 mm moves by one feed per turn. Its cylindrical detector has radius D = 950 mm about the source, 105 channels at 0.5° spacing and 41 rows at 4 mm spacing. Row centres span ±80 mm.</p>
+    <p>Angles in formulas use radians. The scan covers source angles ±476°. The five half-turns use parallel views from −450° to +450°. Both ends of the central 180° are available for inspection.</p>
+    <p><code>h = feed / (2π) · zₛ = hφ<br>s = x cos θ + y sin θ<br>t = −x sin θ + y cos θ<br>α = asin(t / R) · φ = θ + α</code></p>
+    <p>At zero feed the helix becomes a circle. Repeated turns then have identical geometry. The white ray travels inward along (−cos θ, −sin θ) in xy. At transverse distance ℓ its height is <code>zₛ + ℓv/D</code>. A dashed ray needs a row outside the detector. The 3D drawing enlarges all heights threefold.</p>
+   </div>
+   <div id="math"></div>
+  </div>
+ </details>
+ <details>
+  <summary>What the maps show</summary>
+  <div class="notes">
+   <div><h3>Simulated measurements</h3>
+    <p>Each pixel samples the line integral through three overlapping uniform ellipsoids. Both maps use the same linear scale from black (0) to white (8). Integrals are dimensionless. Values above 8 display as white. Hatching marks missing data.</p>
+    <p>The upper map shows one source angle. It interpolates 1° views. The lower map combines different source angles. Sampling is linear in source angle, fan angle and detector height. The amber cross marks the requested coordinates. An edge arrow indicates an out-of-range height.</p>
+   </div>
+   <div><h3>Scope</h3><p id="scope"></p><p>Both methods are approximate. These noise-free projections illustrate sampling geometry. The figures do not predict image quality or dose. No images are reconstructed.</p>
+   </div>
+  </div>
+ </details>
+ <footer><span>KatNet · Synthetic data · For education only · Not for clinical use</span>
+  <span><a href="https://pubmed.ncbi.nlm.nih.gov/10798698/">ASSR</a> · <a href="https://www.cockcroft.ac.uk/wp-content/uploads/2016/04/CBCT.pdf">Fan geometry §3.1</a> · <a href="https://doi.org/10.1088/0031-9155/49/11/007">wFBP</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4769265/">FreeCT</a></span>
+ </footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const {sin,cos,asin,sqrt,PI,abs,max,min,hypot}=Math, rad=PI/180, R=500, D=950, V=80;
+const T=R*sin(26*rad), q0=.6, ice='#acd2e6', amber='#eab574', ink='#f3f0e9', muted='#a6abad', line='#343739';
+const clamp=(a,b,c)=>min(c,max(b,a)), mix=(a,b,u)=>a+(b-a)*u;
+const fmt=(n,d=1)=>n.toFixed(d).replace(/^-0(\.0+)?$/,'0$1').replace('-','−');
+const deg=a=>fmt(a/rad)+'°', mm=(v,d=1)=>fmt(v,d)+' mm';
+const controls=['angle','feed','x','y','z'];
+function settings(){
+ const p=Object.fromEntries(controls.map(id=>[id,+$(id).value]));
+ const h=p.feed/(2*PI);
+ return {...p,h,m:2*PI*h/(3*sqrt(3)*R),theta:p.angle*rad};
+}
+function fan(theta,t){
+ const a=asin(t/R);
+ return {theta,t,a,phi:theta+a};
+}
+function planeRow(p,phi,a){
+ return D*(p.m*sin(a)*cos(phi)-p.h*phi*cos(a)/R);
+}
+function weight(v){
+ const q=abs(v)/V;
+ return q>=1?0:q<=q0?1:cos(PI/2*(q-q0)/(1-q0))**2;
+}
+function rows(v){
+ if(abs(v)>V)return null;
+ v=abs(v-4*Math.round(v/4))<1e-10?4*Math.round(v/4):v;
+ const lo=4*Math.floor(v/4), hi=min(V,lo+4);
+ return {lo,hi,u:(v-lo)/4};
+}
+function trace(p,isA,k=0){
+ const theta=p.theta+k*PI, s=p.x*cos(theta)+p.y*sin(theta);
+ const f=fan(theta,-p.x*sin(theta)+p.y*cos(theta));
+ const z0=p.h*f.phi, L=R*cos(f.a)-s;
+ const v=isA?planeRow(p,f.phi,f.a):D*(p.z-z0)/L;
+ const delta=l=>z0+l*v/D-p.m*(R*sin(f.phi)-l*sin(theta));
+ return {...f,s,z0,L,v,k,delta,rows:rows(v),w:weight(v)};
+}
+function redundancy(p){
+ const rays=[-2,-1,0,1,2].map(k=>trace(p,false,k));
+ const total=rays.reduce((sum,r)=>sum+r.w,0);
+ for(const r of rays)r.share=total>1e-12?r.w/total:0;
+ return rays;
+}
+// Integrate uniform ellipsoids on rays from source to detector.
+const phantom=[[0,0,0,164,132,88,.013],[-49,34,8,47,38,43,.018],[68,-25,-14,31,56,29,.024]];
+let cache=[],lastFeed;
+function measure(p,i,j,n){
+ const key=((i+476)*105+j)*41+n;
+ if(cache[key]>=0)return cache[key];
+ const phi=i*rad, theta=phi-(j/2-26)*rad, vz=(n*4-V)/D;
+ const sx=R*cos(phi), sy=R*sin(phi), sz=p.h*phi, dx=-cos(theta), dy=-sin(theta);
+ let val=0;
+ for(const [x,y,z,rx,ry,rz,mu] of phantom){
+  const u=(sx-x)/rx,b=(sy-y)/ry,c=(sz-z)/rz,l=dx/rx,m=dy/ry,o=vz/rz;
+  const A=l*l+m*m+o*o,B=u*l+b*m+c*o,C=u*u+b*b+c*c-1;
+  const disc=B*B-A*C;
+  if(disc>0)val+=mu*2*sqrt(disc)/A*sqrt(1+vz*vz);
+ }
+ cache[key]=val;
+ return cache[key];
+}
+function sample(p,phi,a,v){
+ if(abs(v)>V||abs(a)>26*rad+1e-9||abs(phi)>476*rad+1e-9)return NaN;
+ const f=clamp(-476,phi/rad,476),g=clamp(0,a/rad*2+52,104),r=(v+V)/4;
+ const i=Math.floor(f),j=Math.floor(g),n=Math.floor(r);
+ function channel(I,J){
+  const lo=measure(p,I,J,n);
+  return n===r?lo:mix(lo,measure(p,I,J,n+1),r-n);
+ }
+ function view(I){
+  const lo=channel(I,j);
+  return j===g?lo:mix(lo,channel(I,j+1),g-j);
+ }
+ const lo=view(i);
+ return i===f?lo:mix(lo,view(i+1),f-i);
+}
+function assrValue(p,theta,t){
+ const {a,phi}=fan(theta,t),v=planeRow(p,phi,a), slope=-p.m*sin(theta);
+ // Eq. 4 followed by ray-length and Cartesian-grid corrections.
+ return sample(p,phi,a,v)*(1+v/D*slope)/(sqrt(1+(v/D)**2)*(1+slope*slope));
+}
+const bins=129, dt=2*T/(bins-1);
+function wedge(p,theta,v){
+ const out=new Float64Array(bins);
+ for(let j=0;j<bins;j++){
+  const {phi,a}=fan(theta,j*dt-T);
+  out[j]=sample(p,phi,a,v);
+ }
+ return out;
+}
+// Spatial Ram-Lak convolution, zero extension. Evaluate only the two needed bins.
+function filtered(p,r){
+ if(!r.rows)return NaN;
+ function at(v){
+  const row=wedge(p,r.theta,v), t=(r.t+T)/dt, i=Math.floor(t);
+  function conv(n){
+   let g=row[n]/4;
+   for(let j=(n+1)%2;j<bins;j+=2)g-=row[j]/(PI*(n-j))**2;
+   return g/(dt*sqrt(1+(v/D)**2));
+  }
+  return mix(conv(i),conv(i+1),t-i);
+ }
+ return mix(at(r.rows.lo),at(r.rows.hi),r.rows.u);
+}
+function resetCache(p){
+ if(lastFeed===p.feed)return;
+ lastFeed=p.feed;
+ cache=new Float32Array(953*105*41).fill(-1);
+ sinogram=null;
+}
+const range=(n,fn)=>Array.from({length:n},(_,i)=>fn(i));
+function canvas(id){
+ const el=$(id), w=el.clientWidth,H=el.clientHeight,d=max(2,min(3,window.devicePixelRatio||1));
+ if(el.width!==Math.round(w*d)||el.height!==Math.round(H*d)){
+  el.width=Math.round(w*d);el.height=Math.round(H*d);
+ }
+ const c=el.getContext('2d');
+ c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,H);
+ return {c,w,H};
+}
+function stroke(c,points,color,width=1,dash=[],fill=''){
+ c.beginPath();for(const [x,y] of points)c.lineTo(x,y);
+ if(fill){c.fillStyle=fill;c.fill()}
+ c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.stroke();c.setLineDash([]);
+}
+function dot(c,[x,y],size,color){
+ c.beginPath();c.arc(x,y,size,0,2*PI);c.fillStyle=color;c.fill();
+}
+function label(c,str,x,y,col=muted,align='left',size=12,halo=false){
+ c.font=size+'px "Helvetica Neue",Arial,sans-serif';c.textAlign=align;c.textBaseline='middle';
+ if(halo){c.lineWidth=4;c.strokeStyle='#101112';c.strokeText(str,x,y)}
+ c.fillStyle=col;c.fillText(str,x,y);
+}
+const home=[.13,.37];
+let [yaw,elev]=home;
+function orbit(p,r,assr){
+ const {c,w,H}=canvas('orbit'),cy=cos(yaw),sy=sin(yaw),ce=cos(elev),se=sin(elev);
+ const extent=PI*min(2.85,1.4+84/(p.feed+1));
+ const scale=min((w-26)/1210,(H-32)/(1100*abs(se)+6*max(94,p.feed*extent/(2*PI),p.feed*116/360+80,abs(r.z0+r.v))*ce));
+ function P(x,y,z){
+  return [w/2+scale*(x*cy-y*sy),H/2-scale*((x*sy+y*cy)*se+3*z*ce)];
+ }
+ const helix=f=>P(R*cos(f),R*sin(f),p.h*f);
+ const ray=(f,l,v)=>P(R*cos(f.phi)-l*cos(f.theta),R*sin(f.phi)-l*sin(f.theta),p.h*f.phi+l*v/D);
+ const detector=(a,v)=>ray(fan(r.phi-a,R*sin(a)),D,v);
+ const proj=(x,y)=>P(x,y,p.m*y);
+ const curve=(a,b,fn,n=96)=>range(n+1,i=>fn(mix(a,b,i/n)));
+ stroke(c,[P(0,0,-94),P(0,0,94)],'#565a5c',1,[3,5]);
+ for(let j=0;j<100;j++){
+  const a=mix(-extent,extent,j/100),b=mix(-extent,extent,(j+1)/100);
+  c.globalAlpha=(.28+.57*(1-sin(a+yaw))/2)*min(1,(extent-abs(a))/.65);
+  stroke(c,curve(a,b,helix,6),ice,1.5);
+ }
+ c.globalAlpha=1;
+ const plane=proj;
+ if(assr){
+  const ellipse=curve(0,2*PI,u=>plane(R*cos(u),R*sin(u)),160);
+  stroke(c,ellipse,'#eab574cf',1.25,[5,4],'#eab57421');
+  for(let a=-400;a<=400;a+=100){
+   const b=sqrt(R*R-a*a);
+   stroke(c,[plane(a,-b),plane(a,b)],'#eab57430');
+   stroke(c,[plane(-b,a),plane(b,a)],'#eab57430');
+  }
+  const virtual=l=>plane(R*cos(r.phi)-l*cos(r.theta),R*sin(r.phi)-l*sin(r.theta));
+  stroke(c,[virtual(0),virtual(D)],amber,1.6,[5,4]);
+  stroke(c,[virtual(0),helix(r.phi)],amber,2);
+  dot(c,virtual(0),3,amber);
+ }else{
+  // Neighbouring rays of the same rebinned row sample different source positions.
+  for(let i=-6;i<=6;i++){
+   const f=fan(r.theta,T*i/6),a=ray(f,0,r.v),b=ray(f,D,r.v);
+   if(r.rows){stroke(c,[a,b],'#eab57476',1);dot(c,a,2,amber)}
+  }
+  stroke(c,curve(-26*rad,26*rad,a=>helix(r.theta+a)),amber,2.4);
+ }
+ stroke(c,curve(-PI/2,PI/2,helix),ice,2);
+ const arc=v=>curve(-26*rad,26*rad,a=>detector(a,v),52);
+ const border=[...arc(-V),...arc(V).reverse(),detector(-26*rad,-V)];
+ stroke(c,border,'#a6cfe3',1,[],'#233c49a0');
+ for(let i=-24;i<=24;i+=2)stroke(c,[detector(i*rad,-V),detector(i*rad,V)],'#acd2e640',.7);
+ for(let i=-72;i<=72;i+=8)stroke(c,arc(i),'#acd2e640',.7);
+ if(assr){
+  let segment=[];
+  for(let j=-52;j<=52;j++){
+   const a=j*rad/2,v=planeRow(p,r.phi,a);
+   if(abs(v)<=V)segment.push(detector(a,v));
+   else if(segment.length){stroke(c,segment,amber,2);segment=[]}
+  }
+  stroke(c,segment,amber,2);
+ }
+ const S=helix(r.phi),B=ray(r,D,r.v),A=ray(r,r.L,r.v);
+ stroke(c,[S,B],ink,1.6,r.rows?[]:[4,4]);
+ dot(c,S,9,'#acd2e62a');dot(c,S,4.6,ice);
+ dot(c,B,4,amber);dot(c,A,3.8,ink);
+ const anchors=[S,B,A],used=[];
+ function tag(str,[x,y],color){
+  const width=c.measureText(str).width+14;
+  for(const [dx,dy] of [[12,-16],[12,17],[-width,-17],[-width,18],[10,-34],[-width,34]]){
+   const a=x+dx,b=y+dy;
+   if(a<3||a+width>w||b<10||b>H-10||used.some(([u,v,t])=>abs(v-b)<18&&a<u+t&&a+width>u)||anchors.some(([u,v])=>abs(v-b)<12&&u>a-5&&u<a+width))continue;
+   label(c,str,a,b,color,'left',12,true);used.push([a,b,width]);return;
+  }
+ }
+ c.font='12px Arial';
+ tag('Source',S,ice);tag(r.rows?'Detector':'Outside',B,amber);tag(assr?'Ray at (x, y)':'Voxel',A,ink);
+}
+let sinogram;
+function raster(nx,ny,value){
+ const out=document.createElement('canvas');out.width=nx;out.height=ny;
+ const c=out.getContext('2d'),im=c.createImageData(nx,ny);
+ for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
+  const j=(y*nx+x)*4,v=value(x,y);
+  const a=Number.isFinite(v)?clamp(0,v/8,1):null;
+  const shade=a===null?((x+y)%8<2?68:31):Math.round(19+236*a);
+  im.data[j]=shade;im.data[j+1]=shade+2;im.data[j+2]=shade+4;im.data[j+3]=255;
+ }
+ c.putImageData(im,0,0);return out;
+}
+function maps(p,r,isA){
+ const {c,w,H}=canvas('maps'),left=41,right=w-12,width=right-left,height=(H-106)/2;
+ const raw=raster(105,41,(x,y)=>sample(p,r.phi,(x/2-26)*rad,V-4*y));
+ if(isA&&!sinogram)sinogram=raster(bins,181,(x,y)=>assrValue(p,(90-y)*rad,x*dt-T));
+ const lower=isA?sinogram:raster(bins,41,(x,y)=>{
+  const f=fan(p.theta,x*dt-T);return sample(p,f.phi,f.a,V-4*y);
+ });
+ function panel(upper,im,title,readout){
+  const y=upper?26:H/2+26, bottom=y+height, span=upper?26:T, rangeY=upper||!isA?V:90;
+  const X=u=>left+width*(.5+.5*u/span), Y=v=>y+height*(.5-.5*v/rangeY);
+  label(c,title,0,y-14,ink,'left',w<420?12:14);
+  label(c,readout,right,y-14,amber,'right',12);
+  c.drawImage(im,.5,.5,im.width-1,im.height-1,left,y,width,height);
+  for(let i=-1;i<=1;i++){
+   const v=i*rangeY;
+   label(c,fmt(v,0),left-8,Y(v),muted,'right',11);
+   stroke(c,[[left,Y(v)],[right,Y(v)]],'#ffffff32',.8);
+   label(c,i?fmt(i*span,0):upper?'Fan angle α (°)':'Parallel offset t (mm)',X(i*span),bottom+14,muted,i===0?'center':i<0?'left':'right',11);
+  }
+  c.save();c.beginPath();c.rect(left,y,width,height);c.clip();
+  const x=X(upper?r.a/rad:r.t),z=upper||!isA?r.v:p.angle;
+  if(upper&&isA){
+   stroke(c,range(105,i=>[X(i/2-26),Y(planeRow(p,r.phi,(i/2-26)*rad))]),amber,1.8);
+  }else if(!upper&&isA){
+   stroke(c,range(181,i=>[X(-p.x*sin((i-90)*rad)+p.y*cos((i-90)*rad)),Y(i-90)]),ice,1.3);
+  }else if(!upper)stroke(c,[[left,Y(z)],[right,Y(z)]],amber,1.6);
+  if(r.rows&&(upper||!isA)){
+   for(const v of [r.rows.lo,r.rows.hi]){
+    stroke(c,[[x-12,Y(v)],[x+12,Y(v)]],ink,1.1);
+   }
+  }
+  stroke(c,[[x,y],[x,bottom]],amber,1,[3,3]);
+  stroke(c,[[left,Y(z)],[right,Y(z)]],'#eab574b0',1,[3,4]);
+  c.restore();
+  if(abs(z)<=rangeY){
+   dot(c,[x,Y(z)],6,'#101112');dot(c,[x,Y(z)],4,amber);
+  }else{
+   const a=z>0?y:bottom,dir=z>0?1:-1;
+   stroke(c,[[x-5,a+dir*6],[x,a],[x+5,a+dir*6]],amber,2);
+  }
+ }
+ panel(true,raw,'Detector  ·  v (mm)','φ '+deg(r.phi));
+ panel(false,lower,isA?'2D sinogram  ·  θ (°)':'Parallel stack  ·  v (mm)',isA?'t '+mm(r.t):'θ '+deg(p.theta));
+}
+function detail(p,r,isA,rays){
+ const {c,w,H}=canvas('detail');
+ const set=(id,v)=>$(id).textContent=v;
+ $('status').className='';
+ if(isA){
+  set('detailTitle','Height error (mm)');
+  set('status','At point  '+mm(r.delta(r.L),2));
+  if(!r.rows){set('status','Outside detector');$('status').className='warn'}
+  const x=l=>52+(w-68)*l/D,amp=max(1,abs(r.delta(0)),abs(r.delta(D))),y=v=>(H-15)/2-v*(H-33)/2/amp;
+  stroke(c,[[x(0),y(0)],[x(D),y(0)]],amber,1,[4,3]);
+  stroke(c,[[x(0),y(r.delta(0))],[x(D),y(r.delta(D))]],ink,1.6,r.rows?[]:[4,3]);
+  for(const s of [-1,1])label(c,fmt(amp*s),42,y(amp*s),muted,'right',11);
+  for(const [l,str,align] of [[0,'Source','left'],[r.L,'Point','center'],[D,'Detector','right']]){
+   const b=y(r.delta(l));
+   stroke(c,[[x(l),b],[x(l),y(0)]],ice,1.3);
+   dot(c,[x(l),b],3.5,ink);label(c,str,x(l),H-8,muted,align,11);
+  }
+  set('fit','Plane tilt '+deg(Math.atan(p.m))+'   ·   Source gap '+mm(r.delta(0),2));
+ }else{
+  const active=rays.filter(a=>a.share>0);
+  set('detailTitle','Half-turn weights');
+  set('status',active.length?active.length+' of 5   ·   Σ = 1':'No supported ray');
+  if(!active.length)$('status').className='warn';
+  rays.forEach((a,i)=>{
+   const x=(i+.5)*w/5,b=H-22,hh=(H-44)*a.share;
+   c.fillStyle='#24282a';c.fillRect(x-w*.065,b-H+44,w*.13,H-44);
+   c.fillStyle=i===2?amber:ice;c.fillRect(x-w*.065,b-hh,w*.13,hh);
+   label(c,fmt(100*a.share,1)+'%',x,b-hh-11,a.share?ink:muted,'center',11);
+   label(c,['θ − 2π','θ − π','θ','θ + π','θ + 2π'][i],x,H-8,i===2?amber:muted,'center',12);
+  });
+  const result=active.reduce((a,b)=>a+b.share*filtered(p,b),0);
+  $('phase').textContent=active.length?result.toFixed(5)+' mm⁻¹':'Missing';
+ }
+}
+const icons={
+ fan:'<path d="M5 8L39 49M5 8L49 28M5 8L23 52M5 8L50 14M22 52Q51 46 50 13M21 47Q47 42 46 13"/><circle cx="5" cy="8" r="2"/>',
+ plane:'<ellipse cx="27" cy="27" rx="26" ry="10" transform="rotate(-25 27 27)"/><path d="M5 36L49 18M6 17C17 29 45 12 48 27S4 42 6 25"/>',
+ rows:'<path d="M4 13L44 5L51 39L11 47ZM6 20L45 12M7 27L47 19M9 34L48 26M10 41L50 33"/>',
+ filter:'<path d="M2 32H15L20 41L26 6L32 41L37 32H52M2 22H16M36 22H52M2 12H18M34 12H52"/>',
+ slice:'<path d="M5 21L36 8L49 31L18 45ZM27 27L6 8M27 27L44 4M27 27L49 46"/><ellipse cx="27" cy="27" rx="12" ry="9"/>',
+ voxel:'<path d="M8 16L26 6L46 16L46 39L27 49L8 39ZM8 16L27 26L46 16M27 26V49M3 9L27 31L50 5"/><circle cx="27" cy="31" r="3"/>',
+ axial:'<ellipse cx="27" cy="21" rx="22" ry="10"/><path d="M5 21V34C5 48 49 48 49 34V21M5 28C5 42 49 42 49 28"/>'
+};
+let isA=true,playing=false,previous=0,direction=1;
+function page(){
+ isA=location.hash.toLowerCase()!=='#wfbp';
+ for(const id of ['assr','wfbp']){
+  if((id==='assr')===isA)$('nav-'+id).setAttribute('aria-current','page');
+  else $('nav-'+id).removeAttribute('aria-current');
+ }
+ document.title=(isA?'ASSR':'wFBP')+' · Helical rebinning — KatNet';
+ $('title').innerHTML=isA?'<em>ASSR</em> on a tilted slice':'<em>wFBP</em> in a volume';
+ $('lead').textContent=isA?'Fit a plane to half a turn. Each view–channel pair selects a row before 2D filtering. The ray can still leave the plane.':'Filter every rebinned row. During 3D backprojection, each voxel selects a row for every available half-turn.';
+ $('planeKey').textContent=isA?'Virtual plane':'Filter direction';
+ $('mapTitle').textContent=isA?'Select a row before filtering':'Keep all rows through filtering';
+ $('zlabel').hidden=isA;$('fit').hidden=!isA;
+ $('schematic').textContent=isA?'2D FBP and axial reformat are schematic.':'One voxel and one angular contribution are computed.';
+ const steps=isA?[['fan','Cone beam'],['plane','Fit slice'],['rows','Select rows'],['slice','2D FBP'],['axial','Axial reformat']]:
+ [['fan','Cone beam'],['rows','Rebin all rows'],['filter','Filter along t'],['voxel','Weight at voxel'],['axial','Sum over θ']];
+ $('pipeline').innerHTML=steps.map(([icon,name],i)=>'<li class="'+(i===(isA?2:3)?'chosen':'')+'"><svg viewBox="0 0 54 54" aria-hidden="true">'+icons[icon]+'</svg>'+name+'</li>').join('');
+ $('math').innerHTML=isA?
+ '<h3>Advanced single-slice rebinning</h3><p>The plane z = m y fits the helix over ±90° with minimum mean absolute height error. The source meets it at 0° and ±60° for nonzero feed. The drawing shows the plane in amber and its virtual ray dashed.</p><p><code>m = 2πh / (3√3 R)<br>v = D (m sin α cos φ − hφ cos α / R)</code></p><p>This is the fan-based flat-detector rule in §3.1 after a 90° axis rotation and multiplication of the flat row height by cos α to reach the curved detector. The amber detector trace selects one row per channel. The blue curve on the sinogram tracks the point across views.</p><p>The profile plots ray height minus plane height in mm along the ray. Reconstruct several tilted slices by 2D filtered backprojection, then interpolate in z to obtain axial images.</p>':
+ '<h3>Weighted filtered backprojection</h3><p>Along a horizontal row in the lower map, α and φ vary with t even though θ is fixed. Source height changes at rate h / √(R² − t²). The rays are parallel in xy. The locally inclined filtering direction changes with view and defines no fixed image plane.</p><p><code>L = √(R² − t²) − s<br>v = D (z − hφ) / L</code></p><p>Recompute for each θ + kπ. With q = |v| / 80, use weight 1 through q = 0.6, then cos²[π(q − 0.6)/0.8] up to q = 1, then zero. Divide each weight by the phase sum. Missing support gives no contribution.</p><p>Weighted filtered sample at this phase <code id="phase"></code>. The bars show normalized weights. The centre bar corresponds to the white ray.</p>';
+ $('scope').textContent=isA?'The 2D map includes the ray-length and Cartesian-grid corrections for the fitted slice. A single measured view supplies the amber trace above. Each horizontal sinogram line draws from multiple views.':'The lower map precedes filtering. The phase calculation applies a cone cosine and a zero-extended Ram-Lak filter on 129 offset bins, then interpolates in offset and height. The final angular sum and volume are schematic. Neighbouring amber rays indicate the row direction for the central half-turn when covered.';
+ draw();
+}
+function draw(){
+ const p=settings();resetCache(p);
+ const rays=isA?[]:redundancy(p),r=isA?trace(p,true):rays[2];
+ for(const id of controls)$(id+'Out').value=id==='angle'?deg(p.theta):id==='feed'?p.feed+' mm/turn':mm(p[id],0);
+ $('phi').textContent=deg(r.phi);$('alpha').textContent=deg(r.a);
+ $('t').textContent=mm(r.t);$('v').textContent=mm(r.v,2);
+ $('rayKey').textContent=r.rows?'Ray':'Outside';
+ $('lookup').textContent=r.rows?'v = '+mm(r.v,2):'Outside ±80 mm';
+ const u=r.rows?.u;
+ $('blend').textContent=!r.rows?'No row pair':u<.00005?'Exact row '+mm(r.rows.lo,0):
+  fmt((1-u)*100)+'% at '+fmt(r.rows.lo,0)+' + '+fmt(100*u)+'% at '+mm(r.rows.hi,0);
+ orbit(p,r,isA);maps(p,r,isA);detail(p,r,isA,rays);
+}
+function play(on){
+ playing=on;previous=0;
+ $('play').textContent=on?'Ⅱ  Pause':'▷  Play';
+ $('play').setAttribute('aria-label',on?'Pause sweep':'Play sweep');
+}
+function tick(now){
+ if(playing&&!document.hidden){
+  if(previous&&now-previous>=38){
+   let a=+$('angle').value+direction*min(100,now-previous)*.012;
+   if(abs(a)>90)direction*=-1;
+   $('angle').value=clamp(-90,a,90);previous=now;draw();
+  }
+  if(!previous)previous=now;
+ }
+ requestAnimationFrame(tick);
+}
+$('play').onclick=()=>play(!playing);
+$('reset').onclick=()=>{
+ play(false);direction=1;[yaw,elev]=home;
+ for(const id of controls)$(id).value=$(id).defaultValue;
+ draw();
+};
+for(const id of controls)$(id).oninput=()=>{play(false);draw()};
+const viewer=$('orbit');
+viewer.onpointerdown=e=>{
+ viewer.setPointerCapture(e.pointerId);play(false);
+};
+viewer.onpointermove=e=>{
+ if(!viewer.hasPointerCapture(e.pointerId))return;
+ yaw+=e.movementX*.01;elev=clamp(-1.5,elev+e.movementY*.009,1.5);draw();
+};
+viewer.onkeydown=e=>{
+ if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
+ e.preventDefault();play(false);
+ yaw+=.1*((e.key==='ArrowRight')-(e.key==='ArrowLeft'));
+ elev=clamp(-1.5,elev+.1*((e.key==='ArrowUp')-(e.key==='ArrowDown')),1.5);draw();
+};
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+motion.onchange=()=>{if(motion.matches)play(false)};
+window.addEventListener('hashchange',page);
+window.addEventListener('resize',draw);
+page();play(!motion.matches);requestAnimationFrame(tick);
+</script>
+<script defer src="https://pulse.musetee.org/t.js" data-site="helical-rebinning"></script>
+</body>
+</html>
