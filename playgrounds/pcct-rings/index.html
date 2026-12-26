@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#101112">
+<title>Ring artifacts in photon-counting CT — KatNet</title>
+<style>
+:root{color-scheme:dark;--bg:#101112;--fg:#f3f0e9;--dim:#a6abad;--edge:#343739;--ice:#acd2e6;--gold:#eab574;--serif:'Times New Roman',Times,serif;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace;--pad:clamp(18px,3.8vw,80px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 'Helvetica Neue',Arial,sans-serif}
+main,footer,nav{max-width:1760px;margin:auto;padding-inline:var(--pad)}
+header{border-bottom:1px solid var(--edge)}
+nav,.row,.tools,.intro,.brand,.tabs,footer{display:flex;align-items:center;gap:16px}
+nav{height:62px;gap:clamp(20px,4vw,70px);font-size:14px}
+a,button,select{color:inherit;text-decoration:none;font:inherit;cursor:pointer}
+a:hover,button:hover,select:hover,summary:hover{color:var(--gold)}
+.brand{font-size:23px;font-weight:600;letter-spacing:-.055em;gap:10px}
+.brand svg{height:40px;width:34px;color:var(--gold)}
+.tabs{gap:clamp(14px,2.4vw,44px);color:var(--dim);height:100%}
+.tabs a{display:flex;align-items:center;height:100%;border-bottom:2px solid transparent;padding-top:2px}
+.tabs a.current{color:var(--fg);border-color:var(--gold)}
+nav button{margin-left:auto}
+button,select{border:0;background:transparent;padding:0;min-height:34px}
+select{max-width:100%;border-bottom:1px solid #575d60;color:var(--ice)}
+option{background:#161819;color:var(--fg)}
+:focus-visible{outline:2px solid var(--ice);outline-offset:3px}
+h1,h2,h3,p,figure{margin:0;font-weight:400}
+h1{text-wrap:balance}h1,.title{font:normal clamp(38px,3.9vw,68px)/1.04 var(--serif);letter-spacing:-.046em}
+.title{font-size:clamp(34px,3.2vw,56px)}
+h2{font-size:clamp(18px,1.52vw,25px);letter-spacing:-.025em}
+h2 i{font:italic 1.16em var(--serif);color:var(--gold);margin-right:12px}
+h3{font-size:18px;margin-bottom:6px;color:var(--fg)}
+.intro,.row,footer{justify-content:space-between}
+.intro{padding:clamp(24px,4vh,48px) 0}
+.intro p{max-width:420px;color:var(--dim);font-size:15px}
+.notice{color:var(--gold);display:block;font:12px/1.5 var(--mono);margin-top:5px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--edge);--g:clamp(14px,1.7vw,34px)}
+figure{padding:15px var(--g) 18px;min-width:0}
+figure+figure{border-left:1px solid var(--edge)}
+figure:first-child{padding-left:0}figure:last-child{padding-right:0}
+.row{flex-wrap:wrap;gap:6px;font-size:13px;color:var(--dim)}
+.row h2,.row button{color:var(--fg)}
+.row button:hover{color:var(--gold)}
+figure>.row:first-child{min-height:38px}
+canvas{display:block;width:100%;height:clamp(238px,min(24vw,38vh),420px);margin:7px auto 12px}
+#sino{cursor:crosshair;touch-action:pan-y}
+figcaption{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:32px;color:var(--dim);font-size:13px}
+b,strong{font-weight:500;color:var(--fg)}
+code,output,.num,.key{font:13px/1.5 var(--mono);color:var(--ice)}
+.gold,.gold output,.gold .num{color:var(--gold)}
+.tools{flex-wrap:wrap;gap:8px 22px;font-size:14px;color:var(--dim)}
+.tools button[aria-pressed=true],.tools a.chosen{color:var(--gold);border-bottom:1px solid currentColor}
+.bar{padding:10px 0;border-bottom:1px solid var(--edge)}
+.bar label{display:flex;gap:10px;align-items:center}
+.sliders{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4%;padding:16px 0 11px}
+label{min-width:0}label .row{color:var(--fg);font-size:14px}
+input[type=range]{appearance:none;display:block;width:100%;height:28px;background:transparent;cursor:pointer;margin:0;--knob:var(--ice)}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:#53595c}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;margin-top:-6px;background:var(--knob);border-radius:50%}
+input[type=range]::-moz-range-track{height:2px;background:#53595c}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;background:var(--knob);border:0;border-radius:50%}
+.gold input{--knob:var(--gold)}
+label:has(input:disabled){opacity:.5}
+input:disabled{cursor:default}
+.insight{padding:14px 0;border-block:1px solid var(--edge);font-size:14px;color:var(--dim)}
+#compare{padding-top:12px}
+#methods{gap:12px 26px;padding-bottom:13px}
+#methods a{padding:6px 0;border-bottom:1px solid transparent}
+#methods a[aria-disabled=true]{opacity:.52}
+#methods a.chosen{border-color:currentColor}
+#pair canvas{height:clamp(215px,min(21vw,36vh),390px)}
+#pair figcaption{font-size:13px}
+#pair .row{min-height:30px}
+#pair figcaption output{font-size:15px}
+.explain,.notes{display:grid;grid-template-columns:1fr 1fr;gap:18px 5%;font-size:14px;color:var(--dim);padding:20px 0 24px}
+.explain p+p,.notes p+p{margin-top:8px}
+.explain label{display:block;margin-top:12px}
+#profile{height:142px;margin:6px 0}
+summary{cursor:pointer;list-style:none;padding:17px 0}
+summary:after{float:right;content:"+";font:20px var(--mono);color:var(--gold)}
+details[open] summary:after{content:"−"}
+details,footer{border-top:1px solid var(--edge)}
+.notes{padding-top:5px;line-height:1.55}.notes a,.explain a{color:var(--ice);text-decoration:underline;text-underline-offset:3px}
+footer{padding-block:22px;font-size:12px;color:var(--dim);flex-wrap:wrap}
+[hidden]{display:none!important}
+@media(max-width:1050px){
+ .intro p{max-width:320px;font-size:14px}.row,figcaption,#pair figcaption{font-size:12px}
+ .num,.key,output,#pair figcaption output{font-size:12px}
+ .tools{gap:8px 16px;font-size:13px}.sliders{column-gap:2%}
+}
+@media(max-width:810px){
+ nav{height:56px;gap:16px;font-size:13px}.brand{font-size:20px;gap:6px}.brand svg{width:27px}
+ .intro{display:block}.intro p{max-width:540px;margin-top:12px}
+ .trio{grid-template-columns:1fr 1fr}
+ figure{padding:12px var(--g) 12px 0}
+ figure:nth-child(2){padding:12px 0 12px var(--g)}
+ figure:last-child{grid-column:1/-1;border-left:0;border-top:1px solid var(--edge);padding:12px 0}
+ canvas,#pair canvas{height:clamp(200px,38vw,305px)}
+ .sliders{grid-template-columns:1fr 1fr;gap:8px 6%}
+ .explain,.notes{grid-template-columns:1fr}
+ .tabs{gap:14px}#methods{gap:4px 16px}
+}
+@media(max-width:550px){
+ .trio:not(#pair){display:block}
+ #mechanism figure{padding:12px 0;border-left:0}
+ #mechanism figure+figure{border-top:1px solid var(--edge)}
+ canvas{height:min(75vw,304px)}
+ #pair canvas{height:42vw}#pair #detail{height:236px}
+ #pair figcaption{flex-wrap:wrap}
+ .tabs a:last-child{display:none}
+ h2 i{margin-right:7px}.tools{gap:5px 14px}
+ .row h2{font-size:17px}.bar label{gap:6px}label .row{font-size:13px}
+ .brand{font-size:19px}nav{gap:12px}.tabs{gap:10px}
+ .intro{padding-block:22px}#compare{padding-top:4px}
+}
+@media(max-width:370px){nav{font-size:12px;gap:9px;padding-inline:10px}.brand{font-size:17px}.brand svg{width:22px}}
+</style>
+</head>
+<body>
+<header id="top"><nav aria-label="Page">
+<a class="brand" href="#top"><svg viewBox="0 0 34 40" aria-hidden="true"><path id="helix" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>KatNet</a>
+<div class="tabs"><a class="current" href="#mechanism">Formation</a><a href="#compare">Correction</a><a href="#sources">Papers</a></div>
+<button id="reset">Reset ↺</button></nav></header>
+<main>
+<section id="mechanism">
+<div class="intro"><h1>Ring artifacts in photon&#8209;counting CT</h1>
+<p>Follow one detector channel through a full turn. Move it away from the center and watch the ring grow.<span class="notice">Synthetic 2D model · No clinical use</span></p></div>
+<div class="trio">
+<figure><div class="row"><h2><i>a</i>Rotating detector</h2><button id="play">Pause Ⅱ</button></div>
+<canvas id="scan" aria-label="Rotating detector, parallel rays and the radial distance from the center"></canvas>
+<figcaption><span class="gold"><button id="trace" aria-pressed="true">Trace rays ✓</button></span><output id="count"></output></figcaption></figure>
+<figure><div class="row"><h2><i>b</i>Sinogram</h2><div class="tools"><button id="log" aria-pressed="true">Log</button><button id="delta" aria-pressed="false">Error</button></div></div>
+<canvas id="sino" aria-label="Detector offsets horizontally and view angles vertically. Select a channel and view using the sliders or click."></canvas>
+<figcaption><span id="sScale"></span><output id="bias"></output></figcaption></figure>
+<figure><div class="row"><h2><i>c</i>Reconstruction</h2><span>360° FBP</span></div>
+<canvas id="image" aria-label="Computed uncorrected filtered backprojection in grayscale"></canvas>
+<figcaption><span>Predicted <output class="gold" id="pred"></output></span><span>Peak <output id="peak"></output></span></figcaption></figure>
+</div>
+<div class="sliders">
+<label><span class="row">View θ <output id="vView"></output></span><input id="view" type="range" min="0" max="359" value="34"></label>
+<label class="gold"><span class="row">Channel offset <output id="vPos"></output></span><input id="pos" type="range" min="-60" max="60" value="29"></label>
+<label><span class="row"><span id="ampName">Gain drift</span><output id="vAmp"></output></span><input id="amp" type="range" min="-35" max="35" value="-16"></label>
+<label><span class="row">Fault width <output id="vWidth"></output></span><input id="width" type="range" min="1" max="11" step="2" value="1"></label>
+</div>
+<div class="tools bar">
+<label>Detector <select id="fault"><option value="gain">Gain drift</option><option value="threshold">Threshold shift</option><option value="dead">Dead channel</option><option value="healthy">Healthy</option></select></label>
+<label>Energy <select id="bin"><option value="0">Low bin</option><option value="1">High bin</option></select></label>
+<label>Phantom <select id="object"><option value="inserts">Inserts</option><option value="disk">Uniform</option><option value="shell">True shell</option></select></label>
+<label>Count noise <select id="noise"><option value="0">Off</option><option value="1">Seed 1</option><option value="2">Seed 2</option></select></label>
+<a href="#compare" class="gold">Compare corrections ↓</a>
+</div>
+<p class="insight" id="insight"></p>
+</section>
+<section id="compare">
+<div class="intro"><h2 class="title">Correcting the stripe</h2><p id="premise"></p></div>
+<div class="tools" id="methods"><a href="#flat">Matched flat</a><a href="#fill">Interpolation</a><a href="#redundant">Hsieh · Two scans</a><a href="#polar">Su · One scan</a></div>
+<div class="trio" id="pair">
+<figure><div class="row"><h2><i>d</i>Before</h2></div><canvas id="before" aria-label="Before correction"></canvas><figcaption>Radial peak <output id="beforePeak"></output></figcaption></figure>
+<figure><div class="row"><h2><i>e</i>After</h2></div><canvas id="after" aria-label="After correction on the same scale"></canvas><figcaption>Radial peak <output id="afterPeak"></output></figcaption></figure>
+<figure><div class="row"><h2 id="dTitle"></h2></div><canvas id="detail" aria-label="Computed method diagnostic"></canvas><figcaption id="dCaption"></figcaption></figure>
+</div>
+<div class="tools bar">
+<button id="slice" aria-pressed="true">Slice</button><button id="error" aria-pressed="false">Error vs healthy</button>
+<label>Window <select id="window"><option value="0">Standard</option><option value="1">Narrow</option><option value="2">Wide</option></select></label>
+<span id="wText" class="num"></span><a href="#mechanism">Change detector ↑</a>
+</div>
+<div class="explain"><div>
+<h3 id="why"></h3><p id="how"></p><p id="caution"></p>
+<label id="alignControl" hidden><span class="row">Assumed shift <output id="vAlign"></output></span><input id="align" type="range" min="0" max="2" step=".1" value="1"></label>
+<label id="fitControl" hidden><span class="row">Fidelity weight <output id="vFit"></output></span><input id="fit" type="range" min="0" max="20" value="4"></label>
+<div class="tools"><button id="example" class="gold"></button><a href="#sources">Read the papers ↓</a></div>
+</div><div><div class="row"><h3>Mean radial error</h3><span><span class="gold">Before</span> · <span class="num">After</span></span></div>
+<canvas id="profile" aria-label="Mean signed residual versus radius in millimeters, before and after"></canvas><p id="measure"></p></div></div>
+</section>
+<details id="model"><summary>Geometry, counts and measurement</summary><div class="notes">
+<div><h3>Why a stripe becomes a ring</h3><p>Each row is one view. A fixed detector error stays in one column while an off-axis insert follows a sinusoid. Each ray satisfies <code>x cos θ + y sin θ = s</code>. Its closest point to the axis traces a circle of radius <code>|s|</code>. At zero offset the circle collapses to a point. Multiple bad channels can produce several edges.</p>
+<p>The moving line shows a single view. The optional faint rays show the same channel at 10° intervals. Their envelope predicts the ring. The slice always uses all 360 views. We integrate exact chords through disks and apply a discrete ramp filter followed by linear backprojection. This is a circular parallel-beam model with 161 channels at 1 mm pitch and 1 mm pixels. The animation shows a subset of rays.</p></div>
+<div><h3>Two idealized energy bins</h3><p>The disk has radius 63 mm. All counts, attenuation values and fitting parameters are illustrative. Low and high bins use 80,000 and 50,000 incident counts per ray and background attenuation 20 and 15 m⁻¹. We apply <code>N = I₀ exp(−p)</code> with a different line integral per bin. A positive transfer moves a fraction of low counts into high, a negative one reverses it. This proxy conserves counts before noise. It omits pileup, charge sharing and detailed spectra.</p>
+<p>Zero dark signal and noiseless air flats are assumed. Initial data use the old air reference. A seeded normal approximation adds count fluctuations with variance N. For the log only, counts below one use one. The dead-channel view illustrates that arbitrary floor, never a valid measurement.</p></div>
+<div><h3>Where the peak is measured</h3><p>Subtract a noiseless healthy reconstruction of the same bin and phantom, then average the signed error in 1 mm annuli. The peak is the largest absolute mean over radii 0–68 mm. Its location is measured independently of the selected offset. Noise can move the peak. With 1 mm sampling, an adjacent channel can produce its strongest residual at the center. A dash means no measurable residual.</p></div>
+<div><h3>What looks like a ring</h3><p>A true shell occupies radii 28–31 mm. Its projection also stays fixed. Its contrast is the mean at radii 29–30 mm minus the mean at 25–26 and 33–34 mm. Compare with the healthy reference to detect loss of structure. The reference is used only for scoring. All window limits clip display values only.</p></div>
+</div></details>
+<details id="sources"><summary>Papers and implementation notes</summary><div class="notes">
+<div><h3><a href="#redundant">Two shifted acquisitions ↑</a></h3>
+<p>Scott S. Hsieh, James Day, Xinchen Deng and Magdalena Bazalova-Carter. <a href="https://doi.org/10.1109/TMI.2026.3658004">Ring Artifact Reduction in Photon Counting CT Using Redundant Sampling and Autocalibration</a>. IEEE TMI (2026), §II.B, Eqs. 1–3.</p>
+<p>The experiment shifted the detector. A flying focal spot on a rotating gantry was proposed. Here the second scan shifts by one pitch. We interpolate it onto the first grid and minimize squared mismatch plus an L1 penalty on the shared additive correction. We pool all angles, unlike the paper’s local angular estimates. Only scan A is reconstructed for comparison.</p></div>
+<div><h3><a href="#polar">One sinogram and a polar image ↑</a></h3>
+<p>Mengqing Su, Shengqi Kan, Wenhui Qin, Yikun Zhang, Guotao Quan, Yanyan Liu, Wenying Wang, Yang Chen, Xu Ji and Xiaochun Lai. <a href="https://doi.org/10.1109/TMI.2026.3731851">Self-Adaptive Ring Artifact Reduction Method for Spectral Photon Counting CT</a>. IEEE TMI (2026), §II.C, Eqs. 6–17.</p>
+<p>We tune channel slopes and offsets from identity. To reduce computation we use the rotational mean before taking absolute radial differences. We penalize their deviations from fixed three- and seven-sample smoothing, plus weighted projection changes and coefficient shrinkage. Fidelity uses squared log weights from the relative view means. The slider scales that term in units of 0.0002. The paper uses selective 2D Gaussian kernels. Polynomial material decomposition is separate preprocessing, omitted here.</p></div>
+<div><h3>Detector response</h3><p><a href="https://doi.org/10.3390/s17020269">Eldib et al., Sensors (2017), Fig. 1 and §2</a> show residual stripes and rings after flat-field correction. Their neighborhood interpolation uses three dimensions. Our known mask uses one detector row.</p>
+<p><a href="https://doi.org/10.3390/tomography10070089">Bal et al., Tomography (2024), §2 and Fig. 8</a> investigate spectral calibration and detector motion. The bin transfer here is illustrative.</p></div>
+<div><h3>Reconstruction</h3><p><a href="https://engineering.purdue.edu/~malcolm/pct/CTI_Ch03.pdf">Kak &amp; Slaney, Principles of Computerized Tomographic Imaging, §3.3</a> derive parallel-beam filtered backprojection (FBP).</p><p>Both paper demonstrations are simplified teaching models. They do not reproduce the authors’ experiments or compare clinical performance.</p></div>
+</div></details>
+</main>
+<footer><span>KatNet · Photon-counting CT</span><span>Synthetic data only · No clinical use</span><a href="#top">Back to top ↑</a></footer>
+<script id="physics">
+'use strict';
+const C=80,D=161,V=360,N=D*V,pi=Math.PI,rad=pi/180,vec=n=>new Float64Array(n);
+const cos=Array.from({length:V},(_,i)=>Math.cos(i*rad)),sin=cos.map((_,i)=>Math.sin(i*rad));
+const ramp=Array.from({length:D},(_,i)=>i===0?.25:i%2?-1/(i*pi)**2:0);
+const air=[80000,50000],base=[20,15];
+function disks(o){
+ const a=[[0,0,63,20,15]];
+ if(o==='inserts')a.push([-23,19,14,7,4],[24,14,9,-8,-5],[6,-26,12,4,3],[-25,-14,5,12,8],[33,-15,3,14,9]);
+ if(o==='shell')a.push([0,0,31,4,3],[0,0,28,-4,-3]);
+ return a;
+}
+function gaussian(seed){
+ let x=seed;
+ function uni(){x=(Math.imul(x,1664525)+1013904223)>>>0;return (x+.5)/4294967296}
+ return ()=>Math.sqrt(-2*Math.log(uni()))*Math.cos(2*pi*uni());
+}
+function response(a,b,f,t){
+ if(f==='dead')return [0,0];
+ if(f==='gain')return [a*(1+t),b*(1+t)];
+ if(f==='threshold'){const q=t>0?t*a:t*b;return [a-q,b+q]}
+ return [a,b];
+}
+const logRay=(n,ref)=>-Math.log(Math.max(1,n)/ref);
+function acquire(p,shift=0){
+ const ph=disks(p.object),raw=vec(N),truth=vec(N),counts=vec(N),mask=vec(D);
+ const z=gaussian(p.noise+shift*711+p.bin*391),b=p.bin,t=p.amp/100;
+ for(let j=0;j<D;j++)mask[j]=+(p.fault!=='healthy'&&Math.abs(j-C-p.pos)<p.width/2);
+ for(let v=0;v<V;v++){
+  const centers=ph.map(d=>d[0]*cos[v]+d[1]*sin[v]);
+  for(let j=0;j<D;j++){
+   let l=0,h=0;
+   for(let a=0;a<ph.length;a++){
+    const d=ph[a],chord=.002*Math.sqrt(Math.max(0,d[2]**2-(j-C+shift-centers[a])**2));
+    l+=chord*d[3];h+=chord*d[4];
+   }
+   const i=v*D+j,m=air[0]*Math.exp(-l),n=air[1]*Math.exp(-h),good=b?n:m;
+   const mu=mask[j]?response(m,n,p.fault,t)[b]:good;
+   counts[i]=Math.max(0,mu+(p.noise?Math.sqrt(mu)*z():0));
+   raw[i]=logRay(counts[i],air[b]);truth[i]=logRay(good,air[b]);
+  }
+ }
+ return {raw,truth,counts,mask};
+}
+function filter(row){
+ const q=vec(D);
+ for(let j=0;j<D;j++){
+  q[j]=row[j]*.25;
+  for(let i=1-j%2;i<D;i+=2)q[j]+=ramp[Math.abs(i-j)]*row[i];
+ }
+ return q;
+}
+function fbp(s){
+ const out=vec(D*D),row=vec(D);
+ for(let v=0;v<V/2;v++){
+  for(let j=0;j<D;j++)row[j]=(s[v*D+j]+s[(v+V/2)*D+D-1-j])*pi/V;
+  const q=filter(row);
+  for(let y=-C,i=0;y<=C;y++){
+   let u=C+y*sin[v]-C*cos[v];
+   for(let x=-C;x<=C;x++,u+=cos[v],i++){
+    if(u<0||u>=D-1)continue;
+    const j=u|0;out[i]+=q[j]+(u-j)*(q[j+1]-q[j]);
+   }
+  }
+ }
+ for(let i=0;i<out.length;i++)out[i]*=1000;
+ return out;
+}
+function profile(img){
+ const m=vec(69),n=vec(69);
+ for(let y=-C,i=0;y<=C;y++)for(let x=-C;x<=C;x++,i++){
+  const r=Math.round(Math.hypot(x,y));
+  if(r<m.length){m[r]+=img[i];n[r]++}
+ }
+ return m.map((x,i)=>x/n[i]);
+}
+function result(img,ref){
+ const err=img.map((x,i)=>x-ref[i]),curve=profile(err),m=profile(img);
+ let radius=0;
+ curve.forEach((v,i)=>{if(Math.abs(v)>Math.abs(curve[radius]))radius=i});
+ const peak=Math.abs(curve[radius]),contrast=(m[29]+m[30])/2-(m[25]+m[26]+m[33]+m[34])/4;
+ return {img,err,curve,contrast,peak,radius:peak>1e-7?radius:null};
+}
+function conventional(p,a,fill){
+ const fixed=a.raw.slice(),lo=C+p.pos-(p.width+1)/2,hi=lo+p.width+1;
+ const flat=response(...air,p.fault,p.amp/100)[p.bin];
+ for(let i=0;i<N;i++){
+  const j=i%D;
+  if(!a.mask[j])continue;
+  if(fill)fixed[i]=(a.raw[i-j+lo]*(hi-j)+a.raw[i-j+hi]*(j-lo))/(hi-lo);
+  else if(flat>0)fixed[i]=logRay(a.counts[i],flat);
+ }
+ return {fixed};
+}
+function moments(s){
+ const m=vec(D),m2=vec(D);
+ for(let i=0;i<N;i++){m[i%D]+=s[i]/V;m2[i%D]+=s[i]**2/V}
+ return {m,m2};
+}
+function shifted(p,a){
+ const second=acquire(p,1).raw,b=vec(D),grad=vec(D);
+ const A=moments(a.raw).m,B=moments(second).m;
+ const start=Math.ceil(p.align),left=Math.floor(p.align),t=p.align-left;
+ const interp=(u,j)=>u[j-left]*(1-t)+(t?u[j-left-1]*t:0);
+ const aligned=B.map((_,j)=>j<start?0:interp(B,j));
+ for(let it=0;it<110;it++){
+  grad.fill(0);
+  for(let j=start;j<D;j++){
+   const diff=A[j]-aligned[j]+b[j]-interp(b,j);
+   grad[j]+=diff;grad[j-left]-=(1-t)*diff;
+   if(t)grad[j-left-1]-=t*diff;
+  }
+  for(let j=0;j<D;j++){
+   const v=b[j]-.24*grad[j];
+   b[j]=Math.sign(v)*Math.max(0,Math.abs(v)-.00024);
+  }
+ }
+ return {fixed:a.raw.map((x,i)=>x+b[i%D]),A,B,aligned,b,start};
+}
+// One radial sample of an angularly averaged FBP is a linear map of channel means.
+let radial;
+function radialOperator(){
+ return Array.from({length:135},(_,i)=>{
+  const w=vec(D);
+  for(let v=0;v<V;v++){
+   const u=C+i*.5*cos[v],j=Math.floor(u);
+   w[j]+=(1-u+j)*pi/V;w[j+1]+=(u-j)*pi/V;
+  }
+  return filter(w);
+ });
+}
+function ringLoss(m){
+ radial??=radialOperator();
+ const g=vec(D),f=vec(radial.length),df=vec(f.length);
+ for(let r=0;r<f.length;r++)for(let j=0;j<D;j++)f[r]+=radial[r][j]*m[j];
+ const d=vec(f.length-1),dd=vec(d.length);
+ for(let i=0;i<d.length;i++)d[i]=Math.abs(f[i+1]-f[i]);
+ let loss=0;
+ for(const kernel of [[1,2,1],[1,6,15,20,15,6,1]]){
+  const half=kernel.length>>1,sum=2**(kernel.length-1);
+  for(let i=0;i<119;i++){
+   let e=d[i];
+   for(let k=0;k<kernel.length;k++)e-=kernel[k]*d[Math.abs(i+k-half)]/sum;
+   loss+=.5*e*e;dd[i]+=e;
+   for(let k=0;k<kernel.length;k++)dd[Math.abs(i+k-half)]-=kernel[k]*e/sum;
+  }
+ }
+ for(let i=0;i<d.length;i++){
+  const v=dd[i]*Math.sign(f[i+1]-f[i]);df[i+1]+=v;df[i]-=v;
+ }
+ for(let r=0;r<f.length;r++)for(let j=0;j<D;j++)g[j]+=radial[r][j]*df[r];
+ return {loss,g};
+}
+function tune(p,a){
+ const {m,m2}=moments(a.raw),max=Math.max(...m),k=vec(D),b=vec(D);
+ const w=m.map(x=>Math.log((Math.abs(x)+1e-6)/max)**2);
+ const weight=p.fit*.0002,penalty=1e-7;
+ function score(){
+  const {loss,g}=ringLoss(m.map((x,j)=>x*(1+k[j])+b[j]));
+  let total=loss;
+  const dk=vec(D),db=vec(D);
+  for(let j=0;j<D;j++){
+   const v=weight*w[j];
+   total+=v*.5*(m2[j]*k[j]**2+2*m[j]*k[j]*b[j]+b[j]**2)+penalty*(Math.abs(k[j])+Math.abs(b[j]));
+   dk[j]=g[j]*m[j]+v*(m2[j]*k[j]+m[j]*b[j]);db[j]=g[j]+v*(m[j]*k[j]+b[j]);
+  }
+  return {total,dk,db,loss};
+ }
+ let s=score(),init=s.total;
+ const shrink=(x,h)=>Math.sign(x)*Math.max(0,Math.abs(x)-h*penalty);
+ for(let n=0;n<36;n++){
+  const K=k.slice(),B=b.slice();
+  let step=200;
+  while(step>1e-6){
+   for(let j=0;j<D;j++){
+    const h=step/(1+m2[j]);
+    k[j]=shrink(K[j]-h*s.dk[j],h);b[j]=shrink(B[j]-h*s.db[j],h);
+   }
+   const trial=score();
+   if(trial.total<s.total){s=trial;break}
+   step*=.5;
+  }
+  if(step<=1e-6){k.set(K);b.set(B);break}
+ }
+ return {fixed:a.raw.map((x,i)=>x*(1+k[i%D])+b[i%D]),k:k.map(x=>1+x),b,init,loss:s.total};
+}
+const methods={flat:(p,a)=>conventional(p,a,false),fill:(p,a)=>conventional(p,a,true),redundant:shifted,polar:tune};
+function polarImage(img){
+ const cols=135,q=vec(cols*V);
+ for(let v=0;v<V;v++)for(let i=0;i<cols;i++){
+  const x=C+i*.5*cos[v],y=C+i*.5*sin[v],j=Math.floor(x)+D*Math.floor(y),u=x%1,t=y%1;
+  q[v*cols+i]=(1-t)*((1-u)*img[j]+u*img[j+1])+t*((1-u)*img[j+D]+u*img[j+D+1]);
+ }
+ return q;
+}
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),put=(id,v)=>$(id).textContent=v;
+const ice='#acd2e6',gold='#eab574',dim='#a6abad',ink='#f3f0e9';
+const fmt=x=>Math.abs(x)<.0005?'0':x.toFixed(Math.abs(x)>=100?1:3);
+const signed=x=>(x>0?'+':'')+x,clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+let playing=!motion.matches,view=34,method='flat',errMode=false,sinoError=false;
+let p,a,ref,before,after,sol,strip,polarA,polarB,lastKey='',lastFit='';
+const helix=Array.from({length:161},(_,i)=>{
+ const t=i*pi/40;return (i?'L':'M')+(17+14*Math.cos(t))+','+(6+i*.17+4.5*Math.sin(t));
+});
+$('helix').setAttribute('d',helix.join(' '));
+function ctx(id){
+ const c=$(id),d=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;
+ if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+ const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+ g.lineWidth=1;g.font='12px Consolas, monospace';return [g,w,h];
+}
+function line(g,color,x,y,u,v,width=1){
+ g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke();
+}
+function circle(g,x,y,r,color,fill=false,w=1){
+ g.beginPath();g.arc(x,y,r,0,2*pi);g.lineWidth=w;
+ if(fill){g.fillStyle=color;g.fill()}else{g.strokeStyle=color;g.stroke()}
+}
+function txt(g,s,x,y,color=dim,align='center'){
+ g.textAlign=align;g.fillStyle=color;g.fillText(s,x,y);
+}
+function bitmap(data,w,h,lo,hi){
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ const g=c.getContext('2d'),image=g.createImageData(w,h);
+ for(let i=0;i<data.length;i++){
+  const t=clamp(Math.round((data[i]-lo)*255/(hi-lo)),0,255);
+  image.data.set([t,t,t,255],4*i);
+ }
+ g.putImageData(image,0,0);return c;
+}
+function slice(id,data,win){
+ const [g,w,h]=ctx(id),s=Math.min(w,h),x=(w-s)/2,y=(h-s)/2;
+ g.save();g.translate(x,y+s);g.scale(1,-1);
+ g.drawImage(bitmap(data,D,D,...win),0,0,s,s);g.restore();
+ if(id==='image'){
+  const l=20*s/D;
+  line(g,ink,x+9,y+s-10,x+9+l,y+s-10,2);txt(g,'20 mm',x+9,y+s-17,ink,'left');
+ }
+}
+function geometry(){
+ const [g,w,h]=ctx('scan'),r=Math.min((w-10)/2,(h-10)/2),u=r/113;
+ const t=-view*rad,d=p.pos*u;
+ g.save();g.translate(w/2,h/2);
+ circle(g,0,0,108*u,'#41474a');
+ for(let i=0;i<360;i+=5){
+  const k=i%30===0?102:105;
+  line(g,'#646b6e',k*u*cos[i],k*u*sin[i],108*u*cos[i],108*u*sin[i]);
+ }
+ for(const [x,y,z,m] of disks(p.object)){
+  const col=m===20||m===-4?'#263036':m<0?'#131a1f':m<6?'#475962':'#647881';
+  circle(g,x*u,-y*u,z*u,col,true);circle(g,x*u,-y*u,z*u,'#adcede99');
+ }
+ if($('trace').getAttribute('aria-pressed')==='true'&&p.fault!=='healthy'){
+  g.save();g.beginPath();g.arc(0,0,66*u,0,2*pi);g.clip();
+  for(let n=0;n<360;n+=10){
+   const f=n*rad,xx=d*Math.cos(f),yy=-d*Math.sin(f),dx=r*Math.sin(f),dy=r*Math.cos(f);
+   line(g,'#eab57433',xx-dx,yy-dy,xx+dx,yy+dy,.8);
+  }
+  g.restore();
+ }
+ g.rotate(t);
+ for(let j=-64;j<=64;j+=8){
+  const x=j*u;line(g,'#acd2e636',x,-75*u,x,75*u);
+  if(j%16===0){line(g,'#acd2e699',x-2,66*u,x,70*u);line(g,'#acd2e699',x+2,66*u,x,70*u)}
+ }
+ for(let j=-80;j<=80;j+=2){
+  const x=j*u;line(g,ice,x,75*u,x,81*u,1.35*u);
+ }
+ line(g,ice,-75*u,-75*u,75*u,-75*u,2);
+ const col=gold;
+ line(g,col,d,-75*u,d,75*u,1.6);
+ line(g,col,d,74*u,d,83*u,Math.max(4,p.width*u));
+ g.setLineDash([3,3]);line(g,col,0,0,d,0);g.setLineDash([]);
+ circle(g,0,0,2.4,ink,true);circle(g,d,0,3.8,gold,true);
+ g.restore();
+ txt(g,'θ '+view+'°',2,14,ice,'left');
+ txt(g,'s '+signed(p.pos)+' mm',w-1,h-5,gold,'right');
+}
+function bounds(w,h){return [39,9,w-54,h-39]}
+function sinogram(){
+ const [g,w,h]=ctx('sino'),[x,y,s,t]=bounds(w,h);
+ g.imageSmoothingEnabled=false;g.drawImage(strip,x,y,s,t);
+ const xx=x+s*(C+p.pos+.5)/D,yy=y+t*(view+.5)/V;
+ for(const angle of [0,90,180,270,360])txt(g,angle+'°',x-6,y+angle*t/360+4,dim,'right');
+ for(const offset of [-60,-30,0,30,60])txt(g,signed(offset),x+s*(.5+offset/D),y+t+17);
+ line(g,ice,x-4,yy,x+s+4,yy,1.2);
+ for(const v of [y-4,y+t+4])line(g,gold,xx-3,v,xx+3,v,4);
+ circle(g,xx,yy,4,gold,false,1.8);
+}
+function animateView(){
+ geometry();sinogram();$('view').value=view;put('vView',view+'°');
+ const i=view*D+C+p.pos;
+ put('count',Math.round(a.counts[i]).toLocaleString('en-US')+' counts');
+ put('bias','Δp '+fmt(a.raw[i]-a.truth[i]));
+}
+function plot(g,w,h,series,max,xmax,unit,min=0){
+ const x=45,y=11,s=w-x-16,t=h-44;
+ for(const v of [max,0,-max]){
+  const y0=y+t*(1-v/max)/2;
+  line(g,v?'#343739':'#65696a',x,y0,x+s,y0);txt(g,(+v.toPrecision(2)).toString(),x-6,y0+4,dim,'right');
+ }
+ for(const q of [0,.25,.5,.75,1])txt(g,Math.round(min+(xmax-min)*q),x+s*q,y+t+17);
+ g.save();g.beginPath();g.rect(x,y-2,s,t+4);g.clip();
+ series.forEach(([values,color])=>{
+  g.beginPath();g.strokeStyle=color;g.lineWidth=1.6;
+  values.forEach((v,i)=>{if(Number.isFinite(v))g.lineTo(x+s*i/(values.length-1),y+t*(1-v/max)/2)});
+  g.stroke();
+ });g.restore();
+ txt(g,unit,w-4,h-1,dim,'right');
+}
+function graph(){
+ const [g,w,h]=ctx('profile');
+ plot(g,w,h,[[before.curve,gold],[after.curve,ice]],Math.max(.01,before.peak,after.peak)*1.04,68,'r (mm)');
+}
+function detail(){
+ const [g,w,h]=ctx('detail');
+ const title=s=>$('dTitle').innerHTML='<i>f</i>'+s;
+ const caption=(s,t)=>$('dCaption').innerHTML='<span>'+s+'</span><output>'+t+'</output>';
+ if(method==='polar'){
+  title('Polar view');
+  const x=35,t=(h-46)/2;
+  for(const [i,img] of [polarA,polarB].entries()){
+   const y=15+i*(t+18);
+   txt(g,i?'After':'Before',x,y-4,i?ice:gold,'left');
+   txt(g,'0°',x-5,y+10,dim,'right');txt(g,'360°',x-5,y+t,dim,'right');
+   g.drawImage(img,x,y,w-x,t);
+  }
+  txt(g,'0',x,h-1);txt(g,'Radius (mm)',w*.52,h-1);txt(g,'67',w,h-1,dim,'right');
+  const j=C+p.pos;
+  caption('At selected channel','k '+sol.k[j].toFixed(3)+' · b '+fmt(sol.b[j]));
+ }else if(method==='redundant'){
+  title('Matching rays');
+  const j=C+p.pos,lo=j-11,hi=j+12;
+  const curves=[sol.A,sol.B,sol.aligned].map(z=>z.slice(lo,hi));
+  const mid=curves[0][0],ys=curves.map(z=>z.map(v=>v-mid));
+  const max=Math.max(.02,...ys.flatMap(v=>Array.from(v,Math.abs)))*1.1;
+  plot(g,w,h,[[ys[1],dim],[ys[0],gold],[ys[2],ice]],max,p.pos+11,'s (mm)',p.pos-11);
+  caption('<span class="gold">A</span> · B · <span class="num">B aligned</span>','b '+fmt(sol.b[j]));
+ }else{
+  title('Residual stripe');
+  const delta=sol.fixed.map((x,i)=>x-a.truth[i]);
+  const s=w-44,t=h-40;
+  g.imageSmoothingEnabled=false;g.drawImage(bitmap(delta,D,V,-.15,.15),37,10,s,t);
+  for(const v of [0,180,360])txt(g,v+'°',32,14+t*v/360,dim,'right');
+  for(const v of [-60,0,60])txt(g,signed(v),37+s*(.5+v/D),h-12);
+  caption('After · offset (mm)','Δp ±0.15');
+ }
+}
+function describe(){
+ const dead=p.fault==='dead',healthy=p.fault==='healthy',threshold=p.fault==='threshold';
+ $('trace').disabled=healthy;$('trace').hidden=healthy;
+ put('pred',healthy||(!dead&&p.amp===0)?'—':Math.abs(p.pos)+' mm');
+ put('peak',before.radius===null?'—':before.radius+' mm');
+ put('vPos',signed(p.pos)+' mm');put('vWidth',p.width+(p.width===1?' channel':' channels'));
+ put('ampName',threshold?'Bin transfer':'Gain drift');put('vAmp',healthy||dead?'—':signed(p.amp)+'%');
+ $('amp').disabled=healthy||dead;$('width').disabled=healthy;
+ put('sScale',sinoError?'Δp ±0.15 · s (mm)':'p 0–3 · s (mm)');
+ put('insight',dead?'Zero counts carry no attenuation value. The log floor creates an extreme stripe. Use interpolation to estimate the missing rays.':
+ healthy?'Healthy channels use the correct air reference. A true shell stays fixed across views. Random count errors vary from row to row.':
+ threshold?'A threshold shift transfers '+Math.abs(p.amp)+'% of '+(p.amp>=0?'low-bin counts to the high bin.':'high-bin counts to the low bin.')+' Switch bins to see the sign change. The original air reference still assumes no transfer.':
+ 'The old air reference leaves a fixed log bias of −ln('+ (1+p.amp/100).toFixed(2)+') = '+fmt(-Math.log(1+p.amp/100))+'. The amber ray stays '+Math.abs(p.pos)+' mm from the axis as the detector turns.');
+ const texts={
+  flat:['One scan + a new air measurement','Can a fresh flat restore the response?',
+   'Divide each channel by its current open-beam count before taking the negative log. A stable gain affects the object and air equally, so it cancels.',
+   dead?'The flat is zero too. The displayed data are unchanged because division is undefined.':'A shifted threshold can mix differently attenuated energies. Even a fresh air scan can leave a stripe in the receiving bin.','Try spectral mixing →'],
+  fill:['One scan + a known mask','Replace missing rays before reconstruction',
+   'At each angle, connect the two nearest valid log samples across the entire masked gap. The line estimates what the detector missed.',
+   'Across many missing channels, that line can cut through a real edge. The thin shell makes the loss visible.','Try a wide gap →'],
+  redundant:['Two scans · Simplified additive model','Measure the same line on different pixels',
+   'Channel j in A matches j − 1 in B. Shift B back by interpolation. Fit one correction b per channel so A + b agrees with the aligned sum of B and b. Penalizing |b| anchors the otherwise ambiguous common offset.',
+   'The plot shows view means relative to the leftmost A value. The actual displacement is 1 mm. Misalignment or drift can make real structure look like detector bias.','Try a half-channel mismatch →'],
+  polar:['One scan · Simplified affine model','Unwrap rings into stripes',
+   'Fit k and b per channel across all angles, so p′ = kp + b. Reduce sharp changes in the radial gradient at two scales. Weighted fidelity discourages changes to the measured sinogram, especially at small mean projections.',
+   'The fit uses the rotational mean up to 60 mm to omit the outer boundary. A real concentric shell also forms a stripe. Even a healthy scan can lose contrast.','Try a healthy shell →']
+ };
+ const vals=texts[method];
+ ['premise','why','how','caution','example'].forEach((id,i)=>put(id,vals[i]));
+ if(dead)put('premise','Dead channels have no usable signal. Only interpolation can estimate missing samples here.');
+ $('fitControl').hidden=method!=='polar';$('alignControl').hidden=method!=='redundant';
+ put('vFit',p.fit+' ×');put('vAlign',p.align.toFixed(1)+' mm');
+ for(const id of ['before','after'])put(id+'Peak',fmt((id==='before'?before:after).peak)+' m⁻¹');
+ put('measure',p.object==='shell'?'Shell contrast (m⁻¹) · Healthy '+fmt(ref.contrast)+' · Before '+fmt(before.contrast)+' · After '+fmt(after.contrast):
+ 'Peak = largest absolute annular mean error (m⁻¹), from 0 to 68 mm. The reference is a healthy, noiseless reconstruction of the same phantom.');
+ for(const link of document.querySelectorAll('#methods a')){
+  const name=link.hash.slice(1);
+  link.classList.toggle('chosen',name===method);
+  link.setAttribute('aria-current',name===method?'true':'false');
+  link.setAttribute('aria-disabled',dead&&['polar','redundant'].includes(name));
+ }
+}
+function render(){
+ const b=base[p.bin],scale=[1,.5,2][+$('window').value],span=12*scale;
+ const win=[b-span,b+span],err=[-5*scale,5*scale],pair=errMode?err:win;
+ slice('image',before.img,win);
+ slice('before',errMode?before.err:before.img,pair);slice('after',errMode?after.err:after.img,pair);
+ put('wText','Slice '+win.join(' to ')+' m⁻¹'+(errMode?' · Error ±'+err[1]+' m⁻¹':''));
+ strip=sinoError?bitmap(a.raw.map((x,i)=>x-a.truth[i]),D,V,-.15,.15):bitmap(a.raw,D,V,0,3);
+ if(method==='polar'){
+  polarA=bitmap(polarImage(errMode?before.err:before.img),135,V,...pair);
+  polarB=bitmap(polarImage(errMode?after.err:after.img),135,V,...pair);
+ }
+ describe();detail();graph();animateView();
+}
+function compute(){
+ const val=id=>+$(id).value;
+ p={fault:$('fault').value,object:$('object').value,amp:val('amp'),pos:val('pos'),width:val('width'),noise:val('noise'),bin:val('bin')};
+ const key=JSON.stringify(p);
+ p.align=val('align');p.fit=val('fit');
+ if(key!==lastKey){
+  a=acquire(p);const image=fbp(a.truth);ref=result(image,image);before=result(fbp(a.raw),image);
+  lastKey=key;
+ }
+ if(p.fault==='dead'&&['polar','redundant'].includes(method))method='fill';
+ const fitKey=[method,key,p.align,p.fit].join();
+ if(lastFit!==fitKey){
+  sol=methods[method](p,a);after=result(fbp(sol.fixed),ref.img);lastFit=fitKey;
+ }
+ render();
+}
+$('trace').onclick=()=>{
+ const on=$('trace').getAttribute('aria-pressed')!=='true';
+ $('trace').setAttribute('aria-pressed',String(on));put('trace',on?'Trace rays ✓':'Trace rays');geometry();
+};
+function toggle(on){
+ playing=on;put('play',on?'Pause Ⅱ':'Play ▷');$('play').setAttribute('aria-pressed',String(on));
+}
+function choose(ids,on){
+ ids.forEach((id,i)=>$(id).setAttribute('aria-pressed',String(!!i===on)));
+}
+function preset(fields){
+ for(const [key,value] of Object.entries(fields))$(key).value=value;
+ compute();
+}
+const defaults={object:'inserts',bin:0,fault:'gain',noise:0,width:1,amp:-16,pos:29,window:0,align:1,fit:4};
+$('example').onclick=()=>{
+ const demos={flat:{fault:'threshold',amp:30,bin:1},fill:{fault:'dead',object:'shell',width:11},redundant:{align:.5},polar:{object:'shell',fault:'healthy'}};
+ preset({...defaults,...demos[method]});
+};
+$('reset').onclick=()=>{
+ $('trace').setAttribute('aria-pressed','true');put('trace','Trace rays ✓');
+ view=34;method='flat';errMode=sinoError=false;toggle(!motion.matches);
+ choose(['log','delta'],false);choose(['slice','error'],false);
+ history.replaceState(null,'',location.pathname+location.search+'#top');
+ preset(defaults);window.scrollTo(0,0);
+};
+$('play').onclick=()=>toggle(!playing);
+$('view').oninput=e=>{toggle(false);view=+e.target.value;animateView()};
+$('sino').onclick=e=>{
+ const [x,y,s,t]=bounds($('sino').clientWidth,$('sino').clientHeight);
+ $('pos').value=clamp(Math.floor((e.offsetX-x)/s*D)-C,-60,60);
+ toggle(false);view=clamp(Math.floor((e.offsetY-y)/t*V),0,359);compute();
+};
+for(const id of ['log','delta','slice','error'])$(id).onclick=()=>{
+ if(id==='log'||id==='delta'){sinoError=id==='delta';choose(['log','delta'],sinoError)}
+ else{errMode=id==='error';choose(['slice','error'],errMode)}
+ render();
+};
+for(const id of Object.keys(defaults))$(id).oninput=()=>{
+ if(id==='fault'&&$('fault').value==='dead')method='fill';
+ compute();
+};
+function navigate(){
+ const name=location.hash.slice(1);
+ if(Object.hasOwn(methods,name)){
+  if(p.fault==='dead'&&['polar','redundant'].includes(name)){method='fill';compute();$('compare').scrollIntoView();return}
+  method=name;compute();$('compare').scrollIntoView();
+ }
+ if(name==='sources'){$('sources').open=true;$('sources').scrollIntoView()}
+}
+document.querySelectorAll('a[href^="#"]').forEach(link=>link.onclick=e=>{
+ if(link.getAttribute('aria-disabled')==='true'){e.preventDefault();return}
+ if(link.hash===location.hash){navigate()}
+});
+window.addEventListener('hashchange',navigate);
+window.addEventListener('resize',render);
+motion.addEventListener('change',()=>toggle(false));
+function markSection(){
+ const i=$('sources').open&&$('sources').getBoundingClientRect().top<innerHeight*.65?2:$('compare').getBoundingClientRect().top<innerHeight*.45?1:0;
+ document.querySelectorAll('.tabs a').forEach((el,j)=>el.classList.toggle('current',j===i));
+}
+window.addEventListener('scroll',markSection,{passive:true});
+let then=0;
+function frame(now){
+ if(playing&&now-then>=45){
+  view=(view+Math.min(3,Math.max(1,Math.round((now-then)/45))))%V;then=now;
+  animateView();
+ }
+ requestAnimationFrame(frame);
+}
+toggle(playing);compute();navigate();requestAnimationFrame(frame);
+</script>
+<script defer src="https://pulse.musetee.org/t.js" data-site="pcct-rings"></script>
+</body>
+</html>
